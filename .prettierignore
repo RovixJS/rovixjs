@@ -1,0 +1,19 @@
+node_modules/
+**/dist/
+coverage/
+.artifacts/
+pnpm-lock.yaml
+
+# Phase 01 documents are approved source material and are not reformatted in Phase 02.
+ROVIXJS_MASTER_SPEC.md
+docs/architecture/build-system.md
+docs/architecture/cli.md
+docs/architecture/core-design.md
+docs/architecture/dependency-management.md
+docs/architecture/overview.md
+docs/architecture/package-structure.md
+docs/architecture/performance.md
+docs/architecture/routing-design.md
+docs/architecture/security.md
+docs/architecture/testing.md
+docs/roadmap.md

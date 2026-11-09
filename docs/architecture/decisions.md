@@ -1,0 +1,326 @@
+# Architecture Decision Records
+
+Status: Phase 01 registry  
+Date: 2026-11-09  
+Authority: proposals require explicit project-owner acceptance
+
+## ADR status model
+
+- Accepted: explicitly confirmed by the project owner or founding specification.
+- Proposed: recommended in Phase 01 but not yet approved.
+- Pending: evidence or owner choice is missing.
+- Superseded: replaced by a later ADR, with a link.
+- Rejected: considered and intentionally not selected.
+
+These ADRs record architectural decisions, not implementation completion. Significant accepted ADRs may move into individual docs/adr files as the project grows; this registry remains the index.
+
+## ADR-001: Feature-based, hybrid application architecture
+
+Status: Accepted  
+Requirements: ARCH-001, ARCH-002, VISION-009, VISION-010
+
+### Context
+
+RovixJS needs a simple mental model that scales without reproducing controller/service/module ceremony or imposing one programming paradigm.
+
+### Decision
+
+Organize applications by product/domain features. Prefer functions for handlers, middleware, factories, configuration, and composition. Use classes where state, lifecycle, strategy substitution, or constructor injection makes them clearer. Avoid mandatory decorators and inheritance.
+
+### Consequences
+
+Features become ownership/visibility boundaries. Documentation must show both functional and class-based providers without creating parallel architectures. Tooling discovers explicit feature/route definitions rather than class naming patterns.
+
+## ADR-002: Lightweight core with optional capabilities
+
+Status: Accepted in principle; package map Proposed  
+Requirements: ARCH-005, PKG-001 through PKG-034
+
+### Context
+
+The ecosystem needs many production capabilities, but forcing their dependencies into every application would hurt install size, startup, security surface, and maintenance.
+
+### Decision
+
+Keep lifecycle, feature/provider orchestration, configuration/error contracts, and request/routing foundations in the mandatory runtime. Ship dependency-heavy capabilities as official optional packages or vendor adapters.
+
+### Consequences
+
+Optional packages require excellent integration and conformance suites. A package-boundary rule prevents fragmentation. Exact logical packages may consolidate before implementation.
+
+## ADR-003: Contract-based HTTP engine integration
+
+Status: Proposed  
+Requirements: HTTP-001 through HTTP-003
+
+### Context
+
+RovixJS needs performance and ecosystem compatibility without locking architecture to one engine or paying for a lowest-common-denominator abstraction.
+
+### Decision
+
+Define a narrow HTTP adapter covering lifecycle, route binding, request/reply, errors, and declared capability flags. Expose a raw adapter escape hatch. Keep engine packages outside core.
+
+### Alternatives
+
+- Hard-code one engine: simpler but blocks meaningful replacement and couples lifecycle/routing.
+- Model every possible engine feature in core: portable but creates abstraction tax and complexity.
+
+### Consequences
+
+Contract tests and capability negotiation are mandatory. Some features may be engine-specific. Framework overhead must be benchmarked.
+
+## ADR-004: Default HTTP engine
+
+Status: Pending  
+Requirements: HTTP-003, OPEN-003
+
+### Context
+
+Engine choice affects latency, ecosystem compatibility, streaming, WebSockets, plugins, maintenance, and adapter complexity.
+
+### Decision needed
+
+Run representative Phase 04 evaluations against the adapter prototype. Compare throughput, p99, memory, startup, abort/streaming/backpressure, security history, Node feature alignment, TypeScript quality, and project health.
+
+No engine is selected in Phase 01.
+
+## ADR-005: Development discovery and production manifests
+
+Status: Accepted in principle; schema Proposed  
+Requirements: ARCH-008, FEATURE-003, ROUTE-003, ROUTE-005
+
+### Context
+
+Filesystem discovery improves DX but makes cold starts, bundling, deployment, ordering, and diagnostics less predictable.
+
+### Decision
+
+Discover conventional feature/route files in development. Generate a deterministic, versioned, validated manifest for production. Both normalize into the same internal definitions.
+
+### Consequences
+
+Builds gain a required generation/validation step. Manifest schema compatibility and atomic development rebuilds need tests. Production avoids runtime scanning.
+
+## ADR-006: Constructor DI without mandatory reflection/decorators
+
+Status: Accepted constraints; authoring syntax Pending  
+Requirements: DI-001 through DI-007
+
+### Context
+
+Automatic dependency resolution is confirmed. TypeScript interface types do not exist at runtime, and emitted decorator metadata conflicts with the light, hybrid identity.
+
+### Decision
+
+Resolve a provider graph automatically after explicit or generated dependency metadata is registered. Support class, symbol/typed, and value tokens. Do not require decorators or emitDecoratorMetadata.
+
+### Consequences
+
+Metadata is reliable across JS/TS and builds but may be verbose. Phase 06 must prototype helper/static/generated syntaxes before freezing the API.
+
+## ADR-007: Feature visibility boundaries
+
+Status: Proposed  
+Requirements: FEATURE-002, FEATURE-004, FEATURE-005
+
+### Decision
+
+Providers are private to their feature unless explicitly exported. Features declare dependencies to consume exports. Manual overrides name append/configure/disable/replace actions.
+
+### Consequences
+
+Large systems avoid an implicit global service locator. Small systems need concise helpers and good diagnostics so boundaries do not feel ceremonial.
+
+## ADR-008: Immutable validated configuration
+
+Status: Proposed  
+Requirements: CONFIG-002 through CONFIG-005
+
+### Decision
+
+Merge deterministic sources, validate before provider initialization, redact schema-marked secrets, and expose an immutable snapshot. Reload only explicitly reloadable keys with consumer support.
+
+### Consequences
+
+Startup catches misconfiguration early. Most changes require restart, favoring operational predictability over magical live mutation.
+
+## ADR-009: Compile routing and middleware before serving
+
+Status: Proposed; route precedence Accepted  
+Requirements: ROUTE-002, ROUTE-005 through ROUTE-009, MW-002 through MW-004
+
+### Decision
+
+Normalize all routes, reject conflicts, compile specificity and middleware chains at manifest/startup time, and keep registration order out of matching semantics. Static beats dynamic, which beats catch-all.
+
+### Consequences
+
+Startup does more work and errors earlier. The hot path avoids sorting/composition. Manual and file routes behave identically.
+
+## ADR-010: Centralized safe error boundary
+
+Status: Accepted in principle; shape Proposed  
+Requirements: CORE-007, CORE-008, ERROR-001 through ERROR-004
+
+### Decision
+
+Use stable error/diagnostic codes with causes and an exposure policy rather than a deep inheritance tree. Unhandled request failures reach one boundary. Production responses are sanitized and correlated; private logs remain redacted.
+
+### Consequences
+
+Packages need code namespaces and documentation. Committed/streaming responses require transport-aware failure handling.
+
+## ADR-011: pnpm workspace and minimal orchestration
+
+Status: Proposed  
+Requirements: BUILD-001
+
+### Decision
+
+Use pnpm workspaces, filtering, one lockfile, and TypeScript project references. Add a task/cache orchestrator only after CI measurements justify it.
+
+### Alternatives
+
+npm/yarn workspaces are viable; Nx/Turborepo can add caching/graph scheduling. They are not rejected permanently.
+
+### Consequences
+
+Phase 02 begins with fewer tools. Strict linking and packed consumer tests help find undeclared dependencies.
+
+## ADR-012: tsc-authoritative, selective esbuild toolchain
+
+Status: Proposed  
+Requirements: BUILD-002, BUILD-003, BUILD-006 through BUILD-010
+
+### Decision
+
+tsc owns type checking and declarations. Ordinary libraries are unbundled. esbuild is used for CLI or deploy artifacts where bundling has evidence. Babel, Webpack, Rollup, tsup, and SWC are not default tools; Vite is for web surfaces.
+
+### Consequences
+
+The build stays understandable and close to Node semantics. Additional format/bundle needs may require revisiting the decision through evidence and ADR.
+
+## ADR-013: ESM-primary distribution
+
+Status: Proposed; CommonJS level Pending  
+Requirements: BUILD-004, BUILD-005, OPEN-002
+
+### Decision
+
+Use explicit ESM as the primary authored/distributed format. Promise a CommonJS facade or dual package only after consumer and identity tests prove equivalent behavior.
+
+### Consequences
+
+Modern consumers get native semantics. Some CommonJS users may need dynamic import unless a tested compatibility build is approved. The placeholder CommonJS manifest is not authoritative.
+
+## ADR-014: Vitest plus real-process/package tests
+
+Status: Proposed  
+Requirements: BUILD-012, TEST-001 through TEST-007
+
+### Decision
+
+Use Vitest for normal suites and focused benchmarks. Validate Node module behavior, packaged artifacts, processes, signals, sockets, and generated applications through real child-process/consumer tests.
+
+### Consequences
+
+Fast feedback and realistic compatibility both exist, at the cost of a slower layered CI matrix.
+
+## ADR-015: Transactional CLI generation
+
+Status: Proposed  
+Requirements: CLI-005 through CLI-009
+
+### Decision
+
+Convert prompts/flags/JSON into a validated project plan, render in staging, install/setup, verify, then commit to the destination. Share the machine-readable plan/protocol with the VS Code extension.
+
+### Consequences
+
+Generation is recoverable and testable. Template modules need versions and conflict metadata. The CLI cannot be a thin unverified file copier.
+
+## ADR-016: Pino as official logging integration
+
+Status: Accepted  
+Requirements: LOG-001, LOG-002
+
+### Decision
+
+Provide an official Pino integration with structured logs, serializers, child loggers, correlation, and redaction. Keep logger contracts replaceable and avoid making pretty transports a production dependency.
+
+### Consequences
+
+Generated recommended projects have a production-grade logger. Minimal/custom applications can choose another adapter or no request logging.
+
+## ADR-017: ORM-specific adapters, no universal query facade
+
+Status: Accepted adapters; facade rejection Proposed  
+Requirements: DB-001 through DB-005
+
+### Decision
+
+Ship complete Prisma and Drizzle integrations behind shared lifecycle/config/health conventions. Do not force their query APIs into a least-common-denominator repository abstraction.
+
+### Consequences
+
+Developers retain ORM capabilities and documentation. Application/domain repository patterns remain optional user architecture.
+
+## ADR-018: Performance evidence and stable gates
+
+Status: Proposed  
+Requirements: PERF-005 through PERF-010
+
+### Decision
+
+Benchmark built minimal and realistic stacks, publish environment/raw results, track latency distribution and resources, and gate small regressions only on a controlled runner with statistical thresholds.
+
+### Consequences
+
+Claims remain defensible. Numeric budgets wait for hardware/engine baselines instead of being invented.
+
+## ADR-019: Separate application-layer and infrastructure DDoS claims
+
+Status: Accepted  
+Requirements: SEC-004, SEC-005
+
+### Decision
+
+RovixJS provides request limits, backpressure, timeouts, bounded work, and abuse controls. Documentation explicitly requires edge/provider mitigation for network and volumetric attacks.
+
+### Consequences
+
+Security claims are accurate and deployment guidance must cover both layers.
+
+## ADR-020: Release only after explicit gates
+
+Status: Proposed  
+Requirements: REL-001 through REL-005
+
+### Decision
+
+Use prerelease maturity, Changesets, allowlisted exports, package/provenance/security/compatibility gates, and explicit owner approval. Do not treat the placeholder 1.0.0 as a release.
+
+### Consequences
+
+Public stability is delayed until evidence exists, reducing accidental API commitments.
+
+## Decision approval checklist
+
+Before approving a Proposed ADR, confirm:
+
+- it satisfies all referenced CONFIRMED requirements;
+- user-facing API examples or benchmarks exist where needed;
+- performance, security, DX, and maintenance consequences are recorded;
+- alternatives were evaluated proportionately;
+- package/dependency effects are understood;
+- validation and reversal/migration paths exist.
+
+An approval should identify ADR numbers. Editing implementation code does not implicitly accept an ADR.
+
+## Phase 02 provisional ADRs
+
+The following implementation records are intentionally still Proposed. Their provisional implementation does not change the status of any Phase 01 requirement or ADR:
+
+- [ADR-021: Phase 02 toolchain baseline](./adr/adr-021-phase-02-toolchain-baseline.md)
+- [ADR-022: Initial workspace package boundaries](./adr/adr-022-initial-workspace-package-boundaries.md)

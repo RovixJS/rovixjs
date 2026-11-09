@@ -1,0 +1,146 @@
+# Package Structure
+
+Status: Phase 01 proposal  
+Related requirements: PKG-001 through PKG-034, ARCH-005, ARCH-006, ARCH-010
+
+## Proposed repository layout
+
+    rovixjs/
+      apps/
+        docs/
+        website/
+        vscode-extension/
+      packages/
+        core/
+        http/
+        router/
+        node/
+        config/
+        logger-pino/
+        validation/
+        security/
+        auth/
+        database/
+        database-prisma/
+        database-drizzle/
+        cache/
+        sessions/
+        cookies/
+        uploads/
+        websocket/
+        jobs/
+        scheduler/
+        mail/
+        openapi/
+        health/
+        observability/
+        i18n/
+        workers/
+        testing/
+        cli/
+      tooling/
+        typescript/
+        eslint/
+        test/
+        build/
+        benchmark/
+      examples/
+      benchmarks/
+      docs/
+
+This is a target map, not permission to create package scaffolding in Phase 01. Some related optional capabilities may be consolidated after API prototypes demonstrate that separate packages would create needless overhead.
+
+## Package boundary rule
+
+A public package needs at least one of:
+
+- an optional third-party dependency;
+- an independently useful install surface;
+- a different runtime/platform;
+- an independent compatibility/release cadence;
+- a security or trust boundary;
+- a meaningful ability to replace an adapter.
+
+Helpers that merely reduce file size stay internal. This prevents the ecosystem from becoming dozens of tightly coupled packages with synchronized releases.
+
+## Mandatory runtime set
+
+The smallest normal HTTP application is expected to need core, http, router, node, and one engine adapter. Config may be folded into core or remain a tiny separate package after bundle/install analysis; the logical boundary is more important than forcing a publish boundary.
+
+Logging, validation, and security are strong generated-project defaults but remain replaceable/optional at the package dependency level. A user choosing a minimal runtime should not install an ORM, auth provider, WebSocket engine, queue SDK, mailer, OpenTelemetry, upload parser, or CLI.
+
+## Public package anatomy
+
+Each public package should contain:
+
+- package metadata with explicit exports and supported runtime engines;
+- source and colocated unit tests;
+- public entry points separated from internal code;
+- README with purpose, installation, compatibility, and minimal example;
+- changelog generated through release tooling;
+- API report or export snapshot;
+- license metadata;
+- contract/integration tests where it adapts another system;
+- package-content test verifying only intended files ship.
+
+Source directories and exact build metadata belong to Phase 02.
+
+## Export policy
+
+Each package allowlists public entry points using package exports. Internal paths are not public, even if emitted files are visible. Subpath exports are allowed when they represent stable cohesive capabilities, such as testing helpers, rather than internal layout.
+
+Types and runtime exports must resolve consistently. If CommonJS is approved, import and require conditions receive equivalent contract tests. Package side effects are declared accurately so consumers can optimize safely.
+
+## Cohesive optional groups
+
+The master inventory lists logical packages. Before implementation, these consolidation candidates should be evaluated:
+
+- CORS, CSRF, secure headers, and local rate limiting may live under security with subpath exports.
+- Jobs and queue contracts may be one package until multiple adapters justify a split.
+- Health and observability may remain separate because health must stay lightweight without telemetry SDKs.
+- Sessions and cookies should remain separable because cookies are useful without server-side session state.
+- Database contracts remain separate from each ORM adapter to prevent transitive ORM installation.
+
+## Applications
+
+The CLI and VS Code extension are developer tools, not framework runtime dependencies. The docs and website are deployable applications. Website frontend technology is not a RovixJS runtime concern; the eventual backend is a dogfooding target and compatibility test.
+
+The extension depends on:
+
+- the CLI's versioned JSON command protocol;
+- route/feature manifest schemas;
+- stable diagnostic codes and structured payloads;
+- public documentation metadata.
+
+It does not import private package source.
+
+## Tooling packages
+
+Tooling packages are private and not published unless a later decision identifies consumer value. They centralize strict compiler options, ESLint flat config, Vitest defaults, packaging helpers, and benchmark metadata. Public packages may extend tooling configuration but cannot depend on tooling at runtime.
+
+## Examples and fixtures
+
+Examples are executable applications, not copy-only snippets. Each one is built and tested. Template fixtures are generated by the CLI in a temporary location and exercised as consumers, which catches missing exports and undeclared dependencies hidden by monorepo linking.
+
+## Dependency graph
+
+Allowed high-level direction:
+
+    application
+      → optional modules and adapters
+      → http / router / node
+      → core contracts
+
+The CLI points to public package metadata and templates, not into this runtime direction. Testing may depend on public packages to exercise them, but production packages never import testing.
+
+Forbidden directions include core to engine adapters, database contract to Prisma/Drizzle, runtime packages to CLI/extension, and one vendor adapter to another vendor adapter.
+
+## Versioning
+
+Independent versioning through Changesets is proposed. Closely coupled foundational packages may use coordinated version ranges, but should not be forced into one version solely for branding. Peer ranges must be tested; incompatible core majors should fail install or startup clearly.
+
+No package starts at 1.0 merely because the placeholder root manifest says 1.0.0.
+
+## Ownership and maintenance
+
+Every package requires an owner, compatibility matrix, risk classification, and deprecation policy before public release. Security-sensitive and infrastructure adapters need a documented upstream support range. Unmaintained adapters can move to community status without pretending they remain officially certified.

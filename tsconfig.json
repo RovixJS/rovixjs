@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "files": [],
+  "references": [
+    { "path": "./packages/core" },
+    { "path": "./packages/http" },
+    { "path": "./packages/router" },
+    { "path": "./packages/node" }
+  ]
+}
