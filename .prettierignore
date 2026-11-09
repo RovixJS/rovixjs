@@ -4,7 +4,7 @@ coverage/
 .artifacts/
 pnpm-lock.yaml
 
-# Phase 01 documents are approved source material and are not reformatted in Phase 02.
+# Phase 01 source documents preserve their approved layout across implementation phases.
 ROVIXJS_MASTER_SPEC.md
 docs/architecture/build-system.md
 docs/architecture/cli.md

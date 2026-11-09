@@ -34,6 +34,8 @@ created → configured → initialized → ready → starting → running → st
 
 Any stage may transition to failed. Cleanup is idempotent and runs in reverse initialization order. Readiness is not advertised before all required providers and adapters are ready. On shutdown, readiness becomes false before the server drains.
 
+Phase 03 provisionally implements the smaller pre-HTTP subset `created → initializing → ready → shuttingDown → stopped`, with fatal paths entering `failed`. The additional states above remain proposals until feature compilation and HTTP listen behavior make them observable. The implementation decision and transition diagram are recorded in ADR-023 and core-design.md.
+
 The detailed state machine and failure semantics are in core-design.md.
 
 ## Feature model

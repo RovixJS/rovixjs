@@ -3,6 +3,8 @@
 Status: Phase 01 proposal  
 Related requirements: CORE-001 through CORE-010, DI-001 through DI-008, FEATURE-001 through FEATURE-005, CONFIG-001 through CONFIG-006
 
+Phase 03 implementation note: the lifecycle/configuration/error/resource subset described in the Phase 03 ADRs is provisionally implemented. The broader feature model and final public DI syntax in this document remain proposals for Phase 06.
+
 ## Core responsibilities
 
 The core coordinates application construction and lifecycle. It owns:
@@ -37,6 +39,25 @@ Bootstrap proceeds as a transaction:
 If a step fails, initialized resources are disposed in reverse order. The original failure remains primary and cleanup failures are attached without hiding it.
 
 ## Lifecycle state machine
+
+Phase 03 uses only states that have observable meaning before an HTTP adapter exists:
+
+| State | Meaning | Permitted next states |
+| --- | --- | --- |
+| created | Isolated instance exists; initialization has not begun. | initializing, shuttingDown |
+| initializing | Configuration validation, provider initialization, and application setup are in flight. | ready, failed |
+| ready | All required Phase 03 initialization completed. | shuttingDown, failed |
+| shuttingDown | Reverse-order cleanup is in flight under one deadline. | stopped, failed |
+| stopped | Terminal successful shutdown. | none |
+| failed | Startup or shutdown failed; startup rollback has completed or timed out. | shuttingDown |
+
+    created --> initializing --> ready --> shuttingDown --> stopped
+                     |                         |
+                     +-------> failed <-------+
+                                  |
+                                  +--> shuttingDown
+
+`configured`, `initialized`, `starting`, and `running` remain part of the following Phase 01 target proposal. They are not fabricated before feature compilation and HTTP listen behavior exist.
 
 | State | Meaning | Permitted next states |
 | --- | --- | --- |

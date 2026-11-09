@@ -1,6 +1,6 @@
 # RovixJS Implementation Roadmap
 
-Status: Phase 01 proposal; Phase 02 is not authorized  
+Status: Phase 01 proposal; Phase 03 core lifecycle provisionally implemented
 Related requirements: ROADMAP-001 through ROADMAP-013
 
 ## Roadmap rules
@@ -78,6 +78,10 @@ Phase 02 toolchain and accepted lifecycle/config/error foundation ADRs.
 - Unit/property/integration tests cover state transitions, concurrency, failure rollback, configuration, graph errors, disposal/timeouts, and multi-app isolation.
 - No HTTP listener/router.
 - Public API remains experimental with examples.
+
+### Current state
+
+The Phase 03 core lifecycle foundation is provisionally implemented and its local exit validation passes. Lifecycle, rollback, resource, configuration, error, logging-boundary, provider-graph, concurrency, isolation, and package-consumer tests are present. This implementation does not approve any `PROPOSED` or `PENDING` public DI/feature decision.
 
 ## Phase 04: HTTP Integration and Request Lifecycle
 

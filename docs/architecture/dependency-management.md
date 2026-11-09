@@ -43,6 +43,8 @@ A scanner finding is not automatically exploitable; triage records reachability,
 
 ## Runtime provider registration
 
+Phase 03 provisionally implements a package-internal subset for graph validation, construction, initialization, ownership, and disposal. Its definition shapes are not exported and do not approve the public forms, scopes, visibility, override, or metadata proposals below; those remain Phase 06 decisions.
+
 A provider record includes:
 
 - token;

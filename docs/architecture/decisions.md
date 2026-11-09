@@ -324,3 +324,11 @@ The following implementation records are intentionally still Proposed. Their pro
 
 - [ADR-021: Phase 02 toolchain baseline](./adr/adr-021-phase-02-toolchain-baseline.md)
 - [ADR-022: Initial workspace package boundaries](./adr/adr-022-initial-workspace-package-boundaries.md)
+
+## Phase 03 provisional ADRs
+
+These records document implementation choices without promoting the referenced `PROPOSED` or `PENDING` requirements:
+
+- [ADR-023: Phase 03 lifecycle transaction and resource ownership](./adr/adr-023-phase-03-lifecycle-and-resources.md)
+- [ADR-024: Phase 03 configuration and diagnostic safety](./adr/adr-024-phase-03-configuration-and-diagnostics.md)
+- [ADR-025: Phase 03 internal provider graph](./adr/adr-025-phase-03-internal-provider-graph.md)

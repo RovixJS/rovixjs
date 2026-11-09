@@ -94,6 +94,21 @@ try {
   };
   const runtimeImports = packageNames.map((name) => `await import(${JSON.stringify(name)});`);
   const typeImports = packageNames.map((name) => `import ${JSON.stringify(name)};`);
+  const coreRuntimeSmoke = `
+const { createApplication } = await import("@rovixjs-internal/core");
+const application = createApplication({
+  configuration: { input: { consumer: "packed" }, validate: (value) => value },
+});
+await application.initialize();
+if (application.state !== "ready") throw new Error("Packed core application was not ready.");
+await application.shutdown();`;
+  const coreTypeSmoke = `
+import { createApplication, type ApplicationState } from "@rovixjs-internal/core";
+const application = createApplication({
+  configuration: { input: { consumer: "packed" }, validate: (value) => value },
+});
+const state: ApplicationState = application.state;
+void state;`;
 
   await mkdir(consumerDirectory);
 
@@ -104,12 +119,14 @@ try {
   );
   await writeFile(
     join(consumerDirectory, "index.mjs"),
-    `${runtimeImports.join("\n")}\nprocess.stdout.write("Packed ESM imports passed.\\n");\n`,
+    `${runtimeImports.join("\n")}\n${coreRuntimeSmoke}\nprocess.stdout.write("Packed ESM imports passed.\\n");\n`,
     { flag: "wx" },
   );
-  await writeFile(join(consumerDirectory, "index.ts"), `${typeImports.join("\n")}\n`, {
-    flag: "wx",
-  });
+  await writeFile(
+    join(consumerDirectory, "index.ts"),
+    `${typeImports.filter((name) => !name.includes("core")).join("\n")}\n${coreTypeSmoke}\n`,
+    { flag: "wx" },
+  );
 
   runPnpm(
     [

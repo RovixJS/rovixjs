@@ -4,7 +4,9 @@ Document version: 0.1.0-draft
 Phase: 01 — Master Specification and Architecture  
 Last reviewed: 2026-11-09  
 Authority: single source of truth for requirements and status  
-Implementation state: not started
+Implementation state: Phase 03 core lifecycle provisionally implemented; validation recorded in Phase 03 delivery report
+
+Implementation does not change requirement or ADR status. `PROPOSED`, `PENDING`, and `DEFERRED` entries below retain their approval meaning until the project owner explicitly changes them.
 
 ## 1. How to use this specification
 

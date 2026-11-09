@@ -2,7 +2,7 @@
 
 RovixJS is a planned production-grade, TypeScript-first backend framework for Node.js. Its priorities, in order, are performance, security, developer experience, scalability, maintainability, and reliability.
 
-> Project status: Phase 02 — monorepo and toolchain foundation. No framework runtime has been implemented and no public release exists.
+> Project status: Phase 03 — the provisional core lifecycle foundation is implemented and locally validated. HTTP, routing, and public DI/feature APIs have not started, and no public release exists.
 
 ## Design direction
 
@@ -33,16 +33,20 @@ The single source of truth is [ROVIXJS_MASTER_SPEC.md](./ROVIXJS_MASTER_SPEC.md)
 
 ## Repository state
 
-The repository is a private pnpm workspace with strict TypeScript, ESM-first package boundaries, ESLint, Prettier, Vitest, package-consumer validation, Changesets configuration, and CI validation. The `0.0.0` versions and `@rovixjs-internal/*` names are private placeholders, not release decisions.
+The repository is a private pnpm workspace with strict TypeScript, ESM-first package boundaries, ESLint, Prettier, Vitest, package-consumer validation, Changesets configuration, and CI validation. Phase 03 adds the first runtime behavior inside `packages/core`: deterministic initialization, rollback, bounded shutdown, immutable/redacted configuration, errors, resources, and a private provider graph. The `0.0.0` versions and `@rovixjs-internal/*` names are private placeholders, not release decisions.
 
 Phase 02 developer documentation:
 
 - [Monorepo and package conventions](./docs/development/monorepo.md)
 - [Toolchain, testing, and CI](./docs/development/toolchain.md)
 
+Phase 03 developer documentation:
+
+- [Core lifecycle implementation and requirement checklist](./docs/development/phase-03-core-lifecycle.md)
+
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md). Framework behavior remains deferred to later phases; Phase 02 changes must stay within workspace, build, quality, package-contract, and CI infrastructure.
+See [CONTRIBUTING.md](./CONTRIBUTING.md). Phase 03 changes must remain within the core lifecycle boundary; HTTP, routing, middleware, public DI/features, adapters, and integrations remain deferred.
 
 ## License and release
 
