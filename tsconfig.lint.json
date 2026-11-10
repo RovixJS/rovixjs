@@ -3,6 +3,12 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
+    "paths": {
+      "@rovixjs-internal/core": ["./packages/core/src/index.ts"],
+      "@rovixjs-internal/http": ["./packages/http/src/index.ts"],
+      "@rovixjs-internal/node": ["./packages/node/src/index.ts"],
+      "@rovixjs-internal/router": ["./packages/router/src/index.ts"]
+    },
     "types": ["node", "vitest/globals"]
   },
   "include": ["packages/*/src/**/*.ts", "tests/**/*.ts", "vitest.config.ts"]

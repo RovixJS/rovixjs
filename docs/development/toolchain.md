@@ -30,6 +30,8 @@ This keeps declarations and JavaScript on one deterministic compiler path and ad
 
 ## TypeScript configuration
 
+The type-aware ESLint project maps internal workspace package names directly to source entry points. This keeps lint independent of generated `dist` declarations and ensures a fresh CI checkout can lint before the build step. Package builds continue to resolve through declared workspace dependencies and TypeScript project references.
+
 `tsconfig.base.json` defines the shared strict policy, including `strict`, exact optional properties, unchecked indexed-access protection, unknown catch values, override checks, unused checks, and consistent casing. It uses native `NodeNext` module and resolution semantics, `verbatimModuleSyntax`, and an ES2022 syntax target.
 
 `tsconfig.package.json` adds composite projects, declarations, declaration maps, source maps, inline source information, and no-emit-on-error behavior. Every package supplies its own `src` root, `dist` output, and build-info location. The root `tsconfig.json` is a solution file containing project references.
