@@ -2,7 +2,7 @@
 
 RovixJS is a planned production-grade, TypeScript-first backend framework for Node.js. Its priorities, in order, are performance, security, developer experience, scalability, maintainability, and reliability.
 
-> Project status: Phase 03 — the provisional core lifecycle foundation is implemented and locally validated. HTTP, routing, and public DI/feature APIs have not started, and no public release exists.
+> Project status: Phase 04 — the HTTP contract foundation and built-in Node.js adapter are provisionally implemented and locally validated. Routing, middleware, default-engine selection, and public DI/feature APIs remain unresolved or deferred, and no public release exists.
 
 ## Design direction
 
@@ -33,7 +33,7 @@ The single source of truth is [ROVIXJS_MASTER_SPEC.md](./ROVIXJS_MASTER_SPEC.md)
 
 ## Repository state
 
-The repository is a private pnpm workspace with strict TypeScript, ESM-first package boundaries, ESLint, Prettier, Vitest, package-consumer validation, Changesets configuration, and CI validation. Phase 03 adds the first runtime behavior inside `packages/core`: deterministic initialization, rollback, bounded shutdown, immutable/redacted configuration, errors, resources, and a private provider graph. The `0.0.0` versions and `@rovixjs-internal/*` names are private placeholders, not release decisions.
+The repository is a private pnpm workspace with strict TypeScript, ESM-first package boundaries, ESLint, Prettier, Vitest, package-consumer validation, Changesets configuration, and CI validation. Phase 03 adds deterministic Core initialization, rollback, bounded shutdown, immutable/redacted configuration, errors, resources, and a private provider graph. Phase 04 adds transport-neutral HTTP contracts and a dependency-free Node.js server integrated through Core resource ownership. The `0.0.0` versions and `@rovixjs-internal/*` names are private placeholders, not release decisions.
 
 Phase 02 developer documentation:
 
@@ -44,9 +44,13 @@ Phase 03 developer documentation:
 
 - [Core lifecycle implementation and requirement checklist](./docs/development/phase-03-core-lifecycle.md)
 
+Phase 04 developer documentation:
+
+- [HTTP integration implementation and requirement checklist](./docs/development/phase-04-http-integration.md)
+
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md). Phase 03 changes must remain within the core lifecycle boundary; HTTP, routing, middleware, public DI/features, adapters, and integrations remain deferred.
+See [CONTRIBUTING.md](./CONTRIBUTING.md). HTTP changes must preserve the Core/HTTP/Node dependency direction. Routing, middleware, public DI/features, process signals, and optional integrations remain deferred.
 
 ## License and release
 

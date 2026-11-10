@@ -103,6 +103,12 @@ Phase 03; accepted adapter contract; benchmark-based default engine decision.
 - Streaming, abort, malformed input, backpressure, errors, and graceful drain work.
 - Framework overhead baseline recorded.
 
+### Current state
+
+The requested Phase 04 foundation is provisionally implemented: transport-neutral contracts/configuration/errors live in `packages/http`, and a dependency-free `node:http` adapter plus Core lifecycle composition live in `packages/node`. Real-socket tests cover startup, requests, port conflicts, concurrent lifecycle operations, graceful drain, failure propagation, rollback, and cleanup.
+
+The broader Phase 01 exit gate is not silently promoted: default-engine selection and comparative benchmarks remain `PENDING`, and reusable conformance coverage for the deferred response/body/capability surface remains future work. The built-in Node adapter is implementation evidence, not the `HTTP-003` decision.
+
 ## Phase 05: Routing and Middleware
 
 ### Dependencies

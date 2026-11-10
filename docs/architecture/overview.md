@@ -36,6 +36,8 @@ Any stage may transition to failed. Cleanup is idempotent and runs in reverse in
 
 Phase 03 provisionally implements the smaller pre-HTTP subset `created → initializing → ready → shuttingDown → stopped`, with fatal paths entering `failed`. The additional states above remain proposals until feature compilation and HTTP listen behavior make them observable. The implementation decision and transition diagram are recorded in ADR-023 and core-design.md.
 
+Phase 04 composes HTTP listen and close inside that existing lifecycle rather than adding adapter-owned application states. For a Node HTTP application, `ready` now guarantees that the server is listening. The server is a Core-owned resource, so shutdown and startup rollback close it before earlier application resources. Distinct application `starting` and `running` states remain proposals requiring a cross-adapter Core decision.
+
 The detailed state machine and failure semantics are in core-design.md.
 
 ## Feature model
@@ -63,6 +65,10 @@ Application singleton and transient are baseline scopes. Request scope is opt-in
 ## HTTP integration
 
 The core is engine-independent through a deliberately narrow adapter. The adapter owns engine-specific binding and raw objects; RovixJS owns route metadata, middleware semantics, error policy, lifecycle integration, and diagnostics. Optional capabilities can test adapter capability flags rather than assume every engine behaves identically.
+
+The provisionally implemented Phase 04 foundation places transport-neutral request, response, configuration, address, lifecycle, and error contracts in `packages/http`. The first adapter is in `packages/node` and uses only `node:http`. It exposes streaming request bodies and cancellation, returns simple status/header/string-or-byte responses, retains native startup causes, coalesces compatible lifecycle calls, and drains active responses during close.
+
+Core does not import either package. `createNodeHttpApplication()` uses Core's public initialization/resource boundary: application setup completes, the server resource registers, listen succeeds, and only then does Core become ready. This preserves one lifecycle and reverse cleanup order.
 
 The default engine remains PENDING until Phase 04 evidence covers throughput, tail latency, memory, streaming, abort behavior, WebSockets, ecosystem compatibility, maintenance health, and security history.
 

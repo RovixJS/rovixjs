@@ -85,8 +85,23 @@ try {
     throw new Error(`Expected ${packageDirectories.length} tarballs, found ${tarballs.length}.`);
   }
 
+  const localPackageSpecifiers = Object.fromEntries(
+    packageDirectories.map((packageDirectory) => {
+      const tarball = tarballs.find((candidate) =>
+        candidate.endsWith(`rovixjs-internal-${packageDirectory}-0.0.0.tgz`),
+      );
+
+      if (tarball === undefined) {
+        throw new Error(`Packed tarball for ${packageDirectory} was not found.`);
+      }
+
+      return [`@rovixjs-internal/${packageDirectory}`, `file:${tarball.replaceAll("\\", "/")}`];
+    }),
+  );
+
   const consumerDirectory = join(temporaryRoot, "consumer");
   const consumerManifest = {
+    dependencies: localPackageSpecifiers,
     name: "rovixjs-packed-consumer-smoke",
     version: "0.0.0",
     private: true,
@@ -95,26 +110,65 @@ try {
   const runtimeImports = packageNames.map((name) => `await import(${JSON.stringify(name)});`);
   const typeImports = packageNames.map((name) => `import ${JSON.stringify(name)};`);
   const coreRuntimeSmoke = `
-const { createApplication } = await import("@rovixjs-internal/core");
-const application = createApplication({
+const { createNodeHttpApplication } = await import("@rovixjs-internal/node");
+const application = createNodeHttpApplication({
   configuration: { input: { consumer: "packed" }, validate: (value) => value },
+  handler: () => ({ body: "packed-http", statusCode: 200 }),
+  http: { host: "127.0.0.1", port: 0 },
 });
 await application.initialize();
-if (application.state !== "ready") throw new Error("Packed core application was not ready.");
+if (application.state !== "ready" || application.address === undefined) {
+  throw new Error("Packed HTTP application was not ready.");
+}
+const { get } = await import("node:http");
+const responseBody = await new Promise((resolve, reject) => {
+  const request = get(
+    { agent: false, host: "127.0.0.1", port: application.address.port },
+    (response) => {
+      const chunks = [];
+      response.on("data", (chunk) => chunks.push(chunk));
+      response.once("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    },
+  );
+  request.once("error", reject);
+});
+if (responseBody !== "packed-http") throw new Error("Unexpected packed HTTP response.");
 await application.shutdown();`;
   const coreTypeSmoke = `
 import { createApplication, type ApplicationState } from "@rovixjs-internal/core";
+import { type HttpResponse, resolveHttpServerConfiguration } from "@rovixjs-internal/http";
+import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs-internal/node";
 const application = createApplication({
   configuration: { input: { consumer: "packed" }, validate: (value) => value },
 });
 const state: ApplicationState = application.state;
-void state;`;
+const response: HttpResponse = { statusCode: 204 };
+const httpApplication = createNodeHttpApplication({
+  configuration: { input: { consumer: "packed" }, validate: (value) => value },
+  handler: (request: NodeHttpRequest) => ({ body: request.url, statusCode: 200 }),
+  http: resolveHttpServerConfiguration({ port: 0 }),
+});
+void state;
+void response;
+void httpApplication;`;
 
   await mkdir(consumerDirectory);
 
   await writeFile(
     join(consumerDirectory, "package.json"),
     `${JSON.stringify(consumerManifest, null, 2)}\n`,
+    { flag: "wx" },
+  );
+  await writeFile(
+    join(consumerDirectory, "pnpm-workspace.yaml"),
+    [
+      "packages: []",
+      "overrides:",
+      ...Object.entries(localPackageSpecifiers).map(
+        ([name, specifier]) => `  '${name}': '${specifier.replaceAll("'", "''")}'`,
+      ),
+      "",
+    ].join("\n"),
     { flag: "wx" },
   );
   await writeFile(
@@ -129,14 +183,7 @@ void state;`;
   );
 
   runPnpm(
-    [
-      "add",
-      "--offline",
-      "--ignore-scripts",
-      "--store-dir",
-      join(temporaryRoot, "pnpm-store"),
-      ...tarballs,
-    ],
+    ["install", "--offline", "--ignore-scripts", "--store-dir", join(temporaryRoot, "pnpm-store")],
     consumerDirectory,
   );
   run(process.execPath, ["index.mjs"], consumerDirectory);
@@ -154,6 +201,10 @@ void state;`;
       "--strict",
       "--target",
       "ES2022",
+      "--types",
+      "node",
+      "--typeRoots",
+      join(workspaceRoot, "node_modules", "@types"),
       "index.ts",
     ],
     consumerDirectory,

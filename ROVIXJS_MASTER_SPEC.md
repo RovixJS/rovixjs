@@ -1,10 +1,10 @@
 # RovixJS Master Specification
 
 Document version: 0.1.0-draft  
-Phase: 01 — Master Specification and Architecture  
-Last reviewed: 2026-11-09  
+Phase: 04 — HTTP Integration Foundation
+Last reviewed: 2026-11-10
 Authority: single source of truth for requirements and status  
-Implementation state: Phase 03 core lifecycle provisionally implemented; validation recorded in Phase 03 delivery report
+Implementation state: Phase 04 HTTP foundation provisionally implemented on the Phase 03 core; validation recorded in the Phase 04 delivery report
 
 Implementation does not change requirement or ADR status. `PROPOSED`, `PENDING`, and `DEFERRED` entries below retain their approval meaning until the project owner explicitly changes them.
 
@@ -174,6 +174,8 @@ packages/core has no dependency on engine, ORM, queue, mail, telemetry, or CLI S
 | ERROR-002 | PROPOSED | Production sends sanitized problem details with a correlation ID; development may include stack and source diagnostics. |
 | ERROR-003 | PROPOSED | Programmer errors, operational errors, validation failures, auth failures, and shutdown errors are classified separately. |
 | ERROR-004 | CONFIRMED | Custom application errors can participate without extending a deep framework hierarchy. |
+
+Phase 04 implementation note: `packages/http` now contains the transport-neutral request, response, configuration, lifecycle, and error foundation, while `packages/node` contains a built-in `node:http` adapter integrated through Core resource ownership. This is implementation evidence only. It does not promote the rows above, select the default engine, or resolve `HTTP-003`/`OPEN-003`. Routing, middleware, body parsing/limits, response normalization expansion, and process signals remain deferred.
 
 ## 8. Built-in optional capabilities and adapters
 

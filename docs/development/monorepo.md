@@ -11,9 +11,9 @@ rovixjs/
   .github/workflows/           continuous-integration validation
   docs/                        architecture and developer documentation
   packages/
-    core/                      future core contracts and lifecycle
-    http/                      future engine-neutral HTTP contracts
-    node/                      future Node.js process integration
+    core/                      lifecycle, configuration, resources, internal providers
+    http/                      engine-neutral HTTP contracts and configuration
+    node/                      Node.js HTTP adapter and Core composition
     router/                    future route and manifest contracts
   scripts/                     repository validation scripts
   tests/                       toolchain and workspace tests
@@ -21,7 +21,7 @@ rovixjs/
     esm-consumer/              private workspace-link and export fixture
 ```
 
-Only the four packages needed by the next implementation phases are established. Optional capabilities, engine adapters, database integrations, the public testing package, and the CLI package remain unscaffolded until their phase and package boundary are justified. The existing directories are package boundaries only; their runtime behavior is intentionally absent.
+Only the four packages needed by the current implementation phases are established. Core has Phase 03 runtime behavior; HTTP and Node have the Phase 04 foundation; Router remains a placeholder for Phase 05. Optional capabilities, external engine adapters, database integrations, the public testing package, and the CLI package remain unscaffolded until their phase and package boundary are justified.
 
 ## Workspace rules
 
@@ -67,6 +67,8 @@ Do not create empty optional-package shells. A later phase should establish an o
 - Install scripts are denied unless explicitly allowlisted. Phase 02 allows only esbuild's install step because Vitest's Vite dependency requires its platform binary.
 - Runtime, peer, optional, and development dependencies retain the classifications defined in `docs/architecture/dependency-management.md`.
 - Dependency additions must be evaluated for maintenance, security, Node compatibility, install/build impact, and actual architectural value.
+
+The Phase 04 package direction is `node -> http` and `node -> core`. HTTP has no runtime dependency, and Core never imports HTTP or Node. These internal links use `workspace:*`; no third-party runtime package was added.
 
 ## Package validation
 

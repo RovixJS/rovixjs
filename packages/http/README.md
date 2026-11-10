@@ -1,5 +1,31 @@
-# HTTP package boundary
+# HTTP contracts
 
-Responsibility: future engine-neutral request, response, middleware-execution, and HTTP error contracts described by `PKG-002`.
+`@rovixjs-internal/http` contains the engine-neutral Phase 04 HTTP foundation. The workspace name is private and is not a proposed npm name or compatibility promise.
 
-Phase 02 contains no HTTP engine, listener, request lifecycle, or middleware implementation. `@rovixjs-internal/http` is a private workspace-only placeholder, not a proposed npm name or public compatibility promise.
+## Responsibilities
+
+- typed request, response, handler, and adapter contracts;
+- immutable host/port configuration with loopback-safe defaults;
+- adapter lifecycle states and listen/close coordination contracts;
+- stable HTTP configuration, state, startup, shutdown, and response errors.
+
+The package has no runtime dependencies and no Node.js HTTP imports. Routing, middleware, body parsing, authentication, response streaming, and public error-exposure policy remain outside this foundation.
+
+## Configuration
+
+The default address is `127.0.0.1:3000`. Port `0` is supported so tests and embedded applications can ask the operating system for an available port.
+
+```ts
+import { resolveHttpServerConfiguration } from "@rovixjs-internal/http";
+
+const configuration = resolveHttpServerConfiguration({
+  host: "127.0.0.1",
+  port: 0,
+});
+```
+
+`HttpRequest.body` is an `AsyncIterable<Uint8Array>` and `HttpRequest.signal` reports client aborts. This package deliberately does not consume or buffer request bodies.
+
+## Adapter contract
+
+An adapter starts with `listen()`, reports its resolved address, and closes with `close(signal?)`. Compatible duplicate calls share the same in-flight operation. Implementations reject invalid transitions with stable HTTP errors and must honor the close signal cooperatively.

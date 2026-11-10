@@ -3,7 +3,7 @@
 Status: Phase 01 proposal  
 Related requirements: CORE-001 through CORE-010, DI-001 through DI-008, FEATURE-001 through FEATURE-005, CONFIG-001 through CONFIG-006
 
-Phase 03 implementation note: the lifecycle/configuration/error/resource subset described in the Phase 03 ADRs is provisionally implemented. The broader feature model and final public DI syntax in this document remain proposals for Phase 06.
+Phase 03 implementation note: the lifecycle/configuration/error/resource subset described in the Phase 03 ADRs is provisionally implemented. Phase 04 composes HTTP externally through that resource boundary and does not add HTTP imports or states to Core. The broader feature model and final public DI syntax in this document remain proposals for Phase 06.
 
 ## Core responsibilities
 
@@ -72,6 +72,12 @@ Phase 03 uses only states that have observable meaning before an HTTP adapter ex
 | failed | Terminal operational state after fatal startup/runtime failure; cleanup may still run. | stopping, stopped |
 
 Start and stop must be idempotent from compatible states. Concurrent calls share the in-flight transition rather than repeat initialization or disposal.
+
+### Phase 04 HTTP composition
+
+The Node integration calls the existing Core application factory. Its initialization callback performs application setup, registers the HTTP server resource, and awaits adapter listen. Core therefore reaches `ready` only after the transport accepts connections. A startup error enters Core's normal rollback and remains the cause of `ApplicationInitializationError`.
+
+The HTTP resource registers after application resources, so reverse cleanup stops network traffic before disposing dependencies used by handlers. Core's disposal `AbortSignal` supplies the single shutdown deadline; the adapter first drains and then force-closes connections if that deadline aborts. Core stays transport-neutral and does not inspect a Node server or HTTP request.
 
 ## Hooks
 

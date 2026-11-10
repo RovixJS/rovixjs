@@ -13,6 +13,8 @@ RovixJS manages both package dependencies installed by a package manager and run
 
 A package lists only libraries required for its normal runtime behavior. Dependencies are chosen for maintained security posture, measurable value, Node compatibility, package size/startup impact, and API stability. Convenience alone is insufficient.
 
+Phase 04 adds no third-party runtime dependency. `packages/http` remains dependency-free; `packages/node` declares only workspace dependencies on Core and HTTP so its lifecycle composition and adapter implementation consume public package contracts. Core has no reverse dependency on HTTP or Node.
+
 ### Peer dependencies
 
 Vendor SDKs and replaceable engines should generally be peer dependencies of their adapters when the application must control the installed version. Peer ranges are bounded to versions covered by the adapter contract suite. Optional peer metadata prevents irrelevant install warnings where the integration is optional.

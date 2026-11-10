@@ -2,9 +2,13 @@
   "name": "@rovixjs-internal/node",
   "version": "0.0.0",
   "private": true,
-  "description": "Private Phase 02 package boundary for RovixJS Node.js integration",
+  "description": "Private RovixJS Node.js HTTP server and lifecycle integration",
   "type": "module",
   "sideEffects": false,
+  "dependencies": {
+    "@rovixjs-internal/core": "workspace:*",
+    "@rovixjs-internal/http": "workspace:*"
+  },
   "files": [
     "dist/**/*.d.ts",
     "dist/**/*.d.ts.map",

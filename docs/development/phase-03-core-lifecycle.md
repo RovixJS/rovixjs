@@ -80,4 +80,4 @@ No lifecycle benchmark is added in Phase 03: numeric budgets and the stable benc
 
 ## Phase boundary
 
-Phase 04 and later have not started. `packages/http`, `packages/router`, and `packages/node` retain their Phase 02 placeholders. No socket, request/reply abstraction, route matcher, middleware, authentication, database adapter, CLI, extension, or website behavior is present.
+Phase 03 itself remains limited to Core and contains no HTTP imports. Phase 04 now builds on this boundary with contracts in `packages/http` and a Node adapter in `packages/node`; see the Phase 04 delivery report. `packages/router` remains a Phase 02 placeholder, and no route matcher, middleware, authentication, database adapter, CLI, extension, or website behavior is present.

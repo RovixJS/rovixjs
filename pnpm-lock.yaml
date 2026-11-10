@@ -204,7 +204,14 @@ importers:
 
   packages/http: {}
 
-  packages/node: {}
+  packages/node:
+    dependencies:
+      '@rovixjs-internal/core':
+        specifier: workspace:*
+        version: link:../core
+      '@rovixjs-internal/http':
+        specifier: workspace:*
+        version: link:../http
 
   packages/router: {}
 

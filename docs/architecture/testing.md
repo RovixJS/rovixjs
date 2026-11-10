@@ -52,6 +52,8 @@ Contract packages export test factories used by official and third-party adapter
 
 Covers listen/address/close, method/path/query/headers/body, status/headers/cookies, JSON/text/buffer/stream, abort, backpressure, double-send, malformed input, client errors, centralized errors, raw escape hatch, request injection where supported, graceful drain, and capability flags.
 
+Phase 04 provisionally implements the foundation subset with real local sockets: configuration, listen/address/close, concurrent lifecycle calls, method/URL/headers/streaming body, status/headers/text/bytes, request and startup errors, native request escape hatch, port conflicts, graceful active-response drain, and Core rollback/shutdown. Cookies, output streams, malformed/body-limit suites, injection, capability flags, and the reusable published conformance package remain future work.
+
 ### Validation adapter contract
 
 Covers sync/async compile/validation, coercion policy, nested errors, path reporting, request sections, response validation, schema metadata, and safe error exposure.

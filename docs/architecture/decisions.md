@@ -332,3 +332,10 @@ These records document implementation choices without promoting the referenced `
 - [ADR-023: Phase 03 lifecycle transaction and resource ownership](./adr/adr-023-phase-03-lifecycle-and-resources.md)
 - [ADR-024: Phase 03 configuration and diagnostic safety](./adr/adr-024-phase-03-configuration-and-diagnostics.md)
 - [ADR-025: Phase 03 internal provider graph](./adr/adr-025-phase-03-internal-provider-graph.md)
+
+## Phase 04 provisional ADRs
+
+These records document the HTTP foundation without selecting a default engine or promoting any Phase 01 proposal:
+
+- [ADR-026: Phase 04 HTTP contracts and configuration](./adr/adr-026-phase-04-http-contracts.md)
+- [ADR-027: Phase 04 Node.js HTTP lifecycle integration](./adr/adr-027-phase-04-node-http-lifecycle.md)
