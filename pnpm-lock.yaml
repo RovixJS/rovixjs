@@ -213,7 +213,11 @@ importers:
         specifier: workspace:*
         version: link:../http
 
-  packages/router: {}
+  packages/router:
+    dependencies:
+      '@rovixjs-internal/http':
+        specifier: workspace:*
+        version: link:../http
 
   tooling/esm-consumer:
     dependencies:

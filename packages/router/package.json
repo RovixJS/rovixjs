@@ -2,9 +2,12 @@
   "name": "@rovixjs-internal/router",
   "version": "0.0.0",
   "private": true,
-  "description": "Private Phase 02 package boundary for RovixJS routing contracts",
+  "description": "Private RovixJS routing and middleware dispatch engine",
   "type": "module",
   "sideEffects": false,
+  "dependencies": {
+    "@rovixjs-internal/http": "workspace:*"
+  },
   "files": [
     "dist/**/*.d.ts",
     "dist/**/*.d.ts.map",

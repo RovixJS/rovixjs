@@ -2,7 +2,7 @@
 
 RovixJS is a planned production-grade, TypeScript-first backend framework for Node.js. Its priorities, in order, are performance, security, developer experience, scalability, maintainability, and reliability.
 
-> Project status: Phase 04 — the HTTP contract foundation and built-in Node.js adapter are provisionally implemented and locally validated. Routing, middleware, default-engine selection, and public DI/feature APIs remain unresolved or deferred, and no public release exists.
+> Project status: Phase 05 — the manual routing and middleware engine is provisionally implemented on the Phase 04 HTTP foundation. File-route discovery and production manifests still require owner approval of their syntax/schema; default-engine selection and public DI/feature APIs also remain unresolved, and no public release exists.
 
 ## Design direction
 
@@ -33,7 +33,7 @@ The single source of truth is [ROVIXJS_MASTER_SPEC.md](./ROVIXJS_MASTER_SPEC.md)
 
 ## Repository state
 
-The repository is a private pnpm workspace with strict TypeScript, ESM-first package boundaries, ESLint, Prettier, Vitest, package-consumer validation, Changesets configuration, and CI validation. Phase 03 adds deterministic Core initialization, rollback, bounded shutdown, immutable/redacted configuration, errors, resources, and a private provider graph. Phase 04 adds transport-neutral HTTP contracts and a dependency-free Node.js server integrated through Core resource ownership. The `0.0.0` versions and `@rovixjs-internal/*` names are private placeholders, not release decisions.
+The repository is a private pnpm workspace with strict TypeScript, ESM-first package boundaries, ESLint, Prettier, Vitest, package-consumer validation, Changesets configuration, and CI validation. Phase 03 adds deterministic Core initialization, rollback, bounded shutdown, immutable/redacted configuration, errors, resources, and a private provider graph. Phase 04 adds transport-neutral HTTP contracts and a dependency-free Node.js server integrated through Core resource ownership. Phase 05 adds precompiled static/dynamic/catch-all routing and guarded async middleware without changing the Node adapter. The `0.0.0` versions and `@rovixjs-internal/*` names are private placeholders, not release decisions.
 
 Phase 02 developer documentation:
 
@@ -48,9 +48,13 @@ Phase 04 developer documentation:
 
 - [HTTP integration implementation and requirement checklist](./docs/development/phase-04-http-integration.md)
 
+Phase 05 developer documentation:
+
+- [Routing and middleware implementation and requirement checklist](./docs/development/phase-05-routing-middleware.md)
+
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md). HTTP changes must preserve the Core/HTTP/Node dependency direction. Routing, middleware, public DI/features, process signals, and optional integrations remain deferred.
+See [CONTRIBUTING.md](./CONTRIBUTING.md). HTTP and routing changes must preserve the `router -> http`, `node -> http`, and `node -> core` dependency direction. File discovery/manifests, public DI/features, process signals, and optional integrations remain deferred.
 
 ## License and release
 

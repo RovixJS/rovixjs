@@ -2,7 +2,7 @@
   "name": "@rovixjs-internal/http",
   "version": "0.0.0",
   "private": true,
-  "description": "Private RovixJS HTTP contracts, configuration, and adapter errors",
+  "description": "Private RovixJS HTTP contracts, middleware, configuration, and adapter errors",
   "type": "module",
   "sideEffects": false,
   "files": [

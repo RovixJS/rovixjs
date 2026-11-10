@@ -6,12 +6,19 @@ const packageNames = [
 ];
 
 const { createNodeHttpApplication } = await import("@rovixjs-internal/node");
+const { createRouter } = await import("@rovixjs-internal/router");
+const router = createRouter((routes) => {
+  routes.get("/workspace/:value", ({ params, queryString }) => ({
+    body: `${params.value}|${queryString}`,
+    statusCode: 200,
+  }));
+});
 const application = createNodeHttpApplication({
   configuration: {
     input: { consumer: "workspace" },
     validate: (value) => value,
   },
-  handler: () => ({ body: "workspace-http", statusCode: 200 }),
+  handler: router.handle,
   http: { host: "127.0.0.1", port: 0 },
 });
 
@@ -27,6 +34,7 @@ const responseBody = await new Promise((resolve, reject) => {
     {
       agent: false,
       host: "127.0.0.1",
+      path: "/workspace/http?consumer=esm",
       port: application.address.port,
     },
     (response) => {
@@ -38,7 +46,7 @@ const responseBody = await new Promise((resolve, reject) => {
   request.once("error", reject);
 });
 
-if (responseBody !== "workspace-http") {
+if (responseBody !== "http|consumer=esm") {
   throw new Error("HTTP application returned an unexpected workspace-consumer response.");
 }
 

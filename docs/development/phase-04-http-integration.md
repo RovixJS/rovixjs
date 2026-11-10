@@ -49,7 +49,7 @@ The implementation avoids body buffering and retains Node stream backpressure. N
 ## Remaining limitations and unresolved decisions
 
 - `HTTP-003`/`OPEN-003`: no default engine has been selected; the built-in Node adapter is the first official foundation, not benchmark evidence for a default.
-- Router and middleware APIs remain Phase 05 work.
+- Router and middleware were intentionally deferred from this delivery and are now prototyped in the Phase 05 implementation.
 - Response streams/files/redirect helpers, body parsing and limits, capability flags, request injection, and a complete shared adapter conformance package remain future expansion.
 - Process signals and automatic process exit remain deferred Node platform work.
 - Runtime server-failure policy after successful listen needs the later process/health architecture; Phase 04 exposes an observation hook.

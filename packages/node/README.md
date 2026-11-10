@@ -44,4 +44,25 @@ await application.initialize();
 await application.shutdown();
 ```
 
-The application becomes `ready` only after the server listens. The server is registered as an owned Core resource, so startup failure rolls it back and shutdown closes it before earlier application resources. Process signal handlers, workers, multi-process coordination, routing, and middleware remain deferred.
+The application becomes `ready` only after the server listens. The server is registered as an owned Core resource, so startup failure rolls it back and shutdown closes it before earlier application resources.
+
+Routing does not require a Node-specific integration API. A compiled router supplies the existing handler contract:
+
+```ts
+import { createNodeHttpApplication } from "@rovixjs-internal/node";
+import { createRouter } from "@rovixjs-internal/router";
+
+const router = createRouter((routes) => {
+  routes.get("/hello/:name", ({ params }) => ({
+    body: `Hello ${params["name"] ?? "world"}`,
+    statusCode: 200,
+  }));
+});
+
+const application = createNodeHttpApplication({
+  configuration: { input: {}, validate: (value) => value },
+  handler: router.handle,
+});
+```
+
+Process signal handlers, workers, and multi-process coordination remain deferred.

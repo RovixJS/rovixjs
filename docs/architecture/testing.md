@@ -54,6 +54,8 @@ Covers listen/address/close, method/path/query/headers/body, status/headers/cook
 
 Phase 04 provisionally implements the foundation subset with real local sockets: configuration, listen/address/close, concurrent lifecycle calls, method/URL/headers/streaming body, status/headers/text/bytes, request and startup errors, native request escape hatch, port conflicts, graceful active-response drain, and Core rollback/shutdown. Cookies, output streams, malformed/body-limit suites, injection, capability flags, and the reusable published conformance package remain future work.
 
+Phase 05 adds table coverage for static/dynamic/catch-all precedence, multi-method matching, route conflicts, normalized and malformed targets, decoded null-prototype parameters, query separation, deterministic middleware ordering/unwind, async short-circuit/error behavior, repeated/late continuation, default/custom unmatched handling, and real Node/Core routed requests. File/manual parity, manifest determinism, property/fuzz tooling, and benchmark baselines await the unapproved discovery/manifest contract or their later workstream.
+
 ### Validation adapter contract
 
 Covers sync/async compile/validation, coercion policy, nested errors, path reporting, request sections, response validation, schema metadata, and safe error exposure.

@@ -339,3 +339,9 @@ These records document the HTTP foundation without selecting a default engine or
 
 - [ADR-026: Phase 04 HTTP contracts and configuration](./adr/adr-026-phase-04-http-contracts.md)
 - [ADR-027: Phase 04 Node.js HTTP lifecycle integration](./adr/adr-027-phase-04-node-http-lifecycle.md)
+
+## Phase 05 provisional ADR
+
+This record documents the private manual routing/middleware prototype without approving file syntax, manifests, automatic method policy, or public API stability:
+
+- [ADR-028: Phase 05 manual routing and middleware engine](./adr/adr-028-phase-05-routing-middleware.md)

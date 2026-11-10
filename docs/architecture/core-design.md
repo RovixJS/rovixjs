@@ -3,7 +3,7 @@
 Status: Phase 01 proposal  
 Related requirements: CORE-001 through CORE-010, DI-001 through DI-008, FEATURE-001 through FEATURE-005, CONFIG-001 through CONFIG-006
 
-Phase 03 implementation note: the lifecycle/configuration/error/resource subset described in the Phase 03 ADRs is provisionally implemented. Phase 04 composes HTTP externally through that resource boundary and does not add HTTP imports or states to Core. The broader feature model and final public DI syntax in this document remain proposals for Phase 06.
+Phase 03 implementation note: the lifecycle/configuration/error/resource subset described in the Phase 03 ADRs is provisionally implemented. Phase 04 composes HTTP externally through that resource boundary, and Phase 05 supplies the HTTP handler from Router; neither adds imports or states to Core. The broader feature model and final public DI syntax in this document remain proposals for Phase 06.
 
 ## Core responsibilities
 

@@ -70,6 +70,8 @@ The provisionally implemented Phase 04 foundation places transport-neutral reque
 
 Core does not import either package. `createNodeHttpApplication()` uses Core's public initialization/resource boundary: application setup completes, the server resource registers, listen succeeds, and only then does Core become ready. This preserves one lifecycle and reverse cleanup order.
 
+Phase 05 adds generic middleware composition to HTTP and a manual matcher/dispatcher to Router. Router depends on HTTP contracts and exposes an ordinary `HttpHandler`; Node and Core therefore remain unchanged and unaware of routing internals. Routes and middleware compile when the router is created, before the adapter accepts requests.
+
 The default engine remains PENDING until Phase 04 evidence covers throughput, tail latency, memory, streaming, abort behavior, WebSockets, ecosystem compatibility, maintenance health, and security history.
 
 ## Development and production

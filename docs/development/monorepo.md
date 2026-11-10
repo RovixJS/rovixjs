@@ -14,14 +14,14 @@ rovixjs/
     core/                      lifecycle, configuration, resources, internal providers
     http/                      engine-neutral HTTP contracts and configuration
     node/                      Node.js HTTP adapter and Core composition
-    router/                    future route and manifest contracts
+    router/                    manual route matcher and dispatch pipeline
   scripts/                     repository validation scripts
   tests/                       toolchain and workspace tests
   tooling/
     esm-consumer/              private workspace-link and export fixture
 ```
 
-Only the four packages needed by the current implementation phases are established. Core has Phase 03 runtime behavior; HTTP and Node have the Phase 04 foundation; Router remains a placeholder for Phase 05. Optional capabilities, external engine adapters, database integrations, the public testing package, and the CLI package remain unscaffolded until their phase and package boundary are justified.
+Only the four packages needed by the current implementation phases are established. Core has Phase 03 runtime behavior; HTTP and Node have the Phase 04 foundation; Router has the Phase 05 manual matcher and dispatch pipeline. Optional capabilities, file-route tooling, external engine adapters, database integrations, the public testing package, and the CLI package remain unscaffolded until their phase and package boundary are justified.
 
 ## Workspace rules
 
@@ -68,7 +68,7 @@ Do not create empty optional-package shells. A later phase should establish an o
 - Runtime, peer, optional, and development dependencies retain the classifications defined in `docs/architecture/dependency-management.md`.
 - Dependency additions must be evaluated for maintenance, security, Node compatibility, install/build impact, and actual architectural value.
 
-The Phase 04 package direction is `node -> http` and `node -> core`. HTTP has no runtime dependency, and Core never imports HTTP or Node. These internal links use `workspace:*`; no third-party runtime package was added.
+The Phase 05 package direction is `router -> http`, `node -> http`, and `node -> core`. HTTP has no runtime dependency, and Core never imports HTTP, Router, or Node. These internal links use `workspace:*`; no third-party runtime package was added.
 
 ## Package validation
 

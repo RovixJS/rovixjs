@@ -130,6 +130,12 @@ Phase 04 request/reply contract; owner approval of route syntax prototype.
 - Production does not scan routes.
 - Large-table routing/startup/memory baselines exist.
 
+### Current state
+
+The requested manual routing and middleware engine is provisionally implemented. Static, dynamic, and catch-all routes use deterministic method-specific tries; conflicts fail construction; URL/path/query/parameter handling is explicit; application/group/route middleware compiles with guarded continuation; and the existing Node/Core lifecycle serves real routed requests without a router-specific adapter dependency.
+
+The full roadmap exit gate is not claimed. File discovery and deterministic production manifests await owner approval of `ROUTE-010`/`OPEN-004`. Large-table performance baselines are also not claimed because this phase brief explicitly defers benchmark infrastructure and numeric budgets remain pending.
+
 ## Phase 06: Dependency Injection and Feature System
 
 ### Dependencies

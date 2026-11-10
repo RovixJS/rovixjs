@@ -10,6 +10,6 @@ The public Phase 03 surface is intentionally narrow:
 - `RovixError` supplies stable codes, categories, causes, and safe structured diagnostics;
 - `CoreLogger` is an adapter boundary for lifecycle events, not a replacement for Pino.
 
-The provider graph is package-internal. Its current value/factory/class/alias forms exist to prove ordering, dependency validation, rollback, and ownership; they are not the final public DI API. Features, request scope, HTTP lifecycle, routing, signals, and Pino integration remain later-phase work.
+The provider graph is package-internal. Its current value/factory/class/alias forms exist to prove ordering, dependency validation, rollback, and ownership; they are not the final public DI API. HTTP lifecycle and routing compose outside Core through its public resource and handler boundaries. Features, request scope, signals, and Pino integration remain later-phase work.
 
 `@rovixjs-internal/core` and version `0.0.0` remain private workspace placeholders, not proposed npm identity or compatibility promises.

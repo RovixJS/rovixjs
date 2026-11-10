@@ -25,6 +25,79 @@ export type HttpErrorHandler<TRequest extends HttpRequest = HttpRequest> = (
   request: TRequest,
 ) => HttpResponse | Promise<HttpResponse>;
 
+export type MiddlewareNext<TResult> = () => Promise<TResult>;
+
+export type HttpMiddleware<TContext, TResult = HttpResponse> = (
+  context: TContext,
+  next: MiddlewareNext<TResult>,
+) => Promise<TResult> | TResult;
+
+export type ComposedMiddleware<TContext, TResult = HttpResponse> = (
+  context: TContext,
+) => Promise<TResult>;
+
+export type MiddlewareContinuationFailure = "inactive" | "repeated";
+
+export class MiddlewareContinuationError extends Error {
+  readonly code: string;
+  readonly failure: MiddlewareContinuationFailure;
+
+  constructor(failure: MiddlewareContinuationFailure) {
+    super(
+      failure === "repeated"
+        ? "Middleware next() cannot be called more than once."
+        : "Middleware next() cannot be called after the middleware has completed.",
+    );
+    this.name = new.target.name;
+    this.code =
+      failure === "repeated"
+        ? "ROVIX_HTTP_MIDDLEWARE_NEXT_REPEATED"
+        : "ROVIX_HTTP_MIDDLEWARE_NEXT_INACTIVE";
+    this.failure = failure;
+  }
+}
+
+export function composeMiddleware<TContext, TResult = HttpResponse>(
+  middleware: readonly HttpMiddleware<TContext, TResult>[],
+  terminal: (context: TContext) => Promise<TResult> | TResult,
+): ComposedMiddleware<TContext, TResult> {
+  let composed: ComposedMiddleware<TContext, TResult> = async (context) => terminal(context);
+
+  for (let index = middleware.length - 1; index >= 0; index -= 1) {
+    const current = middleware[index];
+
+    if (current === undefined) {
+      continue;
+    }
+
+    const downstream = composed;
+    composed = async (context) => {
+      let active = true;
+      let called = false;
+      const next: MiddlewareNext<TResult> = () => {
+        if (!active) {
+          return Promise.reject(new MiddlewareContinuationError("inactive"));
+        }
+
+        if (called) {
+          return Promise.reject(new MiddlewareContinuationError("repeated"));
+        }
+
+        called = true;
+        return downstream(context);
+      };
+
+      try {
+        return await current(context, next);
+      } finally {
+        active = false;
+      }
+    };
+  }
+
+  return composed;
+}
+
 export interface HttpServerConfiguration {
   readonly host: string;
   readonly port: number;

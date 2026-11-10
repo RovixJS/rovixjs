@@ -13,7 +13,7 @@ RovixJS manages both package dependencies installed by a package manager and run
 
 A package lists only libraries required for its normal runtime behavior. Dependencies are chosen for maintained security posture, measurable value, Node compatibility, package size/startup impact, and API stability. Convenience alone is insufficient.
 
-Phase 04 adds no third-party runtime dependency. `packages/http` remains dependency-free; `packages/node` declares only workspace dependencies on Core and HTTP so its lifecycle composition and adapter implementation consume public package contracts. Core has no reverse dependency on HTTP or Node.
+Phases 04 and 05 add no third-party runtime dependency. `packages/http` remains dependency-free; `packages/router` depends only on HTTP; and `packages/node` declares only workspace dependencies on Core and HTTP. Core has no reverse dependency on HTTP, Router, or Node, and Node does not need a router dependency.
 
 ### Peer dependencies
 

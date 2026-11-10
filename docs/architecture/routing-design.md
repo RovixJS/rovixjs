@@ -1,6 +1,6 @@
 # Routing Design
 
-Status: Phase 01 proposal; syntax is not approved  
+Status: Phase 05 manual engine provisionally implemented; public/file syntax is not approved
 Related requirements: ROUTE-001 through ROUTE-010, HTTP-001 through HTTP-008, MW-001 through MW-005
 
 ## Goals
@@ -49,22 +49,20 @@ Questions still requiring Phase 05 prototypes:
 - Whether route-local middleware/config uses named exports or a route definition object.
 - Whether literal bracket characters need an escape convention.
 
-## Manual API direction
+## Manual API prototype
 
-The manual API should read as route composition, for example:
+Phase 05 uses `createRouter((routes) => { ... })` as a private usability prototype. `get`, `post`, `put`, `patch`, `delete`, `head`, and `options` provide method conveniences; `on()` accepts one or many methods. A handler can follow the path directly or follow an options object containing route ID, metadata, and middleware.
 
-    defineRoutes((route) => {
-      route.get("/users/:id", options, getUser)
-      route.post("/users", options, createUser)
+Groups provide prefixes and shared middleware:
+
+    const router = createRouter((routes) => {
+      routes.use(applicationMiddleware)
+      routes.group("/admin", { middleware: [authenticate] }, (admin) => {
+        admin.get("/audit", { middleware: [authorize] }, listAudit)
+      })
     })
 
-Groups provide prefixes and shared middleware/policy:
-
-    route.group("/admin", sharedOptions, (admin) => {
-      admin.get("/audit", auditOptions, listAudit)
-    })
-
-These examples communicate direction, not accepted signatures. Handler-first versus options-first ordering, return types, and JavaScript ergonomics require prototypes.
+`router.handle` is the transport-neutral HTTP handler; `router.match` performs match-only introspection. These signatures remain provisional and do not resolve `ROUTE-010`.
 
 The API uses ordinary functions and objects. A class can be a handler dependency, but classes are not required route containers and decorators are not required for route discovery.
 
@@ -89,23 +87,23 @@ Examples:
 
 ## Path normalization
 
-Manifest generation:
+Manual route compilation:
 
 - requires leading slash and removes duplicate separators;
 - defines trailing-slash policy centrally;
 - separates raw URL, pathname, and decoded parameters;
-- rejects dot-segment/path traversal ambiguity where file resolution is involved;
+- does not perform filesystem resolution;
 - rejects malformed percent encoding predictably;
 - decodes a parameter once;
 - stores parameters without Object prototype inheritance;
-- treats method and host names case according to HTTP/platform standards;
+- normalizes registered method names to uppercase and matches incoming methods exactly;
 - preserves a route ID independent of absolute checkout paths.
 
-The owner must approve strict versus redirect behavior for trailing slashes before public stability.
+The prototype ignores trailing separators by default and offers strict matching explicitly. It does not redirect. The owner must approve final strict/ignore/redirect behavior before public stability.
 
 ## Data structure
 
-The implementation is deferred. Candidate matchers include a compact radix tree or static-segment trie with parameter/catch-all edges. Selection requires representative benchmarks including static-heavy, parameter-heavy, deep, conflicting, and large manifests.
+The Phase 05 prototype uses one trie per HTTP method. Each node contains a static-segment map, at most one parameter edge, and at most one terminal catch-all route. Parameter names live on the terminal route so non-conflicting patterns can share parameter edges without changing their public names. Matching explores static, then parameter, then catch-all edges and backtracks only when a more-specific branch cannot complete.
 
 The required properties are more important than the structure name:
 
@@ -113,9 +111,11 @@ The required properties are more important than the structure name:
 - one path parse;
 - no per-request route sorting;
 - bounded allocations;
-- fast method rejection and automatic HEAD/OPTIONS policy if approved;
+- fast exact-method rejection; automatic HEAD/OPTIONS remains unapproved;
 - predictable memory as route count grows;
 - introspection for diagnostics and route listing.
+
+No throughput, latency, memory, or comparative claim is attached to the selected prototype structure. Representative benchmarking remains a future approved workstream.
 
 ## Manifest
 
@@ -133,11 +133,13 @@ Generation validates:
 
 The application refuses an incompatible or corrupt manifest with a stable diagnostic.
 
+The manifest schema is not implemented because its exact syntax remains pending under `ROUTE-010`/`OPEN-004`.
+
 ## Development discovery
 
 Development discovery watches only declared route roots and accepted extensions. File events are debounced, normalized, and rebuilt atomically: requests use the last valid route table until the new table passes validation. Diagnostics identify newly introduced conflicts without leaving a partially updated matcher.
 
-Process restart is the initial safe reload strategy. In-process route-table replacement may be explored later, but it must not imply arbitrary module hot replacement or leaked providers.
+Process restart is the initial safe reload strategy. In-process route-table replacement may be explored later, but it must not imply arbitrary module hot replacement or leaked providers. Phase 05 does not implement discovery until the owner approves the file convention.
 
 ## Manual/file coexistence
 
@@ -147,7 +149,7 @@ This preserves automatic defaults while making overrides reviewable.
 
 ## Middleware pipeline
 
-Middleware scopes apply in this order:
+The complete target middleware scopes apply in this order:
 
 1. application;
 2. feature;
@@ -155,7 +157,7 @@ Middleware scopes apply in this order:
 4. route;
 5. handler.
 
-The unwind path is reverse order, allowing timing and cleanup. Pipeline composition happens once during startup/manifest activation. Each function receives the context and a guarded next operation. Calling next twice, returning after an already-final response incorrectly, or writing after abort produces a diagnostic/error rather than undefined behavior.
+The Phase 05 prototype implements application, nested route-group, and route scopes. Feature scope joins after Phase 06 defines features. The unwind path is reverse order, allowing timing and cleanup. Pipeline composition happens when the router is created, before it can serve. Each function receives the context and a guarded next operation. Calling next twice or after middleware completion rejects with a stable error.
 
 Error middleware is not a separate competing chain. Thrown/rejected errors bubble through middleware finally/catch behavior and then reach the centralized application error boundary if unhandled.
 
@@ -183,4 +185,4 @@ The router requires:
 - parity tests between file and manual definitions;
 - adapter contract tests for method/path/parameter handoff.
 
-No router implementation begins in Phase 01.
+The manual-engine obligations above are covered by unit and real-adapter integration tests. File/manual parity, deterministic manifest snapshots, property/fuzz tooling, and large-table benchmark baselines remain tied to the unapproved discovery/manifest design and later benchmark work.

@@ -111,9 +111,16 @@ try {
   const typeImports = packageNames.map((name) => `import ${JSON.stringify(name)};`);
   const coreRuntimeSmoke = `
 const { createNodeHttpApplication } = await import("@rovixjs-internal/node");
+const { createRouter } = await import("@rovixjs-internal/router");
+const router = createRouter((routes) => {
+  routes.get("/packed/:value", ({ params, queryString }) => ({
+    body: params.value + "|" + queryString,
+    statusCode: 200,
+  }));
+});
 const application = createNodeHttpApplication({
   configuration: { input: { consumer: "packed" }, validate: (value) => value },
-  handler: () => ({ body: "packed-http", statusCode: 200 }),
+  handler: router.handle,
   http: { host: "127.0.0.1", port: 0 },
 });
 await application.initialize();
@@ -123,7 +130,7 @@ if (application.state !== "ready" || application.address === undefined) {
 const { get } = await import("node:http");
 const responseBody = await new Promise((resolve, reject) => {
   const request = get(
-    { agent: false, host: "127.0.0.1", port: application.address.port },
+    { agent: false, host: "127.0.0.1", path: "/packed/http?consumer=esm", port: application.address.port },
     (response) => {
       const chunks = [];
       response.on("data", (chunk) => chunks.push(chunk));
@@ -132,20 +139,26 @@ const responseBody = await new Promise((resolve, reject) => {
   );
   request.once("error", reject);
 });
-if (responseBody !== "packed-http") throw new Error("Unexpected packed HTTP response.");
+if (responseBody !== "http|consumer=esm") throw new Error("Unexpected packed HTTP response.");
 await application.shutdown();`;
   const coreTypeSmoke = `
 import { createApplication, type ApplicationState } from "@rovixjs-internal/core";
-import { type HttpResponse, resolveHttpServerConfiguration } from "@rovixjs-internal/http";
+import { type HttpResponse, resolveHttpServerConfiguration, type HttpMiddleware } from "@rovixjs-internal/http";
 import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs-internal/node";
+import { createRouter, type RouteContext } from "@rovixjs-internal/router";
 const application = createApplication({
   configuration: { input: { consumer: "packed" }, validate: (value) => value },
 });
 const state: ApplicationState = application.state;
 const response: HttpResponse = { statusCode: 204 };
+const middleware: HttpMiddleware<RouteContext<NodeHttpRequest>> = async (_context, next) => next();
+const router = createRouter<NodeHttpRequest>((routes) => {
+  routes.use(middleware);
+  routes.get("/packed/:id", ({ params }) => ({ body: params["id"] ?? "", statusCode: 200 }));
+});
 const httpApplication = createNodeHttpApplication({
   configuration: { input: { consumer: "packed" }, validate: (value) => value },
-  handler: (request: NodeHttpRequest) => ({ body: request.url, statusCode: 200 }),
+  handler: router.handle,
   http: resolveHttpServerConfiguration({ port: 0 }),
 });
 void state;
