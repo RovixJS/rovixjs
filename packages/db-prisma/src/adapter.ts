@@ -25,6 +25,39 @@ function isConstructor(fn: unknown): boolean {
   return Boolean(prototype && typeof prototype.$connect === "function");
 }
 
+function raceWithSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (signal === undefined) {
+    return promise;
+  }
+  if (signal.aborted) {
+    const error =
+      signal.reason instanceof Error
+        ? signal.reason
+        : new Error(typeof signal.reason === "string" ? signal.reason : "Operation aborted.");
+    return Promise.reject(error);
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      const error =
+        signal.reason instanceof Error
+          ? signal.reason
+          : new Error(typeof signal.reason === "string" ? signal.reason : "Operation aborted.");
+      reject(error);
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (error: unknown) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(error instanceof Error ? error : new Error(String(error)));
+      },
+    );
+  });
+}
+
 async function resolvePrismaClient<TClient extends PrismaClientLike>(
   source: PrismaClientSource<TClient>,
   connectionOptions?: PrismaConnectionOptions,
@@ -91,7 +124,7 @@ export function createPrismaAdapter<TClient extends PrismaClientLike = PrismaCli
       }
 
       try {
-        await client.$connect();
+        await raceWithSignal(client.$connect(), signal);
       } catch (cause) {
         throw new DatabaseConnectionError(
           `Failed to connect Prisma client "${connectionName}": ${redactDatabaseError(cause)}`,
@@ -101,8 +134,8 @@ export function createPrismaAdapter<TClient extends PrismaClientLike = PrismaCli
 
       return createDatabaseConnection<TClient>({
         client,
-        close: async () => {
-          await client.$disconnect();
+        close: async (closeSignal?: AbortSignal) => {
+          await raceWithSignal(client.$disconnect(), closeSignal);
         },
         kind,
         name: connectionName,
@@ -120,22 +153,42 @@ export function createPrismaAdapter<TClient extends PrismaClientLike = PrismaCli
 
           const start = performance.now();
 
-          if (adapterOptions.ping !== undefined) {
-            const customResult = (await adapterOptions.ping(client, pingSignal)) as
-              DatabaseHealthStatus | undefined;
-            if (
-              customResult !== undefined &&
-              typeof customResult === "object" &&
-              "status" in customResult
-            ) {
-              return customResult;
+          const executePing = async (): Promise<DatabaseHealthStatus | undefined> => {
+            if (adapterOptions.ping !== undefined) {
+              const customResult = (await adapterOptions.ping(client, pingSignal)) as
+                DatabaseHealthStatus | undefined;
+              if (
+                customResult !== undefined &&
+                typeof customResult === "object" &&
+                "status" in customResult
+              ) {
+                return customResult;
+              }
+              return undefined;
             }
-          } else if (typeof client.$queryRawUnsafe === "function") {
-            await client.$queryRawUnsafe("SELECT 1");
-          } else if (typeof client.$runCommandRaw === "function") {
-            await client.$runCommandRaw({ ping: 1 });
-          } else {
+
+            if (kind === "mongodb" && typeof client.$runCommandRaw === "function") {
+              await client.$runCommandRaw({ ping: 1 });
+              return undefined;
+            }
+
+            if (typeof client.$queryRawUnsafe === "function") {
+              await client.$queryRawUnsafe("SELECT 1");
+              return undefined;
+            }
+
+            if (typeof client.$runCommandRaw === "function") {
+              await client.$runCommandRaw({ ping: 1 });
+              return undefined;
+            }
+
             await client.$connect();
+            return undefined;
+          };
+
+          const customResult = await raceWithSignal(executePing(), pingSignal);
+          if (customResult !== undefined) {
+            return customResult;
           }
 
           const latencyMs = Math.max(0, Math.round((performance.now() - start) * 100) / 100);

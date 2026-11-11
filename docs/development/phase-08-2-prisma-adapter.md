@@ -78,19 +78,23 @@ import { defineFeature } from "@rovixjs-internal/core";
 import { getPrismaClient } from "@rovixjs-internal/db-prisma";
 import type { PrismaClient } from "@prisma/client";
 
-export const userFeature = defineFeature({
+interface UsersContext {
+  readonly db: PrismaClient;
+}
+
+export const userFeature = defineFeature<UsersContext>({
   name: "users",
-  routes: [
-    {
-      handler: async (ctx) => {
-        const prisma = getPrismaClient<PrismaClient>(ctx.container);
-        const users = await prisma.user.findMany();
-        return { data: users, ok: true };
+  context: (container) => ({
+    db: getPrismaClient<PrismaClient>(container),
+  }),
+  routes: {
+    routes: {
+      "GET /users": async (ctx) => {
+        const users = await ctx.context.db.user.findMany();
+        return { statusCode: 200, body: JSON.stringify(users) };
       },
-      method: "GET",
-      path: "/users",
     },
-  ],
+  },
 });
 ```
 

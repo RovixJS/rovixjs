@@ -8,6 +8,7 @@ import {
 import {
   createPrismaFeature,
   getPrismaClient,
+  getPrismaConnectionToken,
   getPrismaToken,
   isPrismaClientAvailable,
   type PrismaClientLike,
@@ -182,10 +183,41 @@ describe("Phase 08.2 — Optional Connection Failure Semantics", () => {
     const rawClient = container.get(clientToken);
     expect(isPrismaClientAvailable(rawClient)).toBe(false);
 
-    // Any property access or query on the unavailable client throws actionable error
+    // Any property access or query on the unavailable client throws actionable error with cause
     expect(() => rawClient.user).toThrow(
       'Prisma client "optional_db" is unavailable because the database connection failed to initialize',
     );
+    expect(() => rawClient.user).toThrow("Failed connect to postgres://user:***@host:5432/db");
+    expect(() => rawClient.user).not.toThrow("supersecret123");
+
+    // $connect and $transaction on unavailable client throw actionable errors
+    expect(() => (rawClient as PrismaClientLike).$connect()).toThrow(
+      'Prisma client "optional_db" is unavailable',
+    );
+    expect(() => (rawClient as PrismaClientLike).$transaction?.([])).toThrow(
+      'Prisma client "optional_db" is unavailable',
+    );
+
+    // Promise resolution safety
+    const resolvedProxy = await Promise.resolve(rawClient);
+    expect(resolvedProxy).toBe(rawClient);
+
+    // Serialization and string representation
+    expect((rawClient as { toString(): string }).toString()).toBe(
+      "UnavailablePrismaClient(optional_db)",
+    );
+    expect(JSON.stringify(rawClient)).toBe(
+      JSON.stringify({ name: "optional_db", unavailable: true }),
+    );
+
+    // Connection ping reports unavailable
+    const connectionToken = getPrismaConnectionToken<TestPrismaClient>("optional_db");
+    const connection = container.get(connectionToken);
+    expect(connection.state).toBe("failed");
+    const health = await connection.ping();
+    expect(health.status).toBe("unavailable");
+    expect(health.error).toBe("ConnectionUnavailable");
+    expect(health.message).toContain("Failed connect to postgres://user:***@host:5432/db");
 
     await app.shutdown();
     expect(app.state).toBe("stopped");

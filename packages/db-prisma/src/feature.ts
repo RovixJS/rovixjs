@@ -104,6 +104,8 @@ export function createPrismaFeature<TClient extends PrismaClientLike = PrismaCli
     optional: isOptional,
   };
 
+  let connectionError: unknown;
+
   const connectionProvider = defineProvider({
     dispose: async (conn: unknown, signal: AbortSignal) => {
       await (conn as DatabaseConnection<TClient>).close(signal);
@@ -112,6 +114,7 @@ export function createPrismaFeature<TClient extends PrismaClientLike = PrismaCli
       try {
         return await adapter.connect(connectionOptions);
       } catch (cause) {
+        connectionError = cause;
         if (isOptional) {
           return createUnavailableConnection<TClient>({
             adapterName: adapter.name,
@@ -138,7 +141,7 @@ export function createPrismaFeature<TClient extends PrismaClientLike = PrismaCli
     factory: (...dependencies: readonly unknown[]) => {
       const conn = dependencies[0] as DatabaseConnection<TClient>;
       if (conn.state === "failed") {
-        return createUnavailablePrismaClient(connectionName) as TClient;
+        return createUnavailablePrismaClient(connectionName, connectionError) as TClient;
       }
       return conn.client;
     },

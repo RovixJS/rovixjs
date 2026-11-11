@@ -42,6 +42,8 @@ class TestPrismaClient implements PrismaClientLike {
   }
 
   lastQuery = "";
+  runCommandCalls = 0;
+  lastCommand?: Record<string, unknown>;
 
   $queryRawUnsafe(query: string): Promise<unknown> {
     this.lastQuery = query;
@@ -52,6 +54,12 @@ class TestPrismaClient implements PrismaClientLike {
       );
     }
     return Promise.resolve([{ 1: 1 }]);
+  }
+
+  $runCommandRaw(command: Record<string, unknown>): Promise<unknown> {
+    this.runCommandCalls += 1;
+    this.lastCommand = command;
+    return Promise.resolve({ ok: 1 });
   }
 }
 
@@ -230,6 +238,40 @@ describe("Phase 08.2 — Prisma Health Checks", () => {
 
     const controller = new AbortController();
     controller.abort();
+
+    const health = await connection.ping(controller.signal);
+    expect(health.status).toBe("unhealthy");
+    expect(health.error).toBe("AbortError");
+
+    await connection.close();
+  });
+
+  it("executes $runCommandRaw when kind is mongodb", async () => {
+    const client = new TestPrismaClient();
+    const adapter = createPrismaAdapter({ client, kind: "mongodb" });
+    const connection = await adapter.connect({ name: "mongo_db" });
+
+    const health = await connection.ping();
+    expect(health.status).toBe("healthy");
+    expect(client.runCommandCalls).toBe(1);
+    expect(client.lastCommand).toEqual({ ping: 1 });
+    expect(client.queryRawCalls).toBe(0);
+
+    await connection.close();
+  });
+
+  it("aborts in-flight ping when signal fires during execution", async () => {
+    const client = new TestPrismaClient();
+    const controller = new AbortController();
+
+    // Hook query to trigger signal abort while in flight
+    client.$queryRawUnsafe = () => {
+      controller.abort();
+      return new Promise((resolve) => setTimeout(resolve, 50));
+    };
+
+    const adapter = createPrismaAdapter({ client });
+    const connection = await adapter.connect({ name: "inflight_abort_db" });
 
     const health = await connection.ping(controller.signal);
     expect(health.status).toBe("unhealthy");
