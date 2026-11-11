@@ -1,7 +1,7 @@
 import {
+  type ConfigurationDefinition,
   type ConfigurationSnapshot,
   createConfigurationSnapshot,
-  type ConfigurationDefinition,
 } from "./configuration.js";
 import {
   ApplicationInitializationError,
@@ -9,34 +9,53 @@ import {
   LifecycleStateError,
   RovixError,
 } from "./errors.js";
+import {
+  type ApplicationOverride,
+  compileFeatureRoutes,
+  type CompiledFeatureRoute,
+  type FeatureDefinition,
+} from "./features.js";
+import { type CompiledProviderGraph, ProviderGraphBuilder } from "./graph.js";
 import { InternalProviderRegistry, type InternalProviderDefinition } from "./internal/providers.js";
-import { LifecycleMachine, type ApplicationState } from "./lifecycle.js";
-import { emitCoreLog, type CoreLogger } from "./logging.js";
-import { ResourceManager, type DisposableResource } from "./resource-manager.js";
+import { type ApplicationState, LifecycleMachine } from "./lifecycle.js";
+import { type CoreLogger, emitCoreLog } from "./logging.js";
+import { type DisposableResource, ResourceManager } from "./resource-manager.js";
+
+import type { ApplicationContainer } from "./container.js";
+import type { ProviderDefinition } from "./providers.js";
+import type { ClassConstructor } from "./tokens.js";
 
 export interface ApplicationInitializationContext<T> {
   readonly configuration: ConfigurationSnapshot<T>;
+  readonly container: ApplicationContainer;
   readonly registerResource: (resource: DisposableResource) => void;
+  readonly routes: readonly CompiledFeatureRoute[];
 }
 
 export interface ApplicationOptions<T> {
   readonly configuration: ConfigurationDefinition<T>;
-  readonly initialize?: (context: ApplicationInitializationContext<T>) => Promise<void> | void;
-  readonly logger?: CoreLogger;
-  readonly rollbackTimeoutMs?: number;
-  readonly shutdownTimeoutMs?: number;
+  readonly features?: readonly FeatureDefinition[] | undefined;
+  readonly initialize?:
+    ((context: ApplicationInitializationContext<T>) => Promise<void> | void) | undefined;
+  readonly logger?: CoreLogger | undefined;
+  readonly overrides?: readonly ApplicationOverride[] | undefined;
+  readonly providers?: readonly (ClassConstructor | ProviderDefinition)[] | undefined;
+  readonly rollbackTimeoutMs?: number | undefined;
+  readonly shutdownTimeoutMs?: number | undefined;
 }
 
 export interface CoreApplication<T> {
   readonly configuration: ConfigurationSnapshot<T> | undefined;
+  readonly container: ApplicationContainer | undefined;
   readonly failure: ApplicationInitializationError | ApplicationShutdownError | undefined;
+  readonly routes: readonly CompiledFeatureRoute[];
   readonly state: ApplicationState;
   initialize(): Promise<void>;
   shutdown(): Promise<void>;
 }
 
 interface InternalApplicationOptions<T> extends ApplicationOptions<T> {
-  readonly providers?: readonly InternalProviderDefinition[];
+  readonly internalProviders?: readonly InternalProviderDefinition[] | undefined;
 }
 
 const defaultRollbackTimeoutMs = 10_000;
@@ -53,8 +72,10 @@ class CoreApplicationImplementation<T> implements CoreApplication<T> {
   readonly #options: InternalApplicationOptions<T>;
   readonly #resources = new ResourceManager();
   #configuration: ConfigurationSnapshot<T> | undefined;
+  #container: CompiledProviderGraph | undefined;
   #failure: ApplicationInitializationError | ApplicationShutdownError | undefined;
   #initializationPromise: Promise<void> | undefined;
+  #routes: readonly CompiledFeatureRoute[] = [];
   #startupRollbackCompleted = false;
   #shutdownPromise: Promise<void> | undefined;
 
@@ -70,8 +91,16 @@ class CoreApplicationImplementation<T> implements CoreApplication<T> {
     return this.#configuration;
   }
 
+  get container(): ApplicationContainer | undefined {
+    return this.#container;
+  }
+
   get failure(): ApplicationInitializationError | ApplicationShutdownError | undefined {
     return this.#failure;
+  }
+
+  get routes(): readonly CompiledFeatureRoute[] {
+    return this.#routes;
   }
 
   get state(): ApplicationState {
@@ -113,20 +142,50 @@ class CoreApplicationImplementation<T> implements CoreApplication<T> {
     try {
       this.#configuration = await createConfigurationSnapshot(this.#options.configuration);
 
-      const registry = new InternalProviderRegistry();
-
-      for (const provider of this.#options.providers ?? []) {
-        registry.register(provider);
+      if (this.#options.internalProviders !== undefined) {
+        const legacyRegistry = new InternalProviderRegistry();
+        for (const provider of this.#options.internalProviders) {
+          legacyRegistry.register(provider);
+        }
+        const legacyGraph = legacyRegistry.compile();
+        await legacyGraph.initialize(this.#resources);
       }
 
-      const graph = registry.compile();
+      const builder = new ProviderGraphBuilder();
+      const { features, graph } = builder.build({
+        features: this.#options.features,
+        overrides: this.#options.overrides,
+        providers: this.#options.providers,
+      });
+
+      this.#container = graph;
       await graph.initialize(this.#resources);
+
+      this.#routes = compileFeatureRoutes(features, graph);
+
+      for (const feature of features) {
+        if (feature.initialize !== undefined) {
+          await feature.initialize(graph);
+        }
+
+        if (feature.dispose !== undefined) {
+          const disposer = feature.dispose;
+          this.#resources.register({
+            dispose: (signal) => disposer(graph, signal),
+            name: `feature:${feature.name}`,
+          });
+        }
+      }
+
       await this.#options.initialize?.({
         configuration: this.#configuration,
+        container: graph,
         registerResource: (resource) => {
           this.#resources.register(resource);
         },
+        routes: this.#routes,
       });
+
       this.#lifecycle.transition("ready");
       emitCoreLog(this.#options.logger, "info", {
         event: "core.lifecycle.initialization.ready",
@@ -220,14 +279,31 @@ class CoreApplicationImplementation<T> implements CoreApplication<T> {
   }
 }
 
-/** Create an isolated Phase 03 core application. */
+/** Create an isolated RovixJS application with feature and provider support. */
 export function createApplication<T>(options: ApplicationOptions<T>): CoreApplication<T> {
   return new CoreApplicationImplementation(options);
 }
 
-/** @internal Used by core integration tests and future package adapters only. */
-export function createApplicationWithProviders<T>(
-  options: InternalApplicationOptions<T>,
-): CoreApplication<T> {
-  return new CoreApplicationImplementation(options);
+/** @internal Used by core integration tests and legacy provider tests. */
+export function createApplicationWithProviders<T>(options: {
+  configuration: ConfigurationDefinition<T>;
+  initialize?: ((context: ApplicationInitializationContext<T>) => Promise<void> | void) | undefined;
+  logger?: CoreLogger | undefined;
+  providers?: readonly InternalProviderDefinition[] | undefined;
+  rollbackTimeoutMs?: number | undefined;
+  shutdownTimeoutMs?: number | undefined;
+}): CoreApplication<T> {
+  return new CoreApplicationImplementation({
+    configuration: options.configuration,
+    ...(options.initialize === undefined ? {} : { initialize: options.initialize }),
+    internalProviders: options.providers,
+    ...(options.logger === undefined ? {} : { logger: options.logger }),
+    providers: undefined,
+    ...(options.rollbackTimeoutMs === undefined
+      ? {}
+      : { rollbackTimeoutMs: options.rollbackTimeoutMs }),
+    ...(options.shutdownTimeoutMs === undefined
+      ? {}
+      : { shutdownTimeoutMs: options.shutdownTimeoutMs }),
+  });
 }

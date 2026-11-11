@@ -2,27 +2,30 @@
 
 Last verified: 2026-11-11
 
-Latest completed delivery: Phase 05 - Routing and Middleware Engine
+Latest completed delivery: Phase 06 - Dependency Injection and Feature System
 
 Phase 05 commit: `43a9deb0c036eb948d55c5bac20d198b93ffebe9` (`feat(router): implement routing and middleware engine`)
 
 ## Current state
 
-RovixJS is an unpublished private pnpm monorepo with four framework packages: Core, HTTP, Router, and Node. Phases 01 through 05 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, and manual routing/middleware engine.
+RovixJS is an unpublished private pnpm monorepo with four framework packages: Core, HTTP, Router, and Node. Phases 01 through 06 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, manual routing/middleware engine, and the Dependency Injection and Feature System.
 
-Phase 05 is complete for its assigned manual-engine scope. File-route discovery and the deterministic production route-manifest compiler are not implemented because their final contracts remain owner-gated. This deferred work does not make the implemented manual router incomplete, and it must not be started by guessing the pending syntax or schema.
+Phase 06 delivers a production-ready, zero-decorator, zero-reflection DI and feature system in `packages/core`. It provides branded typed tokens, hybrid constructor DI (`static readonly inject = [...] as const` and `defineProvider({ useClass, inject })`), type-safe functional feature context (`FeatureHandlerContext<T>`), controller method binding, declarative `"METHOD /path"` route compilation, feature visibility boundaries (`exports`, `dependencies`, `global`), singleton/transient/request scopes, startup validation (cycles, missing tokens, scope violations), and application isolation.
+
+Phase 05 remains complete for its assigned manual-engine scope. File-route discovery and the deterministic production route-manifest compiler remain owner-gated under `ROUTE-010` and `OPEN-004`.
 
 All current `@rovixjs-internal/*` packages are private at `0.0.0`. Their names and APIs are reversible prototypes, not public release or compatibility commitments.
 
 ## Completed phases
 
-| Phase                               | Status    | Delivered capability                                                                                                                                                                                    | Evidence                                                                     |
-| ----------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 01 - Specification and architecture | Completed | Master requirement ledger, architecture proposals, decision registry, security/performance/testing/build/CLI designs, and thirteen-phase roadmap                                                        | `ROVIXJS_MASTER_SPEC.md`, `docs/architecture/`                               |
-| 02 - Monorepo and toolchain         | Completed | Pinned pnpm workspace, strict TypeScript projects, ESM package boundaries, ESLint, Prettier, Vitest, Changesets configuration, CI, and linked/packed consumer validation                                | `docs/development/monorepo.md`, `docs/development/toolchain.md`, ADR-021/022 |
-| 03 - Core lifecycle                 | Completed | Isolated application lifecycle, transactional initialization, rollback, bounded reverse cleanup, immutable/redacted configuration, safe errors/diagnostics, logger boundary, and private provider graph | `docs/development/phase-03-core-lifecycle.md`, ADR-023 through ADR-025       |
-| 04 - HTTP integration               | Completed | Transport-neutral HTTP contracts, streaming request boundary, cancellation, dependency-free `node:http` adapter, safe error boundary, graceful drain, and Core resource/lifecycle composition           | `docs/development/phase-04-http-integration.md`, ADR-026/027                 |
-| 05 - Routing and middleware         | Completed | Manual static/dynamic/catch-all matcher, conflicts and path safety, method-specific tries, compiled middleware, 400/404 behavior, and real Node/Core integration                                        | `docs/development/phase-05-routing-middleware.md`, ADR-028                   |
+| Phase                                        | Status    | Delivered capability                                                                                                                                                                                                        | Evidence                                                                     |
+| -------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 01 - Specification and architecture          | Completed | Master requirement ledger, architecture proposals, decision registry, security/performance/testing/build/CLI designs, and thirteen-phase roadmap                                                                            | `ROVIXJS_MASTER_SPEC.md`, `docs/architecture/`                               |
+| 02 - Monorepo and toolchain                  | Completed | Pinned pnpm workspace, strict TypeScript projects, ESM package boundaries, ESLint, Prettier, Vitest, Changesets configuration, CI, and linked/packed consumer validation                                                    | `docs/development/monorepo.md`, `docs/development/toolchain.md`, ADR-021/022 |
+| 03 - Core lifecycle                          | Completed | Isolated application lifecycle, transactional initialization, rollback, bounded reverse cleanup, immutable/redacted configuration, safe errors/diagnostics, logger boundary, and private provider graph                     | `docs/development/phase-03-core-lifecycle.md`, ADR-023 through ADR-025       |
+| 04 - HTTP integration                        | Completed | Transport-neutral HTTP contracts, streaming request boundary, cancellation, dependency-free `node:http` adapter, safe error boundary, graceful drain, and Core resource/lifecycle composition                               | `docs/development/phase-04-http-integration.md`, ADR-026/027                 |
+| 05 - Routing and middleware                  | Completed | Manual static/dynamic/catch-all matcher, conflicts and path safety, method-specific tries, compiled middleware, 400/404 behavior, and real Node/Core integration                                                            | `docs/development/phase-05-routing-middleware.md`, ADR-028                   |
+| 06 - Dependency injection and feature system | Completed | Branded typed tokens, hybrid constructor DI without decorators/reflection, functional context, controller binding, scopes, feature boundaries, cycle/scope validation, route compilation, and application/request container | `docs/development/phase-06-di-features.md`, ADR-029                          |
 
 Implementation of a proposed design records evidence; it does not automatically change the proposal or pending status in the master specification or decision registry.
 
@@ -34,7 +37,15 @@ Implementation of a proposed design records evidence; it does not automatically 
 - Immutable validated configuration with safe cloning, freezing, explicit secret paths, and redacted serialization.
 - Reverse-order, exactly-once resource cleanup under one deadline with aggregated failures.
 - Stable Core error codes, preserved causes, metadata-only diagnostics, and a minimal structured logger boundary.
-- Private explicit-token provider graph with stable topological construction, missing/cycle diagnostics, caching, initialization, and disposal.
+- Branded typed tokens (`createToken<T>`), constructor tokens, string/symbol tokens.
+- Zero-decorator, zero-reflection hybrid constructor DI: `static readonly inject = [...] as const` on classes or `defineProvider({ useClass, inject })` for pure/external classes.
+- Class, factory, value, and alias provider definitions with `singleton`, `transient`, and `request` scopes, lifecycle hooks (`initialize`, `dispose`), and `final` overrides protection.
+- Type-safe functional feature context (`FeatureHandlerContext<T>`) exposing pristine feature context without unsafe casts or parameter duplication.
+- Guaranteed controller instance method binding (`controllerInstance[action](context)`).
+- Feature visibility boundaries: private-by-default providers, explicit `exports`, declared `dependencies`, and `global` features.
+- Startup-time cycle detection (providers and features) and scope violation validation (singleton depending on request-scoped provider).
+- Declarative `"METHOD /path"` route mapping and route compilation (`compileFeatureRoutes`).
+- Isolated application containers, request-scoped containers with request-level lifecycle disposal, and explicit provider/feature overrides with final protection.
 
 ### HTTP and Node
 
@@ -59,7 +70,20 @@ Implementation of a proposed design records evidence; it does not automatically 
 - CI validation on the currently configured toolchain matrix. The matrix is evidence, not the final consumer support policy.
 - No third-party framework runtime dependency in Core, HTTP, Router, or the built-in Node adapter.
 
-## Phase 05 verification record
+## Verification record
+
+### Phase 06 verification
+
+The Phase 06 delivery recorded:
+
+- 118 passing Vitest tests across 9 files (83 legacy + 35 Phase 06);
+- overall V8 coverage: 88.16% statements, 78.49% branches, 88.18% functions, and 88.23% lines;
+- Core V8 coverage: 89.92% statements, 77.41% branches, 93.57% functions, and 90.22% lines;
+- passing formatting, lint, strict type checking, build, tests, linked/packed consumer checks, workspace/package validation, and `git diff --check`.
+
+These figures are historical delivery evidence from `docs/development/phase-06-di-features.md`. They are not coverage thresholds; exact gates remain pending under `TEST-010`.
+
+### Historical Phase 05 verification
 
 The Phase 05 delivery at commit `43a9deb0c036eb948d55c5bac20d198b93ffebe9` recorded:
 
@@ -68,14 +92,12 @@ The Phase 05 delivery at commit `43a9deb0c036eb948d55c5bac20d198b93ffebe9` recor
 - Router V8 coverage: 86.87% statements, 82.53% branches, 88.37% functions, and 86.61% lines;
 - passing formatting, lint, strict type checking, build, tests, linked/packed consumer checks, workspace/package validation, and `git diff --check`.
 
-These figures are historical delivery evidence from `docs/development/phase-05-routing-middleware.md` and the committed coverage record. They are not coverage thresholds; exact gates remain pending under `TEST-010`.
-
 ## Deferred functionality and known limitations
 
 - No file-route discovery or production route-manifest compiler.
 - No final public manual-routing, file-routing, or manifest schema.
+- No automatic filesystem feature discovery or production feature manifests (deferred to later tooling/manifest phases).
 - No automatic HEAD/OPTIONS behavior, 405 negotiation, trailing-slash redirects, host/version constraints, or optional/constrained route parameters.
-- No public DI/feature API, scopes, feature visibility, overrides, discovery, or final dependency metadata syntax.
 - No body parsers/limits, expanded response streaming/files/redirects/cookies, shared request injection, or complete HTTP adapter conformance package.
 - No Pino package, validation/security/auth packages, Prisma/Drizzle packages, other optional integrations, CLI/generator, documentation site, VS Code extension, or public testing package.
 - No process-signal/automatic-exit integration, default HTTP engine decision, or comparative engine benchmark.
@@ -87,11 +109,10 @@ These figures are historical delivery evidence from `docs/development/phase-05-r
 - `ROUTE-010`: final file-based routing and public manual-routing syntax.
 - `OPEN-004`: production route-manifest syntax and schema.
 
-Neither decision may be implemented, finalized, or inferred from the private Phase 05 prototype without explicit owner approval. Other pending decisions are indexed in `docs/architecture/DECISIONS.md`.
+Neither decision may be implemented, finalized, or inferred from the private Phase 05 prototype without explicit owner approval. Note that `OPEN-005` (concise non-decorator dependency metadata syntax) was resolved and approved via `ADR-029` (hybrid constructor metadata). Other pending decisions are indexed in `docs/architecture/DECISIONS.md`.
 
 ## Immediate next steps
 
 1. Obtain owner decisions for `ROUTE-010` and `OPEN-004` before any file discovery or manifest implementation.
-2. Record an approved decision in the master specification, decision index, and a new or updated ADR without rewriting historical records.
-3. Implement only the next explicitly assigned scope with tests and update the canonical status documents after validation.
-4. Do not begin Phase 06 merely because Phase 05 is complete; Phase 06 requires an explicit task and owner direction on its pending public API decisions.
+2. Record approved decisions in the master specification, decision index, and updated ADRs without rewriting historical records.
+3. Prepare for Phase 07 (Security, validation, and error hardening) following project roadmap and owner authorization.

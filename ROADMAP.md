@@ -23,7 +23,7 @@ Related requirements: ROADMAP-001 through ROADMAP-013
 | 03 - Core lifecycle | Completed | Phase 02 validation substrate |
 | 04 - HTTP integration | Completed foundation delivery | Phase 03 lifecycle and HTTP contracts; default-engine selection remains separately pending |
 | 05 - Routing and middleware | Completed manual-engine delivery | Phase 04 handler contract; file syntax and manifest schema are deferred owner-gated follow-ups |
-| 06 - DI and feature system | Pending | Phase 03-05 usage evidence and approval of public metadata/feature APIs |
+| 06 - DI and feature system | Completed | Phase 03-05 foundation; delivered hybrid constructor DI, functional context, scopes, feature boundaries, and route compilation (ADR-029) |
 | 07 - Security, validation, and error hardening | Pending | Stable request pipeline, schemas, and DI/features |
 | 08 - Database and other integrations | Pending | Lifecycle, configuration, DI/features, security/validation, and adapter tests |
 | 09 - CLI and generator | Pending | Stable package APIs and complete vertical slices |
@@ -179,6 +179,10 @@ Usage evidence from Phases 03–05 and approved metadata authoring syntax.
 - Cycle, missing token, duplicate, scope leak, visibility, override, and disposal tests pass.
 - JS and TS authoring are documented.
 - DI/feature hot-path/startup budgets are measured.
+
+### Current state
+
+Completed. Implemented in `packages/core` under `ADR-029` and verified in `docs/development/phase-06-di-features.md`. The delivery provides branded typed tokens (`createToken`), zero-decorator hybrid constructor DI (`static readonly inject = [...] as const` and `defineProvider({ useClass, inject })`), factory/value/alias providers, singleton/transient/request scopes, type-safe functional feature context (`FeatureHandlerContext`), guaranteed controller instance method binding, declarative `"METHOD /path"` route compilation, feature visibility boundaries (`exports`, `dependencies`, `global`), startup cycle and scope validation, and explicit provider/feature overrides. Automatic filesystem feature discovery and manifests remain deferred to later tooling/manifest phases.
 
 ## Phase 07: Security, Validation and Error Handling
 

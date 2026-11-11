@@ -1,4 +1,5 @@
-export type RovixErrorCategory = "configuration" | "lifecycle" | "provider" | "resource";
+export type RovixErrorCategory =
+  "configuration" | "feature" | "lifecycle" | "provider" | "resource";
 
 export type DiagnosticContextValue = boolean | number | string | null;
 
@@ -136,5 +137,104 @@ export class ResourceCleanupTimeoutError extends RovixError {
         context: { resource, timeoutMs },
       },
     );
+  }
+}
+
+export class ProviderMissingError extends RovixError {
+  constructor(message: string, context: Readonly<Record<string, DiagnosticContextValue>>) {
+    super("ROVIX_CORE_PROVIDER_MISSING", message, {
+      category: "provider",
+      context,
+    });
+  }
+}
+
+export class ProviderCycleError extends RovixError {
+  constructor(message: string, context: Readonly<Record<string, DiagnosticContextValue>>) {
+    super("ROVIX_CORE_PROVIDER_CYCLE", message, {
+      category: "provider",
+      context,
+    });
+  }
+}
+
+export class ProviderDuplicateError extends RovixError {
+  constructor(message: string, context: Readonly<Record<string, DiagnosticContextValue>>) {
+    super("ROVIX_CORE_PROVIDER_DUPLICATE", message, {
+      category: "provider",
+      context,
+    });
+  }
+}
+
+export class ProviderScopeError extends RovixError {
+  constructor(message: string, context: Readonly<Record<string, DiagnosticContextValue>>) {
+    super("ROVIX_DI_SCOPE_VIOLATION", message, {
+      category: "provider",
+      context,
+    });
+  }
+}
+
+export class ProviderMetadataError extends RovixError {
+  constructor(message: string, context: Readonly<Record<string, DiagnosticContextValue>>) {
+    super("ROVIX_DI_METADATA_MISSING", message, {
+      category: "provider",
+      context,
+    });
+  }
+}
+
+export class ProviderOverrideError extends RovixError {
+  constructor(message: string, context: Readonly<Record<string, DiagnosticContextValue>>) {
+    super("ROVIX_DI_OVERRIDE_FORBIDDEN", message, {
+      category: "provider",
+      context,
+    });
+  }
+}
+
+export class FeatureVisibilityError extends RovixError {
+  constructor(message: string, context: Readonly<Record<string, DiagnosticContextValue>>) {
+    super("ROVIX_FEATURE_VISIBILITY_ERROR", message, {
+      category: "feature",
+      context,
+    });
+  }
+}
+
+export class FeatureCycleError extends RovixError {
+  constructor(message: string, context: Readonly<Record<string, DiagnosticContextValue>>) {
+    super("ROVIX_FEATURE_CYCLE", message, {
+      category: "feature",
+      context,
+    });
+  }
+}
+
+export class FeatureDuplicateError extends RovixError {
+  constructor(message: string, context: Readonly<Record<string, DiagnosticContextValue>>) {
+    super("ROVIX_FEATURE_DUPLICATE", message, {
+      category: "feature",
+      context,
+    });
+  }
+}
+
+export class FeatureActionError extends RovixError {
+  constructor(message: string, context: Readonly<Record<string, DiagnosticContextValue>>) {
+    super("ROVIX_FEATURE_ACTION_INVALID", message, {
+      category: "feature",
+      context,
+    });
+  }
+}
+
+export class FeatureOverrideError extends RovixError {
+  constructor(message: string, context: Readonly<Record<string, DiagnosticContextValue>>) {
+    super("ROVIX_FEATURE_OVERRIDE_TARGET_MISSING", message, {
+      category: "feature",
+      context,
+    });
   }
 }

@@ -409,8 +409,14 @@ export function createNodeHttpApplication<T>(
     get configuration(): ConfigurationSnapshot<T> | undefined {
       return application.configuration;
     },
+    get container(): CoreApplication<T>["container"] {
+      return application.container;
+    },
     get failure(): CoreApplication<T>["failure"] {
       return application.failure;
+    },
+    get routes(): CoreApplication<T>["routes"] {
+      return application.routes;
     },
     get state(): CoreApplication<T>["state"] {
       return application.state;
