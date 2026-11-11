@@ -45,22 +45,23 @@ This file indexes both the original Phase 01 decision records below and the late
 | ADR-029 | Phase 06 DI and feature system                            | Accepted                                                    | [ADR file](./adr/adr-029-phase-06-di-feature-system.md)                      |
 | ADR-030 | Phase 07 security, validation, and error hardening        | Accepted                                                    | [ADR file](./adr/adr-030-phase-07-security-validation-errors.md)             |
 | ADR-031 | Phase 08 database integration architecture                | Proposed (Phase 08.0 Design)                                | [ADR file](./adr/adr-031-phase-08-database-integration-architecture.md)      |
+| ADR-032 | Phase 09 CLI architecture and project generator           | Proposed (Phase 09.1 Design)                                | [ADR file](./adr/adr-032-phase-09-cli-architecture.md)                       |
 
 ## Active owner gates
 
-| ID          | Status   | Decision required                                                          | Related record            |
-| ----------- | -------- | -------------------------------------------------------------------------- | ------------------------- |
-| `ROUTE-010` | Pending  | Final file-based routing and public manual-routing syntax                  | ADR-005, ADR-009, ADR-028 |
-| `OPEN-001`  | Pending  | Minimum supported Node.js version and support duration                     | ADR-012/013               |
-| `OPEN-002`  | Pending  | ESM-only or tested dual ESM/CommonJS publication                           | ADR-013                   |
-| `OPEN-003`  | Pending  | Default HTTP engine and whether another official adapter ships before 1.0  | ADR-003/004               |
-| `OPEN-004`  | Pending  | Production route-manifest syntax and schema                                | ADR-005/009/028           |
-| `OPEN-005`  | Accepted | Concise non-decorator dependency metadata syntax via ADR-029               | ADR-006, ADR-029          |
-| `OPEN-006`  | Pending  | npm identity, license, governance, release authority, and security contact | ADR-020                   |
-| `OPEN-007`  | Pending  | Initial auth, queue, cache, session, and deployment targets                | Master specification      |
-| `OPEN-008`  | Pending  | Numeric performance budgets and stable benchmark environment               | ADR-018                   |
-| `OPEN-009`  | Pending  | CLI defaults for package manager, database, tests, and starter features    | ADR-015                   |
-| `OPEN-010`  | Pending  | Supported OS and additional-runtime compatibility matrix                   | ADR-012/013/014           |
+| ID          | Status               | Decision required                                                          | Related record            |
+| ----------- | -------------------- | -------------------------------------------------------------------------- | ------------------------- |
+| `ROUTE-010` | Pending              | Final file-based routing and public manual-routing syntax                  | ADR-005, ADR-009, ADR-028 |
+| `OPEN-001`  | Pending              | Minimum supported Node.js version and support duration                     | ADR-012/013               |
+| `OPEN-002`  | Pending              | ESM-only or tested dual ESM/CommonJS publication                           | ADR-013                   |
+| `OPEN-003`  | Pending              | Default HTTP engine and whether another official adapter ships before 1.0  | ADR-003/004               |
+| `OPEN-004`  | Pending              | Production route-manifest syntax and schema                                | ADR-005/009/028           |
+| `OPEN-005`  | Accepted             | Concise non-decorator dependency metadata syntax via ADR-029               | ADR-006, ADR-029          |
+| `OPEN-006`  | Pending              | npm identity, license, governance, release authority, and security contact | ADR-020                   |
+| `OPEN-007`  | Pending              | Initial auth, queue, cache, session, and deployment targets                | Master specification      |
+| `OPEN-008`  | Pending              | Numeric performance budgets and stable benchmark environment               | ADR-018                   |
+| `OPEN-009`  | Proposed via ADR-032 | CLI defaults for package manager, database, tests, and starter features    | ADR-015, ADR-032          |
+| `OPEN-010`  | Pending              | Supported OS and additional-runtime compatibility matrix                   | ADR-012/013/014           |
 
 `ROUTE-010` and `OPEN-004` are hard gates for the deferred Phase 05 file discovery and production manifest work. No agent may infer or finalize them from the private router prototype. Other proposed and partially accepted entries above likewise require owner approval before their unresolved portion becomes architecture.
 
@@ -417,3 +418,7 @@ This record documents the private manual routing/middleware prototype without ap
 ## Phase 08 ADR
 
 - [ADR-031: Phase 08 database integration architecture](./adr/adr-031-phase-08-database-integration-architecture.md)
+
+## Phase 09 ADR
+
+- [ADR-032: Phase 09 CLI architecture and project generator](./adr/adr-032-phase-09-cli-architecture.md)

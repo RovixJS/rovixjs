@@ -290,15 +290,26 @@ Stable package APIs and at least one complete minimal/database/security vertical
 
 ### Scope
 
-- Implement validated project plan, interactive/non-interactive creation, transactional staging, package install, environment files, feature selection, full Prisma/Drizzle generation, and verification.
+- Implement validated project plan, interactive/non-interactive creation, transactional staging, package install, environment files, feature selection, full Prisma/Drizzle/Mongoose generation, and verification.
 - Provide versioned JSON protocol for future extension.
-- Add doctor and generators only when their behavior is complete.
+- Add developer CLI commands (`rovix generate feature|route|service|middleware`, `rovix doctor`) adhering to RovixJS feature architecture.
+
+### Subphase Sequencing
+
+- **Phase 09.1 (Architecture & Design)**: Complete CLI architecture, two-tier package design (`create-rovixjs` + `@rovixjs/cli`), prompt flow, 8-step transactional staging with `EXDEV` cross-device fallback, differentiated database template architecture, and ADR-032. (Completed)
+- **Phase 09.2 (`create-rovixjs` Scaffolder)**: Implement dependency-light `create-rovixjs` initializer, 8-step transactional staging with `EXDEV` fallback, composable templates (Minimal Starter + Database Starters for Prisma, Drizzle, Mongoose), package-manager detection and execution (npm, pnpm, yarn), and Git initialization.
+- **Phase 09.3 (Developer CLI & Generator)**: Implement `@rovixjs/cli` (`rovix`), structured feature and code generators, and `doctor` diagnostic tool.
+- **Phase 09.4 (E2E Matrix Verification & Audit)**: Matrix testing across package managers, databases, operating systems, and production readiness audit.
 
 ### Exit gate
 
-- Supported TypeScript/JavaScript and database/feature/package-manager matrices generate, install, build, test, start, migrate, request, and stop.
+- Supported TypeScript and database/feature/package-manager matrices generate, install, build, test, start, migrate, request, and stop.
 - Failures are recoverable and no user file is silently overwritten.
 - Templates contain no fake implementation or secrets.
+
+### Current state
+
+Phase 09.1 architecture design completed under `ADR-032` and recorded in `docs/architecture/phase-09-cli-project-generator-design.md` and `docs/architecture/adr/adr-032-phase-09-cli-architecture.md`. Next step is Phase 09.2 implementation upon approval.
 
 ## Phase 10: Testing, Benchmarking and Optimization
 
