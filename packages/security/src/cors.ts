@@ -1,4 +1,10 @@
-import type { HttpMiddleware, HttpRequest, HttpResponseHeaderValue } from "@rovixjs-internal/http";
+import {
+  HttpError,
+  type HttpMiddleware,
+  type HttpRequest,
+  type HttpResponse,
+  type HttpResponseHeaderValue,
+} from "@rovixjs-internal/http";
 
 export type CorsOrigin =
   boolean | string | readonly string[] | RegExp | ((origin: string) => boolean | Promise<boolean>);
@@ -155,7 +161,28 @@ export function cors<TContext>(options: CorsOptions = {}): HttpMiddleware<TConte
       });
     }
 
-    const response = await next();
+    let response: HttpResponse;
+    try {
+      response = await next();
+    } catch (cause) {
+      if (cause instanceof HttpError) {
+        const corsErrHeaders: Record<string, HttpResponseHeaderValue> = {
+          "access-control-allow-origin": allowOriginValue,
+        };
+        if (credentials) {
+          corsErrHeaders["access-control-allow-credentials"] = "true";
+        }
+        if (exposedHeaders !== undefined) {
+          corsErrHeaders["access-control-expose-headers"] = exposedHeaders;
+        }
+        if (allowOriginValue !== "*") {
+          corsErrHeaders["vary"] = appendVary(cause.headers?.["vary"], "Origin");
+        }
+        cause.withHeaders(corsErrHeaders);
+      }
+      throw cause;
+    }
+
     const headers: Record<string, HttpResponseHeaderValue> = { ...(response.headers ?? {}) };
 
     headers["access-control-allow-origin"] = allowOriginValue;

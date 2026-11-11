@@ -2,16 +2,17 @@
 
 Last verified: 2026-11-11
 
-Latest completed delivery: Phase 07 - Security, Validation, and Error Hardening
+Latest completed delivery: Phase 07.1 - Security Integration & Production Readiness Audit
 
 Phase 05 commit: `43a9deb0c036eb948d55c5bac20d198b93ffebe9` (`feat(router): implement routing and middleware engine`)
 Phase 06 commit: `dfe12a7135ae4a4feeb1bd1092ab480ee9616d97` (`feat(core): implement phase 06 dependency injection and feature system`)
+Phase 07 commit: `7b473ac534be01f7831fdbcf8e81881ae4262143` (`feat(security): implement phase 07 security validation and error hardening`)
 
 ## Current state
 
-RovixJS is an unpublished private pnpm monorepo with six framework packages: Core, HTTP, Router, Node, Validation, and Security. Phases 01 through 07 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, manual routing/middleware engine, Dependency Injection and Feature System, and Security, Validation & Error Hardening.
+RovixJS is an unpublished private pnpm monorepo with six framework packages: Core, HTTP, Router, Node, Validation, and Security. Phases 01 through 07.1 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, manual routing/middleware engine, Dependency Injection and Feature System, Security, Validation & Error Hardening, and the Security Integration & Production Readiness Audit.
 
-Phase 07 delivers production-grade security, input validation, and centralized HTTP error handling across `@rovixjs-internal/http`, `@rovixjs-internal/validation`, and `@rovixjs-internal/security`. It provides RFC 7807 Problem Details serialization, typed `HttpError` classes, safe production detail redaction, Standard Schema v1 (`~standard`) and custom validation middleware with WeakMap-backed storage, secure HTTP headers, CORS with allowlists and credentials invariants, CSRF protection via Double Submit Cookie with constant-time verification, proxy trust resolution with CIDR matching and hop counting, streaming body size limits (413 Payload Too Large) with prototype pollution defense (`Object.create(null)` sanitization), request timeouts (408), sliding-window rate limiting with distributed store contract and standard headers, and a declarative `securityPreset`.
+Phase 07.1 hardens the production security pipeline across all packages: fixing multi-byte buffer length safety in CSRF constant-time comparison, normalizing IPv4-mapped IPv6 and ports in proxy trust CIDR matching, adding safe fallback serialization to centralized error handling, clamping rate limit `Retry-After` headers, propagating security and CORS headers through `HttpError.withHeaders()` during middleware unwind, and forwarding feature options in `NodeHttpApplication`. Twelve comprehensive end-to-end socket integration scenarios verify both functional and class-based programming styles.
 
 Phase 05 remains complete for its assigned manual-engine scope. File-route discovery and the deterministic production route-manifest compiler remain owner-gated under `ROUTE-010` and `OPEN-004`.
 
@@ -19,15 +20,16 @@ All current `@rovixjs-internal/*` packages are private at `0.0.0`. Their names a
 
 ## Completed phases
 
-| Phase                                          | Status    | Delivered capability                                                                                                                                                                                                        | Evidence                                                                     |
-| ---------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 01 - Specification and architecture            | Completed | Master requirement ledger, architecture proposals, decision registry, security/performance/testing/build/CLI designs, and thirteen-phase roadmap                                                                            | `ROVIXJS_MASTER_SPEC.md`, `docs/architecture/`                               |
-| 02 - Monorepo and toolchain                    | Completed | Pinned pnpm workspace, strict TypeScript projects, ESM package boundaries, ESLint, Prettier, Vitest, Changesets configuration, CI, and linked/packed consumer validation                                                    | `docs/development/monorepo.md`, `docs/development/toolchain.md`, ADR-021/022 |
-| 03 - Core lifecycle                            | Completed | Isolated application lifecycle, transactional initialization, rollback, bounded reverse cleanup, immutable/redacted configuration, safe errors/diagnostics, logger boundary, and private provider graph                     | `docs/development/phase-03-core-lifecycle.md`, ADR-023 through ADR-025       |
-| 04 - HTTP integration                          | Completed | Transport-neutral HTTP contracts, streaming request boundary, cancellation, dependency-free `node:http` adapter, safe error boundary, graceful drain, and Core resource/lifecycle composition                               | `docs/development/phase-04-http-integration.md`, ADR-026/027                 |
-| 05 - Routing and middleware                    | Completed | Manual static/dynamic/catch-all matcher, conflicts and path safety, method-specific tries, compiled middleware, 400/404 behavior, and real Node/Core integration                                                            | `docs/development/phase-05-routing-middleware.md`, ADR-028                   |
-| 06 - Dependency injection and feature system   | Completed | Branded typed tokens, hybrid constructor DI without decorators/reflection, functional context, controller binding, scopes, feature boundaries, cycle/scope validation, route compilation, and application/request container | `docs/development/phase-06-di-features.md`, ADR-029                          |
-| 07 - Security, validation, and error hardening | Completed | RFC 7807 Problem Details, typed HttpError hierarchy, correlation IDs, Standard Schema v1 / custom validation middleware, security headers, CORS, CSRF, CIDR proxy trust, streaming body limits, and sliding rate limiter    | `docs/development/phase-07-security-validation-errors.md`, ADR-030           |
+| Phase                                            | Status    | Delivered capability                                                                                                                                                                                                        | Evidence                                                                                                                  |
+| ------------------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 01 - Specification and architecture              | Completed | Master requirement ledger, architecture proposals, decision registry, security/performance/testing/build/CLI designs, and thirteen-phase roadmap                                                                            | `ROVIXJS_MASTER_SPEC.md`, `docs/architecture/`                                                                            |
+| 02 - Monorepo and toolchain                      | Completed | Pinned pnpm workspace, strict TypeScript projects, ESM package boundaries, ESLint, Prettier, Vitest, Changesets configuration, CI, and linked/packed consumer validation                                                    | `docs/development/monorepo.md`, `docs/development/toolchain.md`, ADR-021/022                                              |
+| 03 - Core lifecycle                              | Completed | Isolated application lifecycle, transactional initialization, rollback, bounded reverse cleanup, immutable/redacted configuration, safe errors/diagnostics, logger boundary, and private provider graph                     | `docs/development/phase-03-core-lifecycle.md`, ADR-023 through ADR-025                                                    |
+| 04 - HTTP integration                            | Completed | Transport-neutral HTTP contracts, streaming request boundary, cancellation, dependency-free `node:http` adapter, safe error boundary, graceful drain, and Core resource/lifecycle composition                               | `docs/development/phase-04-http-integration.md`, ADR-026/027                                                              |
+| 05 - Routing and middleware                      | Completed | Manual static/dynamic/catch-all matcher, conflicts and path safety, method-specific tries, compiled middleware, 400/404 behavior, and real Node/Core integration                                                            | `docs/development/phase-05-routing-middleware.md`, ADR-028                                                                |
+| 06 - Dependency injection and feature system     | Completed | Branded typed tokens, hybrid constructor DI without decorators/reflection, functional context, controller binding, scopes, feature boundaries, cycle/scope validation, route compilation, and application/request container | `docs/development/phase-06-di-features.md`, ADR-029                                                                       |
+| 07 - Security, validation, and error hardening   | Completed | RFC 7807 Problem Details, typed HttpError hierarchy, correlation IDs, Standard Schema v1 / custom validation middleware, security headers, CORS, CSRF, CIDR proxy trust, streaming body limits, and sliding rate limiter    | `docs/development/phase-07-security-validation-errors.md`, ADR-030                                                        |
+| 07.1 - Security integration and production audit | Completed | Production readiness audit: multi-byte CSRF timingSafeEqual fix, IPv4-mapped IPv6 CIDR normalization, serialization fallback, rate limit retry-after lower bound, error response header unwind, and 12 E2E socket scenarios | `docs/development/phase-07-1-security-integration-audit.md`, `docs/architecture/phase-07-1-security-integration-audit.md` |
 
 Implementation of a proposed design records evidence; it does not automatically change the proposal or pending status in the master specification or decision registry.
 
@@ -95,7 +97,23 @@ Implementation of a proposed design records evidence; it does not automatically 
 
 ## Verification record
 
-### Phase 07 verification
+### Phase 07.1 verification
+
+The Phase 07.1 delivery recorded:
+
+- 197 passing Vitest tests across 17 files (186 legacy + 11 new integration tests);
+- overall V8 coverage: 87.68% statements, 77.22% branches, 91.48% functions, and 87.87% lines;
+- HTTP V8 coverage: 90.90% statements, 86.98% branches, 97.05% functions, and 90.69% lines;
+- Core V8 coverage: 89.92% statements, 77.41% branches, 93.57% functions, and 90.22% lines;
+- Router V8 coverage: 86.87% statements, 82.53% branches, 88.37% functions, and 86.61% lines;
+- Security V8 coverage: 85.98% statements, 73.31% branches, 89.83% functions, and 86.63% lines;
+- Validation V8 coverage: 83.63% statements, 72.34% branches, 100% functions, and 83.33% lines;
+- Node V8 coverage: 80.40% statements, 63.38% branches, 80.48% functions, and 80.40% lines;
+- passing formatting, lint, strict type checking, build, tests, linked/packed consumer checks (6 packages), workspace/package validation, and `git diff --check`.
+
+These figures are historical delivery evidence from `docs/development/phase-07-1-security-integration-audit.md`. They are not coverage thresholds; exact gates remain pending under `TEST-010`.
+
+### Historical Phase 07 verification
 
 The Phase 07 delivery recorded:
 

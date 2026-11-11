@@ -375,6 +375,7 @@ function coreApplicationOptions<T>(
 ): ApplicationOptions<T> {
   return {
     configuration: options.configuration,
+    ...(options.features === undefined ? {} : { features: options.features }),
     initialize: async (context: ApplicationInitializationContext<T>) => {
       await options.initialize?.(context);
       context.registerResource({
@@ -384,6 +385,8 @@ function coreApplicationOptions<T>(
       await server.listen();
     },
     ...(options.logger === undefined ? {} : { logger: options.logger }),
+    ...(options.overrides === undefined ? {} : { overrides: options.overrides }),
+    ...(options.providers === undefined ? {} : { providers: options.providers }),
     ...(options.rollbackTimeoutMs === undefined
       ? {}
       : { rollbackTimeoutMs: options.rollbackTimeoutMs }),

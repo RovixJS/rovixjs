@@ -143,7 +143,7 @@ export function rateLimit<TContext>(
     };
 
     if (result.isLimited) {
-      rateHeaders["retry-after"] = String(resetSeconds);
+      rateHeaders["retry-after"] = String(Math.max(1, resetSeconds));
       throw new TooManyRequestsError(message, {
         code: "ROVIX_RATE_LIMITED",
         headers: rateHeaders,

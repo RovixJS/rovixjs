@@ -1,4 +1,8 @@
-import type { HttpMiddleware, HttpResponseHeaderValue } from "@rovixjs-internal/http";
+import {
+  HttpError,
+  type HttpMiddleware,
+  type HttpResponseHeaderValue,
+} from "@rovixjs-internal/http";
 
 export interface ContentSecurityPolicyOptions {
   readonly directives?: Readonly<Record<string, readonly string[] | string>> | undefined;
@@ -153,12 +157,19 @@ export function securityHeaders<TContext>(
   const compiled = compileSecurityHeaders(options);
 
   return async (_context, next) => {
-    const response = await next();
-    const existing = response.headers ?? {};
-    const merged: Record<string, HttpResponseHeaderValue> = { ...compiled, ...existing };
-    return Object.freeze({
-      ...response,
-      headers: Object.freeze(merged),
-    });
+    try {
+      const response = await next();
+      const existing = response.headers ?? {};
+      const merged: Record<string, HttpResponseHeaderValue> = { ...compiled, ...existing };
+      return Object.freeze({
+        ...response,
+        headers: Object.freeze(merged),
+      });
+    } catch (cause) {
+      if (cause instanceof HttpError) {
+        cause.withHeaders(compiled);
+      }
+      throw cause;
+    }
   };
 }

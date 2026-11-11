@@ -6,8 +6,21 @@ export interface ProxyTrustOptions {
   readonly trustProxy?: ProxyTrustConfig | undefined;
 }
 
+function normalizeIpAddress(ip: string): string {
+  let cleaned = ip.trim();
+  if (cleaned.startsWith("::ffff:")) {
+    cleaned = cleaned.slice(7);
+  }
+  const colonIdx = cleaned.indexOf(":");
+  const dotIdx = cleaned.indexOf(".");
+  if (colonIdx !== -1 && dotIdx !== -1 && colonIdx > dotIdx) {
+    cleaned = cleaned.slice(0, colonIdx);
+  }
+  return cleaned;
+}
+
 function parseIpv4(ip: string): number[] | undefined {
-  const parts = ip.split(".");
+  const parts = normalizeIpAddress(ip).split(".");
   if (parts.length !== 4) {
     return undefined;
   }
@@ -64,8 +77,14 @@ function compileIpMatcher(pattern: string): (ip: string) => boolean {
   if (pattern.includes("/")) {
     return (ip: string) => isIpv4InCidr(ip, pattern);
   }
-  return (ip: string) =>
-    ip === pattern || (pattern === "127.0.0.1" && (ip === "::1" || ip === "::ffff:127.0.0.1"));
+  const normalizedPattern = normalizeIpAddress(pattern);
+  return (ip: string) => {
+    const normalizedIp = normalizeIpAddress(ip);
+    return (
+      normalizedIp === normalizedPattern ||
+      (normalizedPattern === "127.0.0.1" && (ip === "::1" || normalizedIp === "127.0.0.1"))
+    );
+  };
 }
 
 export function compileProxyTrust(config: ProxyTrustConfig = false): (ip: string) => boolean {
@@ -112,26 +131,26 @@ export function resolveClientIp(
 
   const hops = forwardedFor
     .split(",")
-    .map((s) => s.trim())
+    .map((s) => normalizeIpAddress(s))
     .filter((s) => s.length > 0);
 
   if (hops.length === 0) {
-    return socketIp;
+    return normalizeIpAddress(socketIp);
   }
 
   if (trustConfig === true) {
-    return hops[0] ?? socketIp;
+    return hops[0] ?? normalizeIpAddress(socketIp);
   }
 
   if (typeof trustConfig === "number") {
     const maxHops = Math.max(1, trustConfig);
     const targetIdx = Math.max(0, hops.length - maxHops);
-    return hops[targetIdx] ?? socketIp;
+    return hops[targetIdx] ?? normalizeIpAddress(socketIp);
   }
 
   const isTrusted = compileProxyTrust(trustConfig);
   if (!isTrusted(socketIp)) {
-    return socketIp;
+    return normalizeIpAddress(socketIp);
   }
 
   for (let idx = hops.length - 1; idx >= 0; idx -= 1) {
@@ -141,7 +160,7 @@ export function resolveClientIp(
     }
   }
 
-  return hops[0] ?? socketIp;
+  return hops[0] ?? normalizeIpAddress(socketIp);
 }
 
 export function resolveClientProtocol(

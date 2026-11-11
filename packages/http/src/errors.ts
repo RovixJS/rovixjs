@@ -56,7 +56,7 @@ export interface HttpErrorOptions {
 export class HttpError extends Error {
   readonly code: string;
   readonly expose: boolean;
-  readonly headers?: Readonly<Record<string, HttpResponseHeaderValue>> | undefined;
+  headers?: Readonly<Record<string, HttpResponseHeaderValue>> | undefined;
   readonly statusCode: number;
   readonly title: string;
 
@@ -73,6 +73,14 @@ export class HttpError extends Error {
     if (options?.headers !== undefined) {
       this.headers = options.headers;
     }
+  }
+
+  withHeaders(newHeaders: Readonly<Record<string, HttpResponseHeaderValue>>): this {
+    this.headers = Object.freeze({
+      ...(this.headers ?? {}),
+      ...newHeaders,
+    });
+    return this;
   }
 }
 
@@ -217,6 +225,7 @@ export interface ErrorLogEvent {
 export interface CreateHttpErrorHandlerOptions {
   readonly correlationIdHeader?: string | undefined;
   readonly defaultErrorMessage?: string | undefined;
+  readonly defaultHeaders?: Readonly<Record<string, HttpResponseHeaderValue>> | undefined;
   readonly environment?: "development" | "production" | "test" | undefined;
   readonly logger?: ((event: ErrorLogEvent) => void) | undefined;
 }
@@ -340,11 +349,28 @@ export function createHttpErrorHandler<TRequest extends HttpRequest = HttpReques
     const responseHeaders: Record<string, HttpResponseHeaderValue> = {
       "content-type": "application/problem+json; charset=utf-8",
       [correlationHeader]: correlationId,
+      ...(options.defaultHeaders ?? {}),
       ...(customHeaders ?? {}),
     };
 
+    let responseBody: string;
+    try {
+      responseBody = JSON.stringify(problem);
+    } catch {
+      statusCode = 500;
+      responseBody = JSON.stringify({
+        code: "ROVIX_HTTP_INTERNAL_SERVER_ERROR",
+        correlationId,
+        detail: defaultErrorMessage,
+        instance: request.url,
+        status: 500,
+        title: "Internal Server Error",
+        type: "https://rovixjs.dev/errors/500",
+      });
+    }
+
     return Object.freeze({
-      body: JSON.stringify(problem),
+      body: responseBody,
       headers: Object.freeze(responseHeaders),
       statusCode,
     });

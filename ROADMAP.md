@@ -208,11 +208,12 @@ Stable request pipeline, router metadata, feature/DI, and config.
 
 ### Current state
 
-Completed. Implemented under `ADR-030` and verified in `docs/development/phase-07-security-validation-errors.md`. Delivers:
-- RFC 7807 Problem Details and typed `HttpError` hierarchy with correlation IDs, safe production redaction, and centralized HTTP error handler in `packages/http`.
+Completed through Phase 07.1. Implemented under `ADR-030` and verified in `docs/development/phase-07-security-validation-errors.md` and `docs/development/phase-07-1-security-integration-audit.md`. Delivers:
+- RFC 7807 Problem Details and typed `HttpError` hierarchy with correlation IDs, safe production redaction, response header attachment (`HttpError.withHeaders`), and centralized HTTP error handler in `packages/http`.
 - Input validation contracts and Standard Schema v1 (`~standard`) duck-typing, custom validation functions, and type-safe validation middleware with WeakMap-backed non-destructive storage in `packages/validation`.
-- Security foundation in `packages/security`: secure headers (CSP, HSTS, X-Content-Type-Options, etc.), CORS (allowlists, regex, function, preflight 204 caching, credentials invariant), CSRF (Double Submit Cookie with constant-time verification), proxy trust resolution (CIDR subnet matching, hop counting, loopback), streaming body limit enforcement (413 Payload Too Large) with prototype pollution defense (`Object.create(null)` sanitization), request timeouts (408), sliding-window rate limiting with distributed store contracts and standard rate-limit headers, and `securityPreset` one-line composition.
-- Threat model, DDoS boundary, and security guidance documented in `docs/architecture/phase-07-security-validation-errors.md`.
+- Security foundation in `packages/security`: secure headers (CSP, HSTS, X-Content-Type-Options, etc.), CORS (allowlists, regex, function, preflight 204 caching, credentials invariant), CSRF (Double Submit Cookie with constant-time verification and multi-byte safety), proxy trust resolution (CIDR subnet matching, IPv4-mapped IPv6 normalization, hop counting, loopback), streaming body limit enforcement (413 Payload Too Large) with prototype pollution defense (`Object.create(null)` sanitization), request timeouts (408), sliding-window rate limiting with distributed store contracts and standard rate-limit headers (lower-bounded `Retry-After`), and `securityPreset` one-line composition.
+- Threat model, DDoS boundary, and security integration audit documented in `docs/architecture/phase-07-security-validation-errors.md` and `docs/architecture/phase-07-1-security-integration-audit.md`.
+- End-to-end integration verified across 12 socket scenarios covering functional and class-based programming styles.
 
 ## Phase 08: Database and Other Integrations
 
