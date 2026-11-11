@@ -41,11 +41,30 @@ We establish an architectural separation between initial project scaffolding and
 2. **`@rovixjs/cli` / `rovix` (`packages/cli`)**:
    - Optional developer toolkit installed as a `devDependency` in generated projects.
    - Executable binary named `rovix` declared in `package.json` `bin`.
-   - **Invocation across package managers**:
-     - **npm**: `npm exec rovix -- <command>` (or `npx rovix` within project root, resolving local `node_modules/.bin/rovix`).
-     - **pnpm**: `pnpm rovix <command>` or `pnpm exec rovix <command>`.
-     - **Yarn**: `yarn rovix <command>`.
-     - **npm scripts**: `"scripts": { "generate": "rovix generate" }` via `npm run generate -- <args>`.
+   - **Local execution conventions across package managers**:
+     ```bash
+     # npm
+     npm exec -- rovix generate feature users
+
+     # pnpm
+     pnpm exec rovix generate feature users
+
+     # yarn
+     yarn rovix generate feature users
+     ```
+   - **Convenience script in generated `package.json`**:
+     ```json
+     {
+       "scripts": {
+         "generate": "rovix"
+       }
+     }
+     ```
+     Usage:
+     ```bash
+     npm run generate -- generate feature users
+     ```
+   - Global installation is **not required**.
    - Responsible strictly for project-scoped development workflows: structured code generation (`rovix generate feature`, `route`, `service`, `middleware`) and project diagnostics (`rovix doctor`).
    - **No lifecycle command duplication**: Generated applications use standard package-manager scripts (`dev`, `build`, `start`, `test`, `typecheck`, `lint`, `format`, `db:*`). The CLI does not wrap or replace standard lifecycle commands.
 
@@ -58,29 +77,47 @@ Unverified claims of guaranteed startup times or absolute zero vulnerabilities a
 - **Scaffolder Package Footprint Budget**: < 250KB uncompressed package size.
 - **Benchmark Strategy**: Track initialization latency and package size in CI using `node:perf_hooks` and package validation scripts before release.
 
-### 3. Complete 8-Step Transactional Filesystem Workflow (`CLI-007`)
+### 3. Transactional Filesystem Workflow & Existing Directory Policy (`CLI-007`)
 
 To prevent corrupted or half-written project directories on filesystem, network, or process interruption:
 
 ```
-[1. Validate Name & Path] ──> [2. Detect Existing Files] ──> [3. Isolated Staging Dir]
-                                                                        │
-[6. Safe Transfer] <─── [5. Verify Manifests] <─── [4. Render Templates]
+[1. Validate Name & Canonical Path] ──> [2. Evaluate Existing Directory Policy]
+                                                          │
+[5. Atomic Directory Rename] <─── [4. Verify Manifests] <─── [3. Staging in Destination Parent]
          │
-         ├── Cross-Device Fallback (EXDEV -> copy + unlink)
-         ├── Symlink Safety & Path Traversal Guards
+         ├── Atomic publish via fs.rename (same filesystem volume)
+         ├── Fails safely if atomic publish cannot be guaranteed
          ▼
-[7. Error & Interruption Handling] ──> [8. Staging Cleanup & Recovery Reporting]
+[6. Interruption / Error Cleanup] ──> [7. Staging Removal & Decoupled Package Install]
 ```
 
-1. **Validate Name and Path**: Enforce npm package naming rules; resolve absolute paths; verify target path does not escape allowed directories (`..` traversal guards); reject Windows reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1-9`, `LPT1-9`).
-2. **Detect Existing Directory**: Check if target exists. If it exists and contains non-VCS files, abort by default or require explicit user confirmation. **Never silently overwrite existing user files**. Protect against symlink attacks by verifying target canonical paths.
-3. **Create Isolated Staging Directory**: Create temporary staging via `fs.mkdtemp(path.join(os.tmpdir(), "rovixjs-stage-"))` with restricted permissions.
-4. **Render Templates**: Render base layer and selected database layer; replace template placeholders with POSIX path normalization for ESM imports.
-5. **Verify Generated Manifests**: Parse rendered `package.json` and `tsconfig.json` to guarantee syntax validity before file transfer.
-6. **Safely Transfer Files**: Copy/move files to destination. If `fs.rename` encounters an `EXDEV` error (cross-device/mount move, common in Docker, WSL, separate drive letters, or tmpfs), fall back to recursive copy (`fs.cp`) followed by staging removal.
-7. **Handle Interruption & Errors**: Register `SIGINT`, `SIGTERM`, and error handlers. Clean temporary staging on failure. Leave target destination untouched if error occurs during generation.
-8. **Decouple Package Installation from Filesystem Generation**: Package manager install (`pnpm install`, `npm install`, `yarn install`) runs _after_ filesystem generation succeeds. If package installation fails (network/registry outage), the project files remain intact at the destination and the CLI prints clear, actionable recovery instructions (`CLI-008`).
+#### Deterministic Existing Directory Policy
+
+| Destination State                    | Expected Behavior                                                      |
+| :----------------------------------- | :--------------------------------------------------------------------- |
+| **Does not exist**                   | Create project                                                         |
+| **Exists and empty**                 | Allow after validation                                                 |
+| **Exists and non-empty**             | **Abort**. Never silently merge or overwrite user files.               |
+| **Contains user files**              | **Never overwrite**. Abort with clear error.                           |
+| **Unsafe symlink or path traversal** | **Abort**. Reject symlink resolution pointing outside parent boundary. |
+
+Directory merging is strictly rejected for the initial CLI release.
+
+#### Parent-Filesystem Staging & Atomic Publish
+
+1. **Resolve Canonical Path**: Enforce npm package naming rules; resolve absolute canonical path; reject path traversal (`..`, null bytes); reject Windows reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1-9`, `LPT1-9`); verify target does not resolve through an unsafe symlink.
+2. **Apply Directory Policy**: Check destination. If it exists and is non-empty, abort immediately.
+3. **Parent-Filesystem Staging**: Rather than staging in `os.tmpdir()` (which often resides on a separate `tmpfs` or partition, causing `EXDEV` cross-device errors), create the temporary staging directory **inside the destination's parent filesystem**:
+   `path.join(path.dirname(canonicalDestination), `.rovixjs-staging-${randomUUID()}`)`.
+   Because staging and destination reside on the exact same filesystem volume, directory publishing via `fs.rename` is an atomic namespace pointer swap on POSIX and supported filesystems.
+4. **Render Templates in Staging**: Render base and database templates entirely inside staging with POSIX import path normalization.
+5. **Verify Manifests & File Integrity**: Parse rendered `package.json` and `tsconfig.json` to guarantee syntax validity before file transfer.
+6. **Atomically Rename to Destination**: Rename the verified staging directory to the destination (`fs.rename`). Never copy incomplete files directly into the destination.
+7. **Handle Platform Limitations & Interruption**:
+   - Universal atomicity across all filesystems is not claimed; certain network shares (NFS, SMB) and Windows file locking semantics may restrict atomic directory renames. If atomic rename cannot be completed, fail safely, clean up staging, and explain the recovery behavior.
+   - Register `SIGINT`, `SIGTERM`, and error handlers. Clean temporary staging on failure. Leave destination directory untouched if an error occurs during generation.
+8. **Decoupled Package Manager Execution (`CLI-008`)**: Package manager install (`pnpm install`, `npm install`, `yarn install`) runs _after_ filesystem generation succeeds. If dependency installation fails (network/registry outage), the project files remain intact at the destination and the CLI prints clear, actionable recovery instructions.
 
 ### 4. Differentiated Database Template Architecture
 
@@ -117,12 +154,15 @@ RovixJS rejects universal repository facades and generic file structures across 
    - Developer-selected database integration (PostgreSQL + Prisma recommended, PostgreSQL + Drizzle, MongoDB + Mongoose).
    - Real domain feature (`src/features/users/`) querying the database using native ORM/ODM APIs directly (ADR-017).
 
-### 6. Health Probes & Security Defaults
+### 6. Security Defaults & Boundaries
 
-- **Liveness (`/health/live`)**: Indicates event-loop responsiveness. **Must not check external dependencies or databases**, preventing container restart storms during transient database failover.
-- **Readiness (`/health/ready`)**: Indicates traffic readiness. In Database Starters, executes an automated database ping check (`connection.healthCheck()`). Returns 200 OK when ready, 503 Service Unavailable with redacted diagnostics when degraded.
-- **Graceful Shutdown**: Core `ResourceManager` drains HTTP requests and executes reverse-order disposal of database connection pools under configured timeout.
-- **Security Boundaries**: Security preset (`securityPreset`) configures CORS, security headers, rate limiting, and request timeouts. Secrets in environment variables and database URLs are redacted from logs and client error responses.
+1. **CORS Invariant**: CORS must never default to unrestricted wildcard origins (`*`) when credentials are enabled. Wildcard with credentials is an invalid configuration rejected by browser security models.
+2. **Rate Limiting Reality**: In-memory sliding-window rate limiting is designed for single-process protection against trivial flooding; it must **not** be marketed as distributed DDoS protection. Distributed deployments require shared infrastructure (e.g., Redis/Valkey rate-limit stores) or edge-level rate limiting / WAF.
+3. **Health Endpoint Information Hygiene**: Health endpoints must never expose database passwords, connection strings, internal exception stack traces, or sensitive infrastructure topologies.
+4. **Liveness Probe (`/health/live`)**: Indicates event-loop responsiveness. **Must not check external dependencies or databases**, preventing container orchestrator restart storms during transient database failover.
+5. **Readiness Probe (`/health/ready`)**: Indicates traffic readiness. In Database Starters, executes an automated database ping check (`connection.healthCheck()`). Returns 200 OK when ready, 503 Service Unavailable with redacted diagnostics when degraded.
+6. **Graceful Shutdown**: Core `ResourceManager` drains HTTP requests and executes reverse-order disposal of database connection pools under configured timeout.
+7. **Developer Customization**: Security configuration must support deliberate developer customization without silently weakening defaults.
 
 ### 7. Rejection of NestJS Modules & Controllers
 
@@ -139,10 +179,10 @@ The CLI explicitly rejects `rovix generate module` and `rovix generate controlle
 
 ### Positive
 
-- Scaffolder operates reliably across Windows, macOS, and Linux without cross-device `EXDEV` failures.
-- Half-created projects are impossible due to transactional staging.
+- Scaffolder operates reliably across Windows, macOS, and Linux, eliminating cross-device `EXDEV` move failures by staging inside the destination's parent filesystem.
+- Half-created projects and accidental overwriting of user files are prevented by transactional staging and strict existing-directory policies.
 - All database choices generate real, verified, differentiated file structures and scripts.
-- The generated application serves as the canonical reference for RovixJS production best practices.
+- Security defaults are accurate, defensive, and free from misleading infrastructure DDoS claims.
 - Decoupling scaffolding from developer tooling keeps the initial experience light and fast.
 
 ### Negative / Trade-offs

@@ -296,8 +296,8 @@ Stable package APIs and at least one complete minimal/database/security vertical
 
 ### Subphase Sequencing
 
-- **Phase 09.1 (Architecture & Design)**: Complete CLI architecture, two-tier package design (`create-rovixjs` + `@rovixjs/cli`), prompt flow, 8-step transactional staging with `EXDEV` cross-device fallback, differentiated database template architecture, and ADR-032. (Completed)
-- **Phase 09.2 (`create-rovixjs` Scaffolder)**: Implement dependency-light `create-rovixjs` initializer, 8-step transactional staging with `EXDEV` fallback, composable templates (Minimal Starter + Database Starters for Prisma, Drizzle, Mongoose), package-manager detection and execution (npm, pnpm, yarn), and Git initialization.
+- **Phase 09.1 (Architecture & Design)**: Complete CLI architecture, two-tier package design (`create-rovixjs` + `@rovixjs/cli`), prompt flow, parent-filesystem transactional staging, deterministic existing-directory policy, differentiated database template architecture, standardized package-manager invocation, and ADR-032. (Completed)
+- **Phase 09.2 (`create-rovixjs` Scaffolder)**: Implement dependency-light `create-rovixjs` initializer, parent-filesystem transactional staging with atomic directory rename, deterministic directory policy, composable templates (Minimal Starter + Database Starters for Prisma, Drizzle, Mongoose), package-manager detection and execution (npm, pnpm, yarn), and Git initialization.
 - **Phase 09.3 (Developer CLI & Generator)**: Implement `@rovixjs/cli` (`rovix`), structured feature and code generators, and `doctor` diagnostic tool.
 - **Phase 09.4 (E2E Matrix Verification & Audit)**: Matrix testing across package managers, databases, operating systems, and production readiness audit.
 
