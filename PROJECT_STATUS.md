@@ -2,7 +2,7 @@
 
 Last verified: 2026-11-11
 
-Latest completed delivery: Phase 07.1 - Security Integration & Production Readiness Audit (Phase 08.0 Database Integration Architecture Design completed)
+Latest completed delivery: Phase 08.1 - Database Core Contracts & Infrastructure
 
 Phase 05 commit: `43a9deb0c036eb948d55c5bac20d198b93ffebe9` (`feat(router): implement routing and middleware engine`)
 Phase 06 commit: `dfe12a7135ae4a4feeb1bd1092ab480ee9616d97` (`feat(core): implement phase 06 dependency injection and feature system`)
@@ -10,9 +10,9 @@ Phase 07 commit: `7b473ac534be01f7831fdbcf8e81881ae4262143` (`feat(security): im
 
 ## Current state
 
-RovixJS is an unpublished private pnpm monorepo with six framework packages: Core, HTTP, Router, Node, Validation, and Security. Phases 01 through 07.1 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, manual routing/middleware engine, Dependency Injection and Feature System, Security, Validation & Error Hardening, and the Security Integration & Production Readiness Audit.
+RovixJS is an unpublished private pnpm monorepo with seven framework packages: Core, HTTP, Router, Node, Validation, Security, and Database. Phases 01 through 08.1 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, manual routing/middleware engine, Dependency Injection and Feature System, Security, Validation & Error Hardening, the Security Integration & Production Readiness Audit, and the Database Core Contracts & Infrastructure.
 
-Phase 07.1 hardens the production security pipeline across all packages: fixing multi-byte buffer length safety in CSRF constant-time comparison, normalizing IPv4-mapped IPv6 and ports in proxy trust CIDR matching, adding safe fallback serialization to centralized error handling, clamping rate limit `Retry-After` headers, propagating security and CORS headers through `HttpError.withHeaders()` during middleware unwind, and forwarding feature options in `NodeHttpApplication`. Twelve comprehensive end-to-end socket integration scenarios verify both functional and class-based programming styles.
+Phase 08.1 establishes the zero-dependency database integration package `@rovixjs-internal/database`, defining strongly typed generic adapter contracts (`DatabaseAdapter<TClient, TOptions>`, `DatabaseConnection<TClient>`, `DatabaseConnectionOptions`), branded collision-free DI tokens (`getDatabaseToken`, `getDatabaseConnectionToken`), Core six-state lifecycle and reverse resource disposal integration, health check diagnostics with millisecond latency, credential secret redaction, and multi-connection registration supporting both functional and class-based programming paradigms.
 
 Phase 05 remains complete for its assigned manual-engine scope. File-route discovery and the deterministic production route-manifest compiler remain owner-gated under `ROUTE-010` and `OPEN-004`.
 
@@ -20,17 +20,18 @@ All current `@rovixjs-internal/*` packages are private at `0.0.0`. Their names a
 
 ## Completed phases
 
-| Phase                                            | Status    | Delivered capability                                                                                                                                                                                                                                                                                                          | Evidence                                                                                                                  |
-| ------------------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 01 - Specification and architecture              | Completed | Master requirement ledger, architecture proposals, decision registry, security/performance/testing/build/CLI designs, and thirteen-phase roadmap                                                                                                                                                                              | `ROVIXJS_MASTER_SPEC.md`, `docs/architecture/`                                                                            |
-| 02 - Monorepo and toolchain                      | Completed | Pinned pnpm workspace, strict TypeScript projects, ESM package boundaries, ESLint, Prettier, Vitest, Changesets configuration, CI, and linked/packed consumer validation                                                                                                                                                      | `docs/development/monorepo.md`, `docs/development/toolchain.md`, ADR-021/022                                              |
-| 03 - Core lifecycle                              | Completed | Isolated application lifecycle, transactional initialization, rollback, bounded reverse cleanup, immutable/redacted configuration, safe errors/diagnostics, logger boundary, and private provider graph                                                                                                                       | `docs/development/phase-03-core-lifecycle.md`, ADR-023 through ADR-025                                                    |
-| 04 - HTTP integration                            | Completed | Transport-neutral HTTP contracts, streaming request boundary, cancellation, dependency-free `node:http` adapter, safe error boundary, graceful drain, and Core resource/lifecycle composition                                                                                                                                 | `docs/development/phase-04-http-integration.md`, ADR-026/027                                                              |
-| 05 - Routing and middleware                      | Completed | Manual static/dynamic/catch-all matcher, conflicts and path safety, method-specific tries, compiled middleware, 400/404 behavior, and real Node/Core integration                                                                                                                                                              | `docs/development/phase-05-routing-middleware.md`, ADR-028                                                                |
-| 06 - Dependency injection and feature system     | Completed | Branded typed tokens, hybrid constructor DI without decorators/reflection, functional context, controller binding, scopes, feature boundaries, cycle/scope validation, route compilation, and application/request container                                                                                                   | `docs/development/phase-06-di-features.md`, ADR-029                                                                       |
-| 07 - Security, validation, and error hardening   | Completed | RFC 7807 Problem Details, typed HttpError hierarchy, correlation IDs, Standard Schema v1 / custom validation middleware, security headers, CORS, CSRF, CIDR proxy trust, streaming body limits, and sliding rate limiter                                                                                                      | `docs/development/phase-07-security-validation-errors.md`, ADR-030                                                        |
-| 07.1 - Security integration and production audit | Completed | Production readiness audit: multi-byte CSRF timingSafeEqual fix, IPv4-mapped IPv6 CIDR normalization, serialization fallback, rate limit retry-after lower bound, error response header unwind, and 12 E2E socket scenarios                                                                                                   | `docs/development/phase-07-1-security-integration-audit.md`, `docs/architecture/phase-07-1-security-integration-audit.md` |
-| 08.0 - Database integration architecture design  | Completed | Complete database integration architecture design: modular adapters (`@rovixjs-internal/database`, `@rovixjs-internal/db-*`), native client exposure (reaffirming ADR-017), isolated connection pools, reverse resource cleanup, branded multi-db tokens, zero mandatory decorators, CLI strategy, and implementation roadmap | `docs/architecture/phase-08-database-integration-design.md`, ADR-031                                                      |
+| Phase                                             | Status    | Delivered capability                                                                                                                                                                                                                                                                                                          | Evidence                                                                                                                  |
+| ------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 01 - Specification and architecture               | Completed | Master requirement ledger, architecture proposals, decision registry, security/performance/testing/build/CLI designs, and thirteen-phase roadmap                                                                                                                                                                              | `ROVIXJS_MASTER_SPEC.md`, `docs/architecture/`                                                                            |
+| 02 - Monorepo and toolchain                       | Completed | Pinned pnpm workspace, strict TypeScript projects, ESM package boundaries, ESLint, Prettier, Vitest, Changesets configuration, CI, and linked/packed consumer validation                                                                                                                                                      | `docs/development/monorepo.md`, `docs/development/toolchain.md`, ADR-021/022                                              |
+| 03 - Core lifecycle                               | Completed | Isolated application lifecycle, transactional initialization, rollback, bounded reverse cleanup, immutable/redacted configuration, safe errors/diagnostics, logger boundary, and private provider graph                                                                                                                       | `docs/development/phase-03-core-lifecycle.md`, ADR-023 through ADR-025                                                    |
+| 04 - HTTP integration                             | Completed | Transport-neutral HTTP contracts, streaming request boundary, cancellation, dependency-free `node:http` adapter, safe error boundary, graceful drain, and Core resource/lifecycle composition                                                                                                                                 | `docs/development/phase-04-http-integration.md`, ADR-026/027                                                              |
+| 05 - Routing and middleware                       | Completed | Manual static/dynamic/catch-all matcher, conflicts and path safety, method-specific tries, compiled middleware, 400/404 behavior, and real Node/Core integration                                                                                                                                                              | `docs/development/phase-05-routing-middleware.md`, ADR-028                                                                |
+| 06 - Dependency injection and feature system      | Completed | Branded typed tokens, hybrid constructor DI without decorators/reflection, functional context, controller binding, scopes, feature boundaries, cycle/scope validation, route compilation, and application/request container                                                                                                   | `docs/development/phase-06-di-features.md`, ADR-029                                                                       |
+| 07 - Security, validation, and error hardening    | Completed | RFC 7807 Problem Details, typed HttpError hierarchy, correlation IDs, Standard Schema v1 / custom validation middleware, security headers, CORS, CSRF, CIDR proxy trust, streaming body limits, and sliding rate limiter                                                                                                      | `docs/development/phase-07-security-validation-errors.md`, ADR-030                                                        |
+| 07.1 - Security integration and production audit  | Completed | Production readiness audit: multi-byte CSRF timingSafeEqual fix, IPv4-mapped IPv6 CIDR normalization, serialization fallback, rate limit retry-after lower bound, error response header unwind, and 12 E2E socket scenarios                                                                                                   | `docs/development/phase-07-1-security-integration-audit.md`, `docs/architecture/phase-07-1-security-integration-audit.md` |
+| 08.0 - Database integration architecture design   | Completed | Complete database integration architecture design: modular adapters (`@rovixjs-internal/database`, `@rovixjs-internal/db-*`), native client exposure (reaffirming ADR-017), isolated connection pools, reverse resource cleanup, branded multi-db tokens, zero mandatory decorators, CLI strategy, and implementation roadmap | `docs/architecture/phase-08-database-integration-design.md`, ADR-031                                                      |
+| 08.1 - Database core contracts and infrastructure | Completed | Database core contracts (`@rovixjs-internal/database`), branded typed tokens, connection lifecycle management, bounded reverse resource disposal, health check engine, secret credential redaction, multi-connection registry, functional context and class constructor DI parity                                             | `docs/development/phase-08-1-database-core-contracts.md`, ADR-031                                                         |
 
 Implementation of a proposed design records evidence; it does not automatically change the proposal or pending status in the master specification or decision registry.
 
@@ -90,15 +91,43 @@ Implementation of a proposed design records evidence; it does not automatically 
 - Sliding-window rate limiting with auto-swept `MemoryRateLimitStore`, distributed `RateLimitStore` contract, and standard rate-limit headers.
 - Declarative `securityPreset` combining headers, CORS, body limits, and rate limiting in a single call.
 
+### Database
+
+- Strongly typed, generic adapter contracts (`DatabaseAdapter<TClient, TOptions>`, `DatabaseConnection<TClient>`, `DatabaseConnectionOptions`) exposing native ORM/ODM clients with original types (reaffirming ADR-017).
+- Branded, collision-free dependency injection tokens (`getDatabaseToken<TClient>(name)` and `getDatabaseConnectionToken<TClient>(name)`) with deterministic caching.
+- Native Core lifecycle integration: connections initialize in topological order; failures trigger transactional rollback; `application.shutdown()` executes bounded reverse topological cleanup.
+- Resilient optional connections: `optional: true` allows startup to succeed when secondary/optional databases fail, returning `"unavailable"` health status without aborting startup.
+- Multi-connection registration via `createDatabaseFeature` (and `defineDatabaseFeature`) and isolated `DatabaseRegistry` preventing duplicate connection names.
+- Explicit health-check diagnostics (`DatabaseHealthCheck`, `createDatabaseHealthChecker`) supporting `"healthy"`, `"unhealthy"`, `"unavailable"`, and `"degraded"` states with millisecond latency tracking.
+- Automatic secret credential redaction (`redactDatabaseSecrets`, `redactDatabaseUrl`, `redactDatabaseError`) preventing passwords and auth tokens from leaking into logs, health diagnostics, or error causes.
+- Zero mandatory decorators: full DX parity for functional features (`ctx.context.db`) and class controllers/services (`static readonly inject = [getDatabaseToken()]`).
+
 ### Quality and packaging
 
-- Strict TypeScript, type-aware linting, formatting, project builds, V8 coverage, package export maps, linked ESM smoke tests, and clean packed ESM/TypeScript consumer tests for all 6 packages.
+- Strict TypeScript, type-aware linting, formatting, project builds, V8 coverage, package export maps, linked ESM smoke tests, and clean packed ESM/TypeScript consumer tests for all 7 packages.
 - CI validation on the currently configured toolchain matrix. The matrix is evidence, not the final consumer support policy.
-- Zero third-party framework runtime dependencies across all six packages.
+- Zero third-party framework runtime dependencies across all seven packages.
 
 ## Verification record
 
-### Phase 07.1 verification
+### Phase 08.1 verification
+
+The Phase 08.1 delivery recorded:
+
+- 236 passing Vitest tests across 19 files (197 legacy + 39 Phase 08.1 database tests);
+- overall V8 coverage: 88.71% statements, 77.97% branches, 92.12% functions, and 88.88% lines;
+- Database V8 coverage: 96.15% statements, 84.82% branches, 95.31% functions, and 96.10% lines;
+- HTTP V8 coverage: 90.90% statements, 86.98% branches, 97.05% functions, and 90.69% lines;
+- Core V8 coverage: 90.07% statements, 77.63% branches, 93.57% functions, and 90.38% lines;
+- Router V8 coverage: 86.87% statements, 82.53% branches, 88.37% functions, and 86.61% lines;
+- Security V8 coverage: 85.98% statements, 73.31% branches, 89.83% functions, and 86.63% lines;
+- Validation V8 coverage: 83.63% statements, 72.34% branches, 100% functions, and 83.33% lines;
+- Node V8 coverage: 80.40% statements, 63.38% branches, 80.48% functions, and 80.40% lines;
+- passing formatting, lint (`max-warnings 0`), strict type checking (`tsc -b`), build, tests, linked/packed consumer checks (7 packages), workspace/package validation, and `git diff --check`.
+
+These figures are historical delivery evidence from `docs/development/phase-08-1-database-core-contracts.md`. They are not coverage thresholds; exact gates remain pending under `TEST-010`.
+
+### Historical Phase 07.1 verification
 
 The Phase 07.1 delivery recorded:
 
@@ -167,6 +196,6 @@ None of these decisions may be implemented, finalized, or inferred without expli
 
 ## Immediate next steps
 
-1. Obtain owner authorization and review of `ADR-031` (Phase 08.0 Database Integration Architecture Design).
+1. Phase 08.1 Database Core Contracts and Infrastructure completed and validated.
 2. Obtain owner decisions for `ROUTE-010` and `OPEN-004` before any file discovery or manifest implementation.
-3. Upon approval of `ADR-031`, begin implementation of Phase 08.1 (`@rovixjs-internal/database` core contracts and health check engine).
+3. Prepare for Phase 08.2 (Official Prisma Adapter: `@rovixjs-internal/db-prisma`) following project roadmap.

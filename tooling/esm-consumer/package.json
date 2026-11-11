@@ -13,6 +13,7 @@
     "@rovixjs-internal/node": "workspace:*",
     "@rovixjs-internal/router": "workspace:*",
     "@rovixjs-internal/security": "workspace:*",
-    "@rovixjs-internal/validation": "workspace:*"
+    "@rovixjs-internal/validation": "workspace:*",
+    "@rovixjs-internal/database": "workspace:*"
   }
 }

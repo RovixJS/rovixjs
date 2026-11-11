@@ -235,7 +235,17 @@ Lifecycle, config, DI/features, validation/security, and adapter test framework.
 
 ### Current state
 
-Phase 08.0 architecture design completed under `ADR-031` and recorded in `docs/architecture/phase-08-database-integration-design.md`. Defines zero-dependency core database contract (`@rovixjs-internal/database`), individual adapter architecture (Prisma, Drizzle, TypeORM, MikroORM, Mongoose), verified compatibility matrix, lifecycle/resource manager integration, multi-connection token branding, and function/class DX parity without mandatory decorators. Implementation is scheduled starting with Phase 08.1 (Database Core Contracts) followed by Phase 08.2 (Prisma) and Phase 08.3 (Drizzle).
+Phase 08.0 architecture design completed under `ADR-031` and recorded in `docs/architecture/phase-08-database-integration-design.md`.
+
+Phase 08.1 database core contracts and infrastructure implemented in `packages/database` (`@rovixjs-internal/database`) and documented in `docs/development/phase-08-1-database-core-contracts.md`. Delivers:
+- Strongly typed, generic adapter contracts (`DatabaseAdapter`, `DatabaseConnection`, `DatabaseConnectionOptions`, `DatabaseHealthStatus`, `DatabaseHealthCheck`, `DatabaseTransactionContext`, `DatabaseTransactional`) preserving native ORM/ODM client types without universal query facades.
+- Branded typed tokens (`getDatabaseToken`, `getDatabaseConnectionToken`) with collision-free multi-instance registration.
+- Core six-state lifecycle integration with reverse topological resource disposal under deadline, startup failure rollback, and resilient optional connection support (`optional: true`).
+- Multi-connection registration via `createDatabaseFeature` (and `defineDatabaseFeature`) and isolated `DatabaseRegistry` preventing duplicate connection names.
+- Explicit health-check diagnostics with millisecond latency measurement and credential secret redaction (`redactDatabaseSecrets`, `redactDatabaseUrl`, `redactDatabaseError`).
+- Full DX parity across functional features (`ctx.context.db`) and class controllers/services (`static readonly inject = [getDatabaseToken()]`).
+
+Next phase: Phase 08.2 (Official Prisma Adapter: `@rovixjs-internal/db-prisma`).
 
 ## Phase 09: CLI and Project Generator
 

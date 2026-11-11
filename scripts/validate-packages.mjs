@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const workspaceRoot = resolve(scriptDirectory, "..");
-const packageDirectories = ["core", "http", "node", "router", "security", "validation"];
+const packageDirectories = ["core", "http", "node", "router", "security", "validation", "database"];
 const packageNames = packageDirectories.map((name) => `@rovixjs-internal/${name}`);
 const temporaryRoot = await mkdtemp(join(tmpdir(), "rovixjs-package-validation-"));
 const expectedTemporaryParent = resolve(tmpdir()) + sep;

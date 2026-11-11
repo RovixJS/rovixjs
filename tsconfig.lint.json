@@ -9,7 +9,8 @@
       "@rovixjs-internal/node": ["./packages/node/src/index.ts"],
       "@rovixjs-internal/router": ["./packages/router/src/index.ts"],
       "@rovixjs-internal/security": ["./packages/security/src/index.ts"],
-      "@rovixjs-internal/validation": ["./packages/validation/src/index.ts"]
+      "@rovixjs-internal/validation": ["./packages/validation/src/index.ts"],
+      "@rovixjs-internal/database": ["./packages/database/src/index.ts"]
     },
     "types": ["node", "vitest/globals"]
   },

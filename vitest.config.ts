@@ -14,6 +14,7 @@ export default defineConfig({
         import.meta.dirname,
         "packages/validation/src/index.ts",
       ),
+      "@rovixjs-internal/database": resolve(import.meta.dirname, "packages/database/src/index.ts"),
     },
   },
   test: {

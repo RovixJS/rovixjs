@@ -202,6 +202,12 @@ importers:
 
   packages/core: {}
 
+  packages/database:
+    dependencies:
+      '@rovixjs-internal/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/http: {}
 
   packages/node:
@@ -236,6 +242,9 @@ importers:
       '@rovixjs-internal/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@rovixjs-internal/database':
+        specifier: workspace:*
+        version: link:../../packages/database
       '@rovixjs-internal/http':
         specifier: workspace:*
         version: link:../../packages/http
