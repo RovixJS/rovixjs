@@ -233,6 +233,10 @@ Lifecycle, config, DI/features, validation/security, and adapter test framework.
 - Every shipped optional integration has docs, typed config, lifecycle behavior, conformance/integration tests, and no accidental core dependency.
 - Unimplemented inventory stays documented, not scaffolded as fake.
 
+### Current state
+
+Phase 08.0 architecture design completed under `ADR-031` and recorded in `docs/architecture/phase-08-database-integration-design.md`. Defines zero-dependency core database contract (`@rovixjs-internal/database`), individual adapter architecture (Prisma, Drizzle, TypeORM, MikroORM, Mongoose), verified compatibility matrix, lifecycle/resource manager integration, multi-connection token branding, and function/class DX parity without mandatory decorators. Implementation is scheduled starting with Phase 08.1 (Database Core Contracts) followed by Phase 08.2 (Prisma) and Phase 08.3 (Drizzle).
+
 ## Phase 09: CLI and Project Generator
 
 ### Dependencies

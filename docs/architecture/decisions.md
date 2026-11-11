@@ -44,6 +44,7 @@ This file indexes both the original Phase 01 decision records below and the late
 | ADR-028 | Phase 05 manual routing and middleware engine             | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-028-phase-05-routing-middleware.md)                     |
 | ADR-029 | Phase 06 DI and feature system                            | Accepted                                                    | [ADR file](./adr/adr-029-phase-06-di-feature-system.md)                      |
 | ADR-030 | Phase 07 security, validation, and error hardening        | Accepted                                                    | [ADR file](./adr/adr-030-phase-07-security-validation-errors.md)             |
+| ADR-031 | Phase 08 database integration architecture                | Proposed (Phase 08.0 Design)                                | [ADR file](./adr/adr-031-phase-08-database-integration-architecture.md)      |
 
 ## Active owner gates
 
