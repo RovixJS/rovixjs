@@ -9,6 +9,7 @@ const packageNames = [
   "@rovixjs-internal/db-prisma",
   "@rovixjs-internal/db-drizzle",
   "@rovixjs-internal/db-mongoose",
+  "create-rovixjs",
 ];
 
 const { createNodeHttpApplication } = await import("@rovixjs-internal/node");

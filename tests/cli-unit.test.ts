@@ -1,0 +1,201 @@
+import { rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import {
+  compileProjectPlan,
+  detectPackageManager,
+  parseCliArguments,
+  resolveProjectPath,
+  validateProjectName,
+} from "create-rovixjs";
+import { describe, expect, it } from "vitest";
+
+describe("create-rovixjs unit tests", () => {
+  describe("validateProjectName", () => {
+    it("accepts valid npm package and directory names", () => {
+      expect(validateProjectName("my-app")).toEqual({ valid: true });
+      expect(validateProjectName("my_service")).toEqual({ valid: true });
+      expect(validateProjectName("api123")).toEqual({ valid: true });
+      expect(validateProjectName("rovix-demo")).toEqual({ valid: true });
+    });
+
+    it("rejects empty, blank, or excessively long names", () => {
+      expect(validateProjectName("")).toEqual({
+        error: "Project name must be a non-empty string.",
+        valid: false,
+      });
+      expect(validateProjectName("   ")).toEqual({
+        error: "Project name must be a non-empty string.",
+        valid: false,
+      });
+
+      const longName = "a".repeat(215);
+      expect(validateProjectName(longName).valid).toBe(false);
+      expect(validateProjectName(longName).error).toContain("214 characters");
+    });
+
+    it("rejects names starting with dot or underscore unless scoped", () => {
+      expect(validateProjectName(".hidden").valid).toBe(false);
+      expect(validateProjectName("_private").valid).toBe(false);
+    });
+
+    it("rejects uppercase characters according to npm naming rules", () => {
+      expect(validateProjectName("MyApp").valid).toBe(false);
+      expect(validateProjectName("MY-APP").valid).toBe(false);
+    });
+
+    it("rejects null bytes and path traversal patterns", () => {
+      expect(validateProjectName("test\0bad").valid).toBe(false);
+      expect(validateProjectName("../escaped").valid).toBe(false);
+      expect(validateProjectName("foo/../bar").valid).toBe(false);
+      expect(validateProjectName("foo\\bar").valid).toBe(false);
+    });
+
+    it("rejects Windows reserved device names", () => {
+      const reserved = ["CON", "prn", "aux", "NUL", "com1", "COM9", "lpt1", "LPT9"];
+      for (const name of reserved) {
+        const result = validateProjectName(name);
+        expect(result.valid).toBe(false);
+        expect(result.error).toContain("reserved device name");
+      }
+
+      // Also with file extensions
+      expect(validateProjectName("con.txt").valid).toBe(false);
+      expect(validateProjectName("aux.json").valid).toBe(false);
+    });
+  });
+
+  describe("resolveProjectPath", () => {
+    it("resolves relative project name against process.cwd()", () => {
+      const resolved = resolveProjectPath("test-proj");
+      expect(resolved).toBe(join(process.cwd(), "test-proj"));
+    });
+  });
+
+  describe("detectPackageManager", () => {
+    it("detects package manager from npm_config_user_agent", () => {
+      const originalEnv = process.env["npm_config_user_agent"];
+
+      try {
+        process.env["npm_config_user_agent"] = "pnpm/9.0.0 npm/? node/v22.0.0 win32 x64";
+        expect(detectPackageManager()).toBe("pnpm");
+
+        process.env["npm_config_user_agent"] = "yarn/1.22.19 npm/? node/v22.0.0 win32 x64";
+        expect(detectPackageManager()).toBe("yarn");
+
+        process.env["npm_config_user_agent"] = "npm/10.0.0 node/v22.0.0 win32 x64";
+        expect(detectPackageManager()).toBe("npm");
+      } finally {
+        if (originalEnv !== undefined) {
+          process.env["npm_config_user_agent"] = originalEnv;
+        } else {
+          delete process.env["npm_config_user_agent"];
+        }
+      }
+    });
+  });
+
+  describe("parseCliArguments", () => {
+    it("parses positional argument as projectName", async () => {
+      const options = await parseCliArguments(["my-demo"]);
+      expect(options.projectName).toBe("my-demo");
+    });
+
+    it("parses starter and database flags", async () => {
+      const options = await parseCliArguments([
+        "my-db-app",
+        "--starter",
+        "database",
+        "--database",
+        "drizzle",
+        "--dialect",
+        "postgresql",
+      ]);
+      expect(options.starter).toBe("database");
+      expect(options.database).toBe("drizzle");
+      expect(options.dialect).toBe("postgresql");
+    });
+
+    it("parses install and git toggles", async () => {
+      const optionsNo = await parseCliArguments(["my-app", "--skip-install", "--skip-git"]);
+      expect(optionsNo.install).toBe(false);
+      expect(optionsNo.git).toBe(false);
+
+      const optionsYes = await parseCliArguments(["my-app", "--install", "--git"]);
+      expect(optionsYes.install).toBe(true);
+      expect(optionsYes.git).toBe(true);
+    });
+
+    it("parses --plan JSON file option", async () => {
+      const tempPlanPath = join(tmpdir(), `rovix-test-plan-${Date.now().toString()}.json`);
+      const planData = {
+        database: "prisma",
+        dialect: "postgresql",
+        initializeGit: false,
+        installDependencies: false,
+        packageManager: "pnpm",
+        projectName: "plan-app",
+        starter: "database",
+        targetDirectory: join(tmpdir(), "plan-app"),
+      };
+      await writeFile(tempPlanPath, JSON.stringify(planData), "utf8");
+
+      try {
+        const options = await parseCliArguments(["--plan", tempPlanPath]);
+        expect(options.projectName).toBe("plan-app");
+        expect(options.starter).toBe("database");
+        expect(options.database).toBe("prisma");
+        expect(options.dialect).toBe("postgresql");
+        expect(options.packageManager).toBe("pnpm");
+        expect(options.install).toBe(false);
+        expect(options.git).toBe(false);
+        expect(options.yes).toBe(true);
+      } finally {
+        await rm(tempPlanPath, { force: true });
+      }
+    });
+
+    it("parses --help and --version", async () => {
+      expect((await parseCliArguments(["--help"])).help).toBe(true);
+      expect((await parseCliArguments(["-h"])).help).toBe(true);
+      expect((await parseCliArguments(["--version"])).version).toBe(true);
+      expect((await parseCliArguments(["-v"])).version).toBe(true);
+    });
+  });
+
+  describe("compileProjectPlan", () => {
+    it("compiles minimal starter defaults", () => {
+      const plan = compileProjectPlan({
+        projectName: "quick-start",
+      });
+
+      expect(plan.projectName).toBe("quick-start");
+      expect(plan.starter).toBe("minimal");
+      expect(plan.database).toBe("none");
+      expect(plan.dialect).toBeUndefined();
+      expect(plan.installDependencies).toBe(true);
+      expect(plan.initializeGit).toBe(true);
+    });
+
+    it("compiles database starter with defaults", () => {
+      const plan = compileProjectPlan({
+        database: "drizzle",
+        projectName: "data-service",
+        starter: "database",
+      });
+
+      expect(plan.starter).toBe("database");
+      expect(plan.database).toBe("drizzle");
+      expect(plan.dialect).toBe("postgresql");
+    });
+
+    it("throws on invalid project name", () => {
+      expect(() =>
+        compileProjectPlan({
+          projectName: "CON",
+        }),
+      ).toThrow("Invalid project name");
+    });
+  });
+});

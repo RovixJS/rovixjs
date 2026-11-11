@@ -11,6 +11,7 @@
     { "path": "./packages/database" },
     { "path": "./packages/db-prisma" },
     { "path": "./packages/db-drizzle" },
-    { "path": "./packages/db-mongoose" }
+    { "path": "./packages/db-mongoose" },
+    { "path": "./packages/create-rovixjs" }
   ]
 }

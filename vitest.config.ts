@@ -27,6 +27,7 @@ export default defineConfig({
         import.meta.dirname,
         "packages/db-mongoose/src/index.ts",
       ),
+      "create-rovixjs": resolve(import.meta.dirname, "packages/create-rovixjs/src/index.ts"),
     },
   },
   test: {

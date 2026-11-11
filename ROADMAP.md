@@ -309,7 +309,8 @@ Stable package APIs and at least one complete minimal/database/security vertical
 
 ### Current state
 
-Phase 09.1 architecture design completed under `ADR-032` and recorded in `docs/architecture/phase-09-cli-project-generator-design.md` and `docs/architecture/adr/adr-032-phase-09-cli-architecture.md`. Next step is Phase 09.2 implementation upon approval.
+Phase 09.1 architecture design completed under `ADR-032` (`docs/architecture/phase-09-cli-project-generator-design.md`, `docs/architecture/adr/adr-032-phase-09-cli-architecture.md`).
+Phase 09.2 (`create-rovixjs` standalone project initializer) is implemented and verified (`tests/cli-*.test.ts`, `docs/development/phase-09-2-create-rovixjs.md`). Next step is Phase 09.3 (`@rovixjs/cli` developer tooling).
 
 ## Phase 10: Testing, Benchmarking and Optimization
 

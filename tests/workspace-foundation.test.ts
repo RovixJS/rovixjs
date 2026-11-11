@@ -15,6 +15,7 @@ const packageDirectories = [
   "db-prisma",
   "db-drizzle",
   "db-mongoose",
+  "create-rovixjs",
 ] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -56,7 +57,7 @@ describe("Phase 02 workspace metadata", () => {
           types: "./dist/index.d.ts",
         },
       },
-      name: `@rovixjs-internal/${name}`,
+      name: name === "create-rovixjs" ? "create-rovixjs" : `@rovixjs-internal/${name}`,
       private: true,
       sideEffects: false,
       type: "module",

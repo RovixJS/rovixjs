@@ -2,7 +2,7 @@
 
 Last verified: 2026-11-11
 
-Latest completed delivery: Phase 09.1 - CLI Architecture & Project Generator Design
+Latest completed delivery: Phase 09.2 - Standalone Initializer (create-rovixjs)
 
 Phase 05 commit: `43a9deb0c036eb948d55c5bac20d198b93ffebe9` (`feat(router): implement routing and middleware engine`)
 Phase 06 commit: `dfe12a7135ae4a4feeb1bd1092ab480ee9616d97` (`feat(core): implement phase 06 dependency injection and feature system`)
@@ -11,9 +11,9 @@ Phase 08.4 commit: `de11dde5896a24446c7fc73ad417079234850fa3` (`feat(database): 
 
 ## Current state
 
-RovixJS is an unpublished private pnpm monorepo with ten framework packages: Core, HTTP, Router, Node, Validation, Security, Database, Prisma Adapter, Drizzle Adapter, and Mongoose Adapter. Phases 01 through 08.4 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, manual routing/middleware engine, Dependency Injection and Feature System, Security, Validation & Error Hardening, the Security Integration & Production Readiness Audit, Database Core Contracts & Infrastructure, the official Prisma Database Adapter, the official Drizzle ORM Adapter, and the official Mongoose Adapter.
+RovixJS is an unpublished private pnpm monorepo with eleven packages: Core, HTTP, Router, Node, Validation, Security, Database, Prisma Adapter, Drizzle Adapter, Mongoose Adapter, and create-rovixjs. Phases 01 through 09.2 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, manual routing/middleware engine, Dependency Injection and Feature System, Security, Validation & Error Hardening, the Security Integration & Production Readiness Audit, Database Core Contracts & Infrastructure, the official Prisma Database Adapter, the official Drizzle ORM Adapter, the official Mongoose Adapter, CLI Architecture & Generator Design, and the standalone `create-rovixjs` project initializer.
 
-Phase 09.1 establishes the official CLI architecture and project generator design under ADR-032 (`create-rovixjs` standalone dependency-light initializer + `@rovixjs/cli` developer tooling), parent-filesystem transactional staging engine (`CLI-007`), deterministic existing-directory policy, differentiated multi-database template architecture (Prisma, Drizzle, Mongoose, Minimal), standardized package-manager invocation, and feature code generation specifications.
+Phase 09.2 delivers the official standalone initializer `create-rovixjs` with zero runtime dependencies, interactive terminal wizard (`CLI-002`), deterministic CLI options and declarative JSON plans (`CLI-006`), sibling parent-filesystem transactional staging with atomic directory rename (`CLI-007`), existing-directory protection, complete Minimal and Database starters (Prisma, Drizzle, Mongoose) (`CLI-005`), and decoupled package-manager and Git automation (`CLI-008`).
 
 Phase 08.4 establishes the official Mongoose adapter package `@rovixjs-internal/db-mongoose`, providing document-oriented MongoDB connectivity while exposing native Mongoose `Connection`, `Model`, schemas, queries, and `ClientSession` instances directly into the DI container and route contexts without synthetic query facades or relational/SQL abstractions (reaffirming ADR-017). It provides isolated `mongoose.createConnection()` instances, external connection ownership preservation (`manageConnection: false`), model overwrite prevention, health-check diagnostics with millisecond latency, credential secret redaction, resilient optional connection failure semantics (`optional: true`) with thenable-safe proxies, multi-document transactions (`session.withTransaction`), and complete functional and class-based DX parity.
 
@@ -39,6 +39,7 @@ All current `@rovixjs-internal/*` packages are private at `0.0.0`. Their names a
 | 08.3 - Drizzle ORM adapter                        | Completed | Drizzle ORM adapter (`@rovixjs-internal/db-drizzle`), driver-agnostic support (PostgreSQL, MySQL, SQLite), native Drizzle/schema DI exposure (ADR-017), automated pool teardown (`end`, `close`, `destroy`), resilient optional failure proxy, transaction support, diagnostic ping, and credential redaction                                                                   | `docs/development/phase-08-3-drizzle-adapter.md`, ADR-031                                                                 |
 | 08.4 - Mongoose adapter (MongoDB)                 | Completed | Mongoose adapter (`@rovixjs-internal/db-mongoose`), document-oriented MongoDB integration, native Model/Connection DI exposure (ADR-017), isolated `createConnection`, ownership preservation, model overwrite prevention, resilient optional failure proxy, session transactions, diagnostic ping, and credential redaction                                                    | `docs/development/phase-08-4-mongoose-adapter.md`, ADR-031                                                                |
 | 09.1 - CLI architecture and generator design      | Completed | Complete CLI architecture design: two-tier package design (`create-rovixjs` + `@rovixjs/cli`), dependency-light initializer, parent-filesystem transactional staging (`CLI-007`), deterministic existing-directory policy, differentiated database templates (Prisma, Drizzle, Mongoose, Minimal), standardized package-manager invocation, and developer command specification | `docs/architecture/phase-09-cli-project-generator-design.md`, ADR-032                                                     |
+| 09.2 - Standalone initializer (create-rovixjs)    | Completed | Standalone zero-dependency project initializer (`create-rovixjs`), interactive terminal wizard, non-interactive flags, JSON plan files, transactional sibling-filesystem staging, existing-directory safety, Minimal & Database starters (Prisma, Drizzle, Mongoose), package manager & Git integration                                                                         | `docs/development/phase-09-2-create-rovixjs.md`, `tests/cli-*.test.ts`, ADR-032                                           |
 
 Implementation of a proposed design records evidence; it does not automatically change the proposal or pending status in the master specification or decision registry.
 
@@ -153,13 +154,40 @@ Implementation of a proposed design records evidence; it does not automatically 
 - Secret redaction: connection URIs with embedded passwords (`mongodb://user:pass@host/db`) and credentials in errors and health check pings are automatically sanitized.
 - Full DX parity: functional route handlers access client and models via `getMongooseClient(container)` and `getMongooseModel(container, "User")`, class controllers/services inject via `static readonly inject = [getMongooseToken(), getMongooseModelToken("User")]`.
 
+### CLI and Project Initialization
+
+- Official standalone project initializer and scaffolding package `create-rovixjs` (`packages/create-rovixjs`).
+- Zero runtime dependencies: leverages Node.js built-ins (`node:fs/promises`, `node:path`, `node:readline/promises`, `node:child_process`, `node:util`).
+- Interactive terminal wizard (`CLI-002`) with step-by-step prompts for project name, starter, ORM/ODM, SQL dialect, package manager, install, and Git initialization with signal/interrupt safety.
+- Non-interactive automation (`CLI-006`): comprehensive flags (`--starter`, `--database`, `--dialect`, `--package-manager`, `--install`/`--skip-install`, `--git`/`--skip-git`, `--yes`, `--dry-run`) and declarative JSON plan files (`--plan <file.json>`).
+- Transactional sibling-filesystem staging (`CLI-007`): templates are written to `.rovixjs-staging-<uuid>` in the destination's parent directory, verified for file integrity and valid manifests, and atomically published via `fs.rename`. Automatic cleanup on failure or `SIGINT`/`SIGTERM`.
+- Deterministic existing directory policy: allows absent or empty directories; immediately aborts if target directory contains existing files to prevent user file clobbering.
+- Composable starter templates (`CLI-005`):
+  - Minimal Starter: stateless, zero DB packages, production security headers preset (`securityPreset`), centralized RFC 7807 error handling (`createHttpErrorHandler`), independent liveness/readiness probes, and example domain feature with tests.
+  - Prisma Database Starter: official `@rovixjs-internal/db-prisma` adapter integration, `schema.prisma`, type-safe `UserService` with `getPrismaToken()`, database migration scripts, and database-aware readiness probe.
+  - Drizzle Database Starter: official `@rovixjs-internal/db-drizzle` adapter integration, `drizzle.config.ts`, `schema.ts`, dialect driver (`pg`), type-safe `UserService` with `getDrizzleToken()`, migration scripts, and readiness probe.
+  - Mongoose Database Starter: official `@rovixjs-internal/db-mongoose` adapter integration, document models, type-safe `UserService` with `getMongooseModelToken()`, and connection-state readiness probe.
+- Decoupled tooling integration (`CLI-008`): auto-detects `pnpm`, `yarn`, and `npm` via user agent and binary presence; safely executes package installation and Git repository initialization without failing or rolling back valid generated project files.
+
 ### Quality and packaging
 
-- Strict TypeScript, type-aware linting, formatting, project builds, V8 coverage, package export maps, linked ESM smoke tests, and clean packed ESM/TypeScript consumer tests for all 10 packages.
+- Strict TypeScript, type-aware linting, formatting, project builds, V8 coverage, package export maps, linked ESM smoke tests, and clean packed ESM/TypeScript consumer tests for all 11 packages.
 - CI validation on the currently configured toolchain matrix. The matrix is evidence, not the final consumer support policy.
-- Zero third-party framework runtime dependencies across all ten packages (`@prisma/client`, `drizzle-orm`, and `mongoose` are optional peer dependencies).
+- Zero third-party framework runtime dependencies across all packages (`@prisma/client`, `drizzle-orm`, and `mongoose` are optional peer dependencies in database adapters).
 
 ## Verification record
+
+### Phase 09.2 verification
+
+The Phase 09.2 delivery recorded:
+
+- 342 passing Vitest tests across 29 files (313 legacy + 29 Phase 09.2 CLI tests across unit, staging, rendering, and smoke suites);
+- passing formatting (`prettier --check .`), lint (`eslint . --max-warnings 0`), strict type checking (`tsc -b --pretty false`), project builds, and contracts;
+- passing workspace ESM consumer validation with all 11 packages (`create-rovixjs` + 10 `@rovixjs-internal/*` packages);
+- passing clean packed tarball validation (`pnpm validate:packages`) with all 11 packages packed and verified in an isolated TypeScript consumer;
+- passing recursive workspace check (`pnpm validate:workspace`) across all 13 workspace projects.
+
+These figures are historical delivery evidence from `docs/development/phase-09-2-create-rovixjs.md`. They are not coverage thresholds; exact gates remain pending under `TEST-010`.
 
 ### Phase 08.4 verification
 
