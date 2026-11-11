@@ -208,6 +208,15 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  packages/db-prisma:
+    dependencies:
+      '@rovixjs-internal/core':
+        specifier: workspace:*
+        version: link:../core
+      '@rovixjs-internal/database':
+        specifier: workspace:*
+        version: link:../database
+
   packages/http: {}
 
   packages/node:
@@ -245,6 +254,9 @@ importers:
       '@rovixjs-internal/database':
         specifier: workspace:*
         version: link:../../packages/database
+      '@rovixjs-internal/db-prisma':
+        specifier: workspace:*
+        version: link:../../packages/db-prisma
       '@rovixjs-internal/http':
         specifier: workspace:*
         version: link:../../packages/http

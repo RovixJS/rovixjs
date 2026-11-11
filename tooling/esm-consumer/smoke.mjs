@@ -6,6 +6,7 @@ const packageNames = [
   "@rovixjs-internal/security",
   "@rovixjs-internal/validation",
   "@rovixjs-internal/database",
+  "@rovixjs-internal/db-prisma",
 ];
 
 const { createNodeHttpApplication } = await import("@rovixjs-internal/node");

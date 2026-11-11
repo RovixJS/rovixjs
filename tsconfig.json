@@ -8,6 +8,7 @@
     { "path": "./packages/node" },
     { "path": "./packages/validation" },
     { "path": "./packages/security" },
-    { "path": "./packages/database" }
+    { "path": "./packages/database" },
+    { "path": "./packages/db-prisma" }
   ]
 }

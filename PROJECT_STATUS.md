@@ -2,7 +2,7 @@
 
 Last verified: 2026-11-11
 
-Latest completed delivery: Phase 08.1 - Database Core Contracts & Infrastructure
+Latest completed delivery: Phase 08.2 - Prisma Database Adapter
 
 Phase 05 commit: `43a9deb0c036eb948d55c5bac20d198b93ffebe9` (`feat(router): implement routing and middleware engine`)
 Phase 06 commit: `dfe12a7135ae4a4feeb1bd1092ab480ee9616d97` (`feat(core): implement phase 06 dependency injection and feature system`)
@@ -10,9 +10,9 @@ Phase 07 commit: `7b473ac534be01f7831fdbcf8e81881ae4262143` (`feat(security): im
 
 ## Current state
 
-RovixJS is an unpublished private pnpm monorepo with seven framework packages: Core, HTTP, Router, Node, Validation, Security, and Database. Phases 01 through 08.1 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, manual routing/middleware engine, Dependency Injection and Feature System, Security, Validation & Error Hardening, the Security Integration & Production Readiness Audit, and the Database Core Contracts & Infrastructure.
+RovixJS is an unpublished private pnpm monorepo with eight framework packages: Core, HTTP, Router, Node, Validation, Security, Database, and Prisma Adapter. Phases 01 through 08.2 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, manual routing/middleware engine, Dependency Injection and Feature System, Security, Validation & Error Hardening, the Security Integration & Production Readiness Audit, Database Core Contracts & Infrastructure, and the official Prisma Database Adapter.
 
-Phase 08.1 establishes the zero-dependency database integration package `@rovixjs-internal/database`, defining strongly typed generic adapter contracts (`DatabaseAdapter<TClient, TOptions>`, `DatabaseConnection<TClient>`, `DatabaseConnectionOptions`), branded collision-free DI tokens (`getDatabaseToken`, `getDatabaseConnectionToken`), Core six-state lifecycle and reverse resource disposal integration, health check diagnostics with millisecond latency, credential secret redaction, and multi-connection registration supporting both functional and class-based programming paradigms.
+Phase 08.2 establishes the official Prisma adapter package `@rovixjs-internal/db-prisma`, exposing the native `PrismaClient` directly into the DI container and route contexts without universal query facades (reaffirming ADR-017). It provides client lifecycle management (`$connect`, `$disconnect`), health-check diagnostics with millisecond latency, credential secret redaction, resilient optional connection failure semantics (`optional: true`), interactive and sequential transactions (`$transaction`), and complete functional and class-based DX parity.
 
 Phase 05 remains complete for its assigned manual-engine scope. File-route discovery and the deterministic production route-manifest compiler remain owner-gated under `ROUTE-010` and `OPEN-004`.
 
@@ -32,6 +32,7 @@ All current `@rovixjs-internal/*` packages are private at `0.0.0`. Their names a
 | 07.1 - Security integration and production audit  | Completed | Production readiness audit: multi-byte CSRF timingSafeEqual fix, IPv4-mapped IPv6 CIDR normalization, serialization fallback, rate limit retry-after lower bound, error response header unwind, and 12 E2E socket scenarios                                                                                                   | `docs/development/phase-07-1-security-integration-audit.md`, `docs/architecture/phase-07-1-security-integration-audit.md` |
 | 08.0 - Database integration architecture design   | Completed | Complete database integration architecture design: modular adapters (`@rovixjs-internal/database`, `@rovixjs-internal/db-*`), native client exposure (reaffirming ADR-017), isolated connection pools, reverse resource cleanup, branded multi-db tokens, zero mandatory decorators, CLI strategy, and implementation roadmap | `docs/architecture/phase-08-database-integration-design.md`, ADR-031                                                      |
 | 08.1 - Database core contracts and infrastructure | Completed | Database core contracts (`@rovixjs-internal/database`), branded typed tokens, connection lifecycle management, bounded reverse resource disposal, health check engine, secret credential redaction, multi-connection registry, functional context and class constructor DI parity                                             | `docs/development/phase-08-1-database-core-contracts.md`, ADR-031                                                         |
+| 08.2 - Prisma database adapter                    | Completed | Prisma database adapter (`@rovixjs-internal/db-prisma`), native PrismaClient DI exposure (ADR-017), instance/constructor/factory resolution, resilient optional failure proxy, transaction support, diagnostic ping, credential redaction, and multi-connection isolation                                                     | `docs/development/phase-08-2-prisma-adapter.md`, ADR-031                                                                  |
 
 Implementation of a proposed design records evidence; it does not automatically change the proposal or pending status in the master specification or decision registry.
 
@@ -102,15 +103,46 @@ Implementation of a proposed design records evidence; it does not automatically 
 - Automatic secret credential redaction (`redactDatabaseSecrets`, `redactDatabaseUrl`, `redactDatabaseError`) preventing passwords and auth tokens from leaking into logs, health diagnostics, or error causes.
 - Zero mandatory decorators: full DX parity for functional features (`ctx.context.db`) and class controllers/services (`static readonly inject = [getDatabaseToken()]`).
 
+### Prisma Database Adapter
+
+- Official Prisma database adapter package `@rovixjs-internal/db-prisma` providing typed adapter creation (`createPrismaAdapter`).
+- Reaffirms ADR-017: exposes native `PrismaClient` directly into DI container and route contexts without query facades or synthetic repository layers.
+- Client resolution: supports existing client instances, constructors (`new PrismaClient()`), or factories (`() => new PrismaClient()`) with preserved model autocomplete and transaction types.
+- Branded tokens via `getPrismaToken<TClient>(name)` and `getPrismaConnectionToken<TClient>(name)` delegating to core database tokens.
+- Lifecycle integration: connects during application startup (`$connect()`) and disconnects gracefully in reverse registration order (`$disconnect()`) during application shutdown.
+- Resilient optional failure safety: `optional: true` allows startup to continue if database is down; property access throws actionable `DatabaseConnectionError`; proxy thenable traps prevent unhandled rejections during promise resolution.
+- Transaction support: native support for interactive (`$transaction(async (tx) => ...)`) and sequential (`$transaction([p1, p2])`) transactions.
+- Health checks: automated `$queryRawUnsafe("SELECT 1")`, MongoDB `$runCommandRaw({ ping: 1 })`, or custom ping callback with millisecond latency tracking.
+- Secret redaction: connection URLs, credentials, and query tokens in error messages and health pings are automatically sanitized.
+- Full DX parity: functional route handlers access client via `getPrismaClient(container)`, class controllers/services inject via `static readonly inject = [getPrismaToken()]`.
+
 ### Quality and packaging
 
-- Strict TypeScript, type-aware linting, formatting, project builds, V8 coverage, package export maps, linked ESM smoke tests, and clean packed ESM/TypeScript consumer tests for all 7 packages.
+- Strict TypeScript, type-aware linting, formatting, project builds, V8 coverage, package export maps, linked ESM smoke tests, and clean packed ESM/TypeScript consumer tests for all 8 packages.
 - CI validation on the currently configured toolchain matrix. The matrix is evidence, not the final consumer support policy.
-- Zero third-party framework runtime dependencies across all seven packages.
+- Zero third-party framework runtime dependencies across all eight packages (`@prisma/client` is an optional peer dependency).
 
 ## Verification record
 
-### Phase 08.1 verification
+### Phase 08.2 verification
+
+The Phase 08.2 delivery recorded:
+
+- 256 passing Vitest tests across 21 files (236 legacy + 20 Phase 08.2 Prisma adapter tests);
+- overall V8 coverage: 88.30% statements, 77.77% branches, 91.75% functions, and 88.54% lines;
+- Database V8 coverage: 94.19% statements, 80.12% branches, 95.31% functions, and 94.11% lines;
+- Prisma Adapter (`db-prisma`) V8 coverage: 83.87% statements, 82.05% branches, 84.21% functions, and 85.71% lines;
+- Core V8 coverage: 90.07% statements, 77.63% branches, 93.57% functions, and 90.38% lines;
+- HTTP V8 coverage: 90.90% statements, 86.98% branches, 97.05% functions, and 90.69% lines;
+- Router V8 coverage: 86.87% statements, 82.53% branches, 88.37% functions, and 86.61% lines;
+- Security V8 coverage: 85.98% statements, 73.31% branches, 89.83% functions, and 86.63% lines;
+- Validation V8 coverage: 83.63% statements, 72.34% branches, 100% functions, and 83.33% lines;
+- Node V8 coverage: 80.40% statements, 63.38% branches, 80.48% functions, and 80.40% lines;
+- passing formatting, lint (`max-warnings 0`), strict type checking (`tsc -b`), build, tests, linked/packed consumer checks (8 packages), workspace/package validation, and `git diff --check`.
+
+These figures are historical delivery evidence from `docs/development/phase-08-2-prisma-adapter.md`. They are not coverage thresholds; exact gates remain pending under `TEST-010`.
+
+### Historical Phase 08.1 verification
 
 The Phase 08.1 delivery recorded:
 

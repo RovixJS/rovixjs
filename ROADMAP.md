@@ -245,7 +245,17 @@ Phase 08.1 database core contracts and infrastructure implemented in `packages/d
 - Explicit health-check diagnostics with millisecond latency measurement and credential secret redaction (`redactDatabaseSecrets`, `redactDatabaseUrl`, `redactDatabaseError`).
 - Full DX parity across functional features (`ctx.context.db`) and class controllers/services (`static readonly inject = [getDatabaseToken()]`).
 
-Next phase: Phase 08.2 (Official Prisma Adapter: `@rovixjs-internal/db-prisma`).
+Phase 08.2 Prisma database adapter implemented in `packages/db-prisma` (`@rovixjs-internal/db-prisma`) and documented in `docs/development/phase-08-2-prisma-adapter.md`. Delivers:
+- Strongly typed Prisma adapter (`createPrismaAdapter`) exposing native `PrismaClient` directly without universal query facades or type stripping.
+- Support for pre-instantiated clients, class constructors, and factory functions with full TypeScript autocomplete.
+- Branded tokens via `getPrismaToken<TClient>(name)` and `getPrismaConnectionToken<TClient>(name)` interoperable with core database tokens.
+- Automatic `$connect()` and reverse-order `$disconnect()` tied to RovixJS Core lifecycle and `ResourceManager`.
+- Resilient optional failures: `optional: true` permits startup to succeed; property access throws actionable `DatabaseConnectionError`; thenable proxy traps prevent premature unhandled rejections.
+- Interactive and sequential transaction execution support via native `$transaction`.
+- Diagnostic health check ping (`$queryRawUnsafe("SELECT 1")` or MongoDB `$runCommandRaw({ ping: 1 })`) and automated credential secret redaction.
+- Functional (`getPrismaClient(container)`) and class (`static readonly inject = [getPrismaToken()]`) DX parity.
+
+Next phase: Phase 08.3 (Official Drizzle Adapter: `@rovixjs-internal/db-drizzle`).
 
 ## Phase 09: CLI and Project Generator
 

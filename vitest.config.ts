@@ -15,6 +15,10 @@ export default defineConfig({
         "packages/validation/src/index.ts",
       ),
       "@rovixjs-internal/database": resolve(import.meta.dirname, "packages/database/src/index.ts"),
+      "@rovixjs-internal/db-prisma": resolve(
+        import.meta.dirname,
+        "packages/db-prisma/src/index.ts",
+      ),
     },
   },
   test: {

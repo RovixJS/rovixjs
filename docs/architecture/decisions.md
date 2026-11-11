@@ -405,3 +405,15 @@ These records document the HTTP foundation without selecting a default engine or
 This record documents the private manual routing/middleware prototype without approving file syntax, manifests, automatic method policy, or public API stability:
 
 - [ADR-028: Phase 05 manual routing and middleware engine](./adr/adr-028-phase-05-routing-middleware.md)
+
+## Phase 06 ADR
+
+- [ADR-029: Phase 06 DI and feature system](./adr/adr-029-phase-06-di-feature-system.md)
+
+## Phase 07 ADR
+
+- [ADR-030: Phase 07 security, validation, and error hardening](./adr/adr-030-phase-07-security-validation-errors.md)
+
+## Phase 08 ADR
+
+- [ADR-031: Phase 08 database integration architecture](./adr/adr-031-phase-08-database-integration-architecture.md)

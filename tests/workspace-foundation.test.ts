@@ -12,6 +12,7 @@ const packageDirectories = [
   "security",
   "validation",
   "database",
+  "db-prisma",
 ] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
