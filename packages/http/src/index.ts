@@ -167,6 +167,29 @@ export class HttpResponseError extends HttpAdapterError {
   }
 }
 
+export {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  HttpError,
+  InternalServerError,
+  MethodNotAllowedError,
+  NotFoundError,
+  PayloadTooLargeError,
+  RequestTimeoutError,
+  ServiceUnavailableError,
+  TooManyRequestsError,
+  UnauthorizedError,
+  UnprocessableEntityError,
+  UnsupportedMediaTypeError,
+  createHttpErrorHandler,
+  getStatusTitle,
+  type CreateHttpErrorHandlerOptions,
+  type ErrorLogEvent,
+  type HttpErrorOptions,
+  type ProblemDetails,
+} from "./errors.js";
+
 export const defaultHttpServerConfiguration: HttpServerConfiguration = Object.freeze({
   host: "127.0.0.1",
   port: 3000,

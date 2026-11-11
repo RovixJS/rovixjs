@@ -1,6 +1,21 @@
+import { resolve } from "node:path";
+
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      "@rovixjs-internal/core": resolve(import.meta.dirname, "packages/core/src/index.ts"),
+      "@rovixjs-internal/http": resolve(import.meta.dirname, "packages/http/src/index.ts"),
+      "@rovixjs-internal/node": resolve(import.meta.dirname, "packages/node/src/index.ts"),
+      "@rovixjs-internal/router": resolve(import.meta.dirname, "packages/router/src/index.ts"),
+      "@rovixjs-internal/security": resolve(import.meta.dirname, "packages/security/src/index.ts"),
+      "@rovixjs-internal/validation": resolve(
+        import.meta.dirname,
+        "packages/validation/src/index.ts",
+      ),
+    },
+  },
   test: {
     coverage: {
       clean: true,

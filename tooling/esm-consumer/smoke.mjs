@@ -3,6 +3,8 @@ const packageNames = [
   "@rovixjs-internal/http",
   "@rovixjs-internal/node",
   "@rovixjs-internal/router",
+  "@rovixjs-internal/security",
+  "@rovixjs-internal/validation",
 ];
 
 const { createNodeHttpApplication } = await import("@rovixjs-internal/node");

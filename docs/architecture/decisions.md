@@ -23,7 +23,7 @@ This file indexes both the original Phase 01 decision records below and the late
 | ADR-007 | Feature visibility boundaries                             | Accepted (ADR-029)                                          | [Record](#adr-007-feature-visibility-boundaries)                             |
 | ADR-008 | Immutable validated configuration                         | Proposed                                                    | [Record](#adr-008-immutable-validated-configuration)                         |
 | ADR-009 | Compile routing and middleware before serving             | Route precedence accepted; remainder proposed               | [Record](#adr-009-compile-routing-and-middleware-before-serving)             |
-| ADR-010 | Centralized safe error boundary                           | Accepted in principle; shape proposed                       | [Record](#adr-010-centralized-safe-error-boundary)                           |
+| ADR-010 | Centralized safe error boundary                           | Accepted (ADR-030)                                          | [Record](#adr-010-centralized-safe-error-boundary)                           |
 | ADR-011 | pnpm workspace and minimal orchestration                  | Proposed; provisionally implemented                         | [Record](#adr-011-pnpm-workspace-and-minimal-orchestration)                  |
 | ADR-012 | tsc-authoritative, selective esbuild toolchain            | Proposed; provisionally implemented where applicable        | [Record](#adr-012-tsc-authoritative-selective-esbuild-toolchain)             |
 | ADR-013 | ESM-primary distribution                                  | ESM proposed/implemented privately; CommonJS level pending  | [Record](#adr-013-esm-primary-distribution)                                  |
@@ -43,6 +43,7 @@ This file indexes both the original Phase 01 decision records below and the late
 | ADR-027 | Phase 04 Node.js HTTP lifecycle integration               | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-027-phase-04-node-http-lifecycle.md)                    |
 | ADR-028 | Phase 05 manual routing and middleware engine             | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-028-phase-05-routing-middleware.md)                     |
 | ADR-029 | Phase 06 DI and feature system                            | Accepted                                                    | [ADR file](./adr/adr-029-phase-06-di-feature-system.md)                      |
+| ADR-030 | Phase 07 security, validation, and error hardening        | Accepted                                                    | [ADR file](./adr/adr-030-phase-07-security-validation-errors.md)             |
 
 ## Active owner gates
 

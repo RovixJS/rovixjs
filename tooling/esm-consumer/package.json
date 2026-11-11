@@ -11,6 +11,8 @@
     "@rovixjs-internal/core": "workspace:*",
     "@rovixjs-internal/http": "workspace:*",
     "@rovixjs-internal/node": "workspace:*",
-    "@rovixjs-internal/router": "workspace:*"
+    "@rovixjs-internal/router": "workspace:*",
+    "@rovixjs-internal/security": "workspace:*",
+    "@rovixjs-internal/validation": "workspace:*"
   }
 }

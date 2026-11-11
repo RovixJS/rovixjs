@@ -206,6 +206,14 @@ Stable request pipeline, router metadata, feature/DI, and config.
 - Independent review findings are triaged.
 - Infrastructure DDoS boundary is documented.
 
+### Current state
+
+Completed. Implemented under `ADR-030` and verified in `docs/development/phase-07-security-validation-errors.md`. Delivers:
+- RFC 7807 Problem Details and typed `HttpError` hierarchy with correlation IDs, safe production redaction, and centralized HTTP error handler in `packages/http`.
+- Input validation contracts and Standard Schema v1 (`~standard`) duck-typing, custom validation functions, and type-safe validation middleware with WeakMap-backed non-destructive storage in `packages/validation`.
+- Security foundation in `packages/security`: secure headers (CSP, HSTS, X-Content-Type-Options, etc.), CORS (allowlists, regex, function, preflight 204 caching, credentials invariant), CSRF (Double Submit Cookie with constant-time verification), proxy trust resolution (CIDR subnet matching, hop counting, loopback), streaming body limit enforcement (413 Payload Too Large) with prototype pollution defense (`Object.create(null)` sanitization), request timeouts (408), sliding-window rate limiting with distributed store contracts and standard rate-limit headers, and `securityPreset` one-line composition.
+- Threat model, DDoS boundary, and security guidance documented in `docs/architecture/phase-07-security-validation-errors.md`.
+
 ## Phase 08: Database and Other Integrations
 
 ### Dependencies
