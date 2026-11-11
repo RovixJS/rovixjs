@@ -144,9 +144,9 @@ Implementation of a proposed design records evidence; it does not automatically 
 
 The Phase 08.3 delivery recorded:
 
-- 282 passing Vitest tests across 23 files (256 legacy + 3 Phase 08.2 audit + 23 Phase 08.3 Drizzle adapter tests);
-- overall V8 coverage: 88.32% statements, 77.85% branches, 91.51% functions, and 88.48% lines;
-- Drizzle Adapter (`db-drizzle`) V8 coverage: 88.54% statements, 81.19% branches, 86.66% functions, and 89.06% lines;
+- 287 passing Vitest tests across 23 files (256 legacy + 3 Phase 08.2 audit + 28 Phase 08.3 Drizzle adapter tests);
+- overall V8 coverage: 88.10% statements, 77.42% branches, 91.57% functions, and 88.25% lines;
+- Drizzle Adapter (`db-drizzle`) V8 coverage: 85.46% statements, 75.16% branches, 87.87% functions, and 85.79% lines;
 - Prisma Adapter (`db-prisma`) V8 coverage: 85.00% statements, 78.57% branches, 88.00% functions, and 84.74% lines;
 - Database V8 coverage: 94.19% statements, 80.12% branches, 95.31% functions, and 94.11% lines;
 - Core V8 coverage: 90.07% statements, 77.63% branches, 93.57% functions, and 90.38% lines;

@@ -106,30 +106,62 @@ function createCloseHandler(
     };
   }
 
-  const candidate = resolved.client ?? (resolved.db as { readonly $client?: unknown }).$client;
+  const dbAny = resolved.db as {
+    readonly $client?: unknown;
+    readonly _?: { readonly client?: unknown };
+    readonly session?: { readonly client?: unknown };
+    close?: () => Promise<void> | void;
+    destroy?: () => Promise<void> | void;
+    end?: () => Promise<void> | void;
+  };
 
-  if (typeof candidate === "object" && candidate !== null) {
+  const candidate =
+    resolved.client ?? dbAny.$client ?? dbAny._?.client ?? dbAny.session?.client ?? dbAny;
+
+  if (typeof candidate === "object" || typeof candidate === "function") {
     const target = candidate as {
-      close?: (signal?: AbortSignal) => Promise<void> | void;
-      destroy?: (signal?: AbortSignal) => Promise<void> | void;
-      end?: (signal?: AbortSignal) => Promise<void> | void;
+      close?: () => Promise<void> | void;
+      destroy?: () => Promise<void> | void;
+      end?: () => Promise<void> | void;
     };
 
     if (typeof target.end === "function") {
       return async (signal?: AbortSignal) => {
-        await raceWithSignal(Promise.resolve(target.end?.(signal)), signal);
+        try {
+          await raceWithSignal(Promise.resolve(target.end?.()), signal);
+        } catch (error) {
+          if (signal?.aborted && typeof target.destroy === "function") {
+            try {
+              await Promise.resolve(target.destroy());
+            } catch {
+              // Ignore secondary error during emergency abort teardown
+            }
+          }
+          throw error;
+        }
       };
     }
 
     if (typeof target.close === "function") {
       return async (signal?: AbortSignal) => {
-        await raceWithSignal(Promise.resolve(target.close?.(signal)), signal);
+        try {
+          await raceWithSignal(Promise.resolve(target.close?.()), signal);
+        } catch (error) {
+          if (signal?.aborted && typeof target.destroy === "function") {
+            try {
+              await Promise.resolve(target.destroy());
+            } catch {
+              // Ignore secondary error during emergency abort teardown
+            }
+          }
+          throw error;
+        }
       };
     }
 
     if (typeof target.destroy === "function") {
       return async (signal?: AbortSignal) => {
-        await raceWithSignal(Promise.resolve(target.destroy?.(signal)), signal);
+        await raceWithSignal(Promise.resolve(target.destroy?.()), signal);
       };
     }
   }
@@ -205,31 +237,107 @@ export function createDrizzleAdapter<TDatabase extends DrizzleDatabaseLike = Dri
               return undefined;
             }
 
+            // Attempt to acquire Drizzle SQL tag if drizzle-orm is installed
+            let sqlQuery: unknown;
+            try {
+              const moduleSpecifier: string = "drizzle-orm";
+              const drizzleOrm = (await import(moduleSpecifier)) as unknown as {
+                sql?: { raw?(sql: string): unknown } & ((
+                  strings: TemplateStringsArray,
+                  ...values: unknown[]
+                ) => unknown);
+              };
+              if (typeof drizzleOrm.sql === "function") {
+                sqlQuery =
+                  typeof drizzleOrm.sql.raw === "function"
+                    ? drizzleOrm.sql.raw("SELECT 1")
+                    : drizzleOrm.sql`SELECT 1`;
+              }
+            } catch {
+              // drizzle-orm optional peer dependency not available or mock environment
+            }
+
             const db = resolved.db as {
               readonly $client?: unknown;
+              readonly _?: { readonly client?: unknown };
+              readonly session?: { readonly client?: unknown };
               execute?(query: unknown): Promise<unknown>;
+              run?(query: unknown): Promise<unknown>;
             };
 
+            // 1. Try Drizzle execute()
             if (typeof db.execute === "function") {
-              await db.execute("SELECT 1");
+              await db.execute(sqlQuery ?? "SELECT 1");
               return undefined;
             }
 
-            const rawClient = resolved.client ?? db.$client;
-            if (typeof rawClient === "object" && rawClient !== null) {
+            // 2. Try Drizzle run() with sqlQuery (e.g. SQLite BetterSQLite3Database)
+            if (typeof db.run === "function" && sqlQuery !== undefined) {
+              await db.run(sqlQuery);
+              return undefined;
+            }
+
+            // 3. Inspect raw driver client
+            const rawClient = resolved.client ?? db.$client ?? db._?.client ?? db.session?.client;
+
+            if (
+              (typeof rawClient === "object" && rawClient !== null) ||
+              typeof rawClient === "function"
+            ) {
               const client = rawClient as {
+                exec?(sql: string): unknown;
                 execute?(query: unknown): Promise<unknown>;
+                prepare?(sql: string): { get?(): unknown; run?(): unknown };
                 query?(query: unknown): Promise<unknown>;
+                unsafe?(sql: string): Promise<unknown>;
               };
 
+              // pg / mysql2 query()
               if (typeof client.query === "function") {
                 await client.query("SELECT 1");
                 return undefined;
               }
 
+              // mysql2 execute()
               if (typeof client.execute === "function") {
                 await client.execute("SELECT 1");
                 return undefined;
+              }
+
+              // postgres-js unsafe() or callable tagged template
+              if (typeof client.unsafe === "function") {
+                await client.unsafe("SELECT 1");
+                return undefined;
+              }
+
+              if (typeof rawClient === "function") {
+                try {
+                  await (rawClient as (
+                    strings: TemplateStringsArray,
+                  ) => Promise<unknown>)`SELECT 1`;
+                  return undefined;
+                } catch {
+                  // Fall through
+                }
+              }
+
+              // better-sqlite3 exec()
+              if (typeof client.exec === "function") {
+                client.exec("SELECT 1");
+                return undefined;
+              }
+
+              // better-sqlite3 prepare().get()
+              if (typeof client.prepare === "function") {
+                const stmt = client.prepare("SELECT 1");
+                if (typeof stmt.get === "function") {
+                  stmt.get();
+                  return undefined;
+                }
+                if (typeof stmt.run === "function") {
+                  stmt.run();
+                  return undefined;
+                }
               }
             }
 

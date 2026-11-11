@@ -31,12 +31,27 @@ export function isDrizzleClientAvailable(client: unknown): boolean {
 export function createUnavailableDrizzleClient(name: string, cause?: unknown): unknown {
   const message = redactDatabaseError(cause);
 
-  const target = {
-    [unavailableSymbol]: true,
-    toString: () => `UnavailableDrizzleClient(${name})`,
+  const errorFactory = (): never => {
+    throw new DatabaseConnectionError(
+      `Drizzle client "${name}" is unavailable because the database connection failed to initialize. Cause: ${message}`,
+      { cause, connectionName: name },
+    );
   };
 
+  const target = Object.assign(
+    () => {
+      return errorFactory();
+    },
+    {
+      [unavailableSymbol]: true,
+      toString: () => `UnavailableDrizzleClient(${name})`,
+    },
+  );
+
   return new Proxy(target, {
+    apply() {
+      return errorFactory();
+    },
     get(_t, prop) {
       if (prop === unavailableSymbol) {
         return true;
@@ -53,10 +68,7 @@ export function createUnavailableDrizzleClient(name: string, cause?: unknown): u
       if (typeof prop === "symbol") {
         return undefined;
       }
-      throw new DatabaseConnectionError(
-        `Drizzle client "${name}" is unavailable because the database connection failed to initialize. Cause: ${message}`,
-        { cause, connectionName: name },
-      );
+      return errorFactory();
     },
   });
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   createDrizzleAdapter,
+  createUnavailableDrizzleClient,
   getDrizzleConnectionToken,
   getDrizzleToken,
   type DrizzleDatabaseLike,
@@ -359,5 +360,134 @@ describe("Phase 08.3 — Drizzle Health Checks & Ping", () => {
     expect(health.error).toBe("AbortError");
 
     await connection.close();
+  });
+
+  it("auto-detects teardown and unsafe() ping on callable postgres-js style client", async () => {
+    let endCalled = false;
+    let unsafeCalledWith = "";
+
+    const callableClient = Object.assign(() => Promise.resolve([{ 1: 1 }]), {
+      end: () => {
+        endCalled = true;
+        return Promise.resolve();
+      },
+      unsafe: (query: string) => {
+        unsafeCalledWith = query;
+        return Promise.resolve([{ 1: 1 }]);
+      },
+    });
+
+    const db: DrizzleDatabaseLike = {
+      $client: callableClient,
+    };
+
+    const adapter = createDrizzleAdapter({ db });
+    const connection = await adapter.connect({ name: "postgres_js_db" });
+    const health = await connection.ping();
+
+    expect(health.status).toBe("healthy");
+    expect(unsafeCalledWith).toBe("SELECT 1");
+
+    await connection.close();
+    expect(endCalled).toBe(true);
+  });
+
+  it("auto-detects mysql2 execute() ping fallback", async () => {
+    let executedQuery = "";
+    const mysqlClient = {
+      end: () => Promise.resolve(),
+      execute: (query: unknown) => {
+        executedQuery = String(query);
+        return Promise.resolve([[{ 1: 1 }]]);
+      },
+    };
+
+    const db: DrizzleDatabaseLike = {
+      $client: mysqlClient,
+    };
+
+    const adapter = createDrizzleAdapter({ db });
+    const connection = await adapter.connect({ name: "mysql2_db" });
+    const health = await connection.ping();
+
+    expect(health.status).toBe("healthy");
+    expect(executedQuery).toBe("SELECT 1");
+    await connection.close();
+  });
+
+  it("auto-detects better-sqlite3 exec() and prepare().get() ping fallback", async () => {
+    let execCalledWith = "";
+    const sqliteExecClient = {
+      close: () => Promise.resolve(),
+      exec: (sql: string) => {
+        execCalledWith = sql;
+      },
+    };
+
+    const adapter1 = createDrizzleAdapter({ db: { $client: sqliteExecClient } });
+    const conn1 = await adapter1.connect({ name: "sqlite_exec_db" });
+    const health1 = await conn1.ping();
+    expect(health1.status).toBe("healthy");
+    expect(execCalledWith).toBe("SELECT 1");
+    await conn1.close();
+
+    let prepareCalledWith = "";
+    let getCalled = false;
+    const sqlitePrepareClient = {
+      close: () => Promise.resolve(),
+      prepare: (sql: string) => {
+        prepareCalledWith = sql;
+        return {
+          get: () => {
+            getCalled = true;
+            return { 1: 1 };
+          },
+        };
+      },
+    };
+
+    const adapter2 = createDrizzleAdapter({ db: { $client: sqlitePrepareClient } });
+    const conn2 = await adapter2.connect({ name: "sqlite_prepare_db" });
+    const health2 = await conn2.ping();
+    expect(health2.status).toBe("healthy");
+    expect(prepareCalledWith).toBe("SELECT 1");
+    expect(getCalled).toBe(true);
+    await conn2.close();
+  });
+
+  it("invokes emergency destroy() when end() teardown times out or aborts", async () => {
+    let destroyCalls = 0;
+    const controller = new AbortController();
+
+    const hangingClient = {
+      destroy: () => {
+        destroyCalls += 1;
+        return Promise.resolve();
+      },
+      end: () => {
+        controller.abort();
+        return new Promise<void>((resolve) => setTimeout(resolve, 500));
+      },
+    };
+
+    const adapter = createDrizzleAdapter({ client: hangingClient, db: {} });
+    const connection = await adapter.connect({ name: "emergency_destroy_db" });
+
+    await expect(connection.close(controller.signal)).rejects.toThrow();
+    expect(destroyCalls).toBe(1);
+  });
+
+  it("unavailable drizzle client proxy throws when invoked as a function", () => {
+    const unavailable = createUnavailableDrizzleClient(
+      "callable_db",
+      new Error("Secret: postgres://usr:pass123@host/db"),
+    );
+
+    expect(typeof unavailable).toBe("function");
+    expect(() => (unavailable as () => unknown)()).toThrow(
+      'Drizzle client "callable_db" is unavailable because the database connection failed to initialize',
+    );
+    expect(() => (unavailable as () => unknown)()).toThrow("postgres://usr:***@host/db");
+    expect(() => (unavailable as () => unknown)()).not.toThrow("pass123");
   });
 });
