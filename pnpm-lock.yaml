@@ -217,6 +217,15 @@ importers:
         specifier: workspace:*
         version: link:../database
 
+  packages/db-mongoose:
+    dependencies:
+      '@rovixjs-internal/core':
+        specifier: workspace:*
+        version: link:../core
+      '@rovixjs-internal/database':
+        specifier: workspace:*
+        version: link:../database
+
   packages/db-prisma:
     dependencies:
       '@rovixjs-internal/core':
@@ -266,6 +275,9 @@ importers:
       '@rovixjs-internal/db-drizzle':
         specifier: workspace:*
         version: link:../../packages/db-drizzle
+      '@rovixjs-internal/db-mongoose':
+        specifier: workspace:*
+        version: link:../../packages/db-mongoose
       '@rovixjs-internal/db-prisma':
         specifier: workspace:*
         version: link:../../packages/db-prisma

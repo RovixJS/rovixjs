@@ -2,7 +2,7 @@
 
 Last verified: 2026-11-11
 
-Latest completed delivery: Phase 08.3 - Official Drizzle ORM Adapter
+Latest completed delivery: Phase 08.4 - Official Mongoose Adapter (MongoDB)
 
 Phase 05 commit: `43a9deb0c036eb948d55c5bac20d198b93ffebe9` (`feat(router): implement routing and middleware engine`)
 Phase 06 commit: `dfe12a7135ae4a4feeb1bd1092ab480ee9616d97` (`feat(core): implement phase 06 dependency injection and feature system`)
@@ -10,9 +10,9 @@ Phase 07 commit: `7b473ac534be01f7831fdbcf8e81881ae4262143` (`feat(security): im
 
 ## Current state
 
-RovixJS is an unpublished private pnpm monorepo with nine framework packages: Core, HTTP, Router, Node, Validation, Security, Database, Prisma Adapter, and Drizzle Adapter. Phases 01 through 08.3 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, manual routing/middleware engine, Dependency Injection and Feature System, Security, Validation & Error Hardening, the Security Integration & Production Readiness Audit, Database Core Contracts & Infrastructure, the official Prisma Database Adapter, and the official Drizzle ORM Adapter.
+RovixJS is an unpublished private pnpm monorepo with ten framework packages: Core, HTTP, Router, Node, Validation, Security, Database, Prisma Adapter, Drizzle Adapter, and Mongoose Adapter. Phases 01 through 08.4 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, manual routing/middleware engine, Dependency Injection and Feature System, Security, Validation & Error Hardening, the Security Integration & Production Readiness Audit, Database Core Contracts & Infrastructure, the official Prisma Database Adapter, the official Drizzle ORM Adapter, and the official Mongoose Adapter.
 
-Phase 08.3 establishes the official Drizzle ORM adapter package `@rovixjs-internal/db-drizzle`, providing driver-agnostic database connectivity (PostgreSQL, MySQL, SQLite) while exposing the native Drizzle instance and schema query builders directly into the DI container and route contexts without synthetic query facades (reaffirming ADR-017). It provides automatic driver pool cleanup detection (`end`, `close`, `destroy`), health-check diagnostics with millisecond latency, credential secret redaction, resilient optional connection failure semantics (`optional: true`), interactive transactions (`db.transaction`), and complete functional and class-based DX parity.
+Phase 08.4 establishes the official Mongoose adapter package `@rovixjs-internal/db-mongoose`, providing document-oriented MongoDB connectivity while exposing native Mongoose `Connection`, `Model`, schemas, queries, and `ClientSession` instances directly into the DI container and route contexts without synthetic query facades or relational/SQL abstractions (reaffirming ADR-017). It provides isolated `mongoose.createConnection()` instances, external connection ownership preservation (`manageConnection: false`), model overwrite prevention, health-check diagnostics with millisecond latency, credential secret redaction, resilient optional connection failure semantics (`optional: true`) with thenable-safe proxies, multi-document transactions (`session.withTransaction`), and complete functional and class-based DX parity.
 
 Phase 05 remains complete for its assigned manual-engine scope. File-route discovery and the deterministic production route-manifest compiler remain owner-gated under `ROUTE-010` and `OPEN-004`.
 
@@ -34,6 +34,7 @@ All current `@rovixjs-internal/*` packages are private at `0.0.0`. Their names a
 | 08.1 - Database core contracts and infrastructure | Completed | Database core contracts (`@rovixjs-internal/database`), branded typed tokens, connection lifecycle management, bounded reverse resource disposal, health check engine, secret credential redaction, multi-connection registry, functional context and class constructor DI parity                                             | `docs/development/phase-08-1-database-core-contracts.md`, ADR-031                                                         |
 | 08.2 - Prisma database adapter                    | Completed | Prisma database adapter (`@rovixjs-internal/db-prisma`), native PrismaClient DI exposure (ADR-017), instance/constructor/factory resolution, resilient optional failure proxy, transaction support, diagnostic ping, credential redaction, and multi-connection isolation                                                     | `docs/development/phase-08-2-prisma-adapter.md`, ADR-031                                                                  |
 | 08.3 - Drizzle ORM adapter                        | Completed | Drizzle ORM adapter (`@rovixjs-internal/db-drizzle`), driver-agnostic support (PostgreSQL, MySQL, SQLite), native Drizzle/schema DI exposure (ADR-017), automated pool teardown (`end`, `close`, `destroy`), resilient optional failure proxy, transaction support, diagnostic ping, and credential redaction                 | `docs/development/phase-08-3-drizzle-adapter.md`, ADR-031                                                                 |
+| 08.4 - Mongoose adapter (MongoDB)                 | Completed | Mongoose adapter (`@rovixjs-internal/db-mongoose`), document-oriented MongoDB integration, native Model/Connection DI exposure (ADR-017), isolated `createConnection`, ownership preservation, model overwrite prevention, resilient optional failure proxy, session transactions, diagnostic ping, and credential redaction  | `docs/development/phase-08-4-mongoose-adapter.md`, ADR-031                                                                |
 
 Implementation of a proposed design records evidence; it does not automatically change the proposal or pending status in the master specification or decision registry.
 
@@ -132,15 +133,51 @@ Implementation of a proposed design records evidence; it does not automatically 
 - Secret redaction: connection URLs, credentials, and query tokens in factory errors and health check pings are automatically sanitized.
 - Full DX parity: functional route handlers access client via `getDrizzleClient(container)`, class controllers/services inject via `static readonly inject = [getDrizzleToken()]`.
 
+### Mongoose Database Adapter
+
+- Official Mongoose adapter package `@rovixjs-internal/db-mongoose` providing typed adapter creation (`createMongooseAdapter`).
+- Reaffirms ADR-017: exposes native Mongoose `Connection`, `Model`, schemas, and `ClientSession` directly into DI container and route contexts without query facades or synthetic repository layers.
+- Application isolation: strictly uses `mongoose.createConnection()` instead of the global default connection singleton, preventing cross-tenant and cross-test state pollution.
+- Source resolution: supports MongoDB connection URI string, pre-instantiated `Connection` instance, descriptor `{ connection, close?, manageConnection? }`, or synchronous/asynchronous factory function.
+- Connection ownership: respects external ownership with `manageConnection: false`; external connections are not closed on application shutdown unless explicitly requested.
+- Model registration & overwrite prevention: compiles models per-connection and safely reuses existing models in `connection.models[name]` to prevent `OverwriteModelError`.
+- Branded tokens via `getMongooseToken(name)`, `getMongooseConnectionToken(name)`, and connection-scoped model tokens `getMongooseModelToken(model, conn)`.
+- Lifecycle integration: connects during application startup and closes connections in reverse registration order during application shutdown, with emergency `destroy()` fallback.
+- Resilient optional failure safety: `optional: true` allows startup to continue if MongoDB is down; client and model property access throw actionable `DatabaseConnectionError`; proxy thenable traps prevent unhandled rejections during promise resolution.
+- Multi-document transactions: native support for interactive sessions and multi-document transactions (`connection.startSession()`, `session.withTransaction()`) with documented replica set requirement.
+- Health checks: automated `connection.db.command({ ping: 1 })` or `admin().ping()` with millisecond latency tracking.
+- Secret redaction: connection URIs with embedded passwords (`mongodb://user:pass@host/db`) and credentials in errors and health check pings are automatically sanitized.
+- Full DX parity: functional route handlers access client and models via `getMongooseClient(container)` and `getMongooseModel(container, "User")`, class controllers/services inject via `static readonly inject = [getMongooseToken(), getMongooseModelToken("User")]`.
+
 ### Quality and packaging
 
-- Strict TypeScript, type-aware linting, formatting, project builds, V8 coverage, package export maps, linked ESM smoke tests, and clean packed ESM/TypeScript consumer tests for all 9 packages.
+- Strict TypeScript, type-aware linting, formatting, project builds, V8 coverage, package export maps, linked ESM smoke tests, and clean packed ESM/TypeScript consumer tests for all 10 packages.
 - CI validation on the currently configured toolchain matrix. The matrix is evidence, not the final consumer support policy.
-- Zero third-party framework runtime dependencies across all nine packages (`@prisma/client` and `drizzle-orm` are optional peer dependencies).
+- Zero third-party framework runtime dependencies across all ten packages (`@prisma/client`, `drizzle-orm`, and `mongoose` are optional peer dependencies).
 
 ## Verification record
 
-### Phase 08.3 verification
+### Phase 08.4 verification
+
+The Phase 08.4 delivery recorded:
+
+- 312 passing Vitest tests across 25 files (287 legacy + 25 Phase 08.4 Mongoose adapter tests);
+- overall V8 coverage: 86.99% statements, 76.95% branches, 89.91% functions, and 87.25% lines;
+- Mongoose Adapter (`db-mongoose`) V8 coverage: 75.66% statements, 71.50% branches, 74.46% functions, and 76.92% lines;
+- Drizzle Adapter (`db-drizzle`) V8 coverage: 85.46% statements, 75.16% branches, 87.87% functions, and 85.79% lines;
+- Prisma Adapter (`db-prisma`) V8 coverage: 85.00% statements, 78.57% branches, 88.00% functions, and 84.74% lines;
+- Database V8 coverage: 94.19% statements, 80.76% branches, 95.31% functions, and 94.11% lines;
+- Core V8 coverage: 90.07% statements, 77.63% branches, 93.57% functions, and 90.38% lines;
+- HTTP V8 coverage: 90.90% statements, 86.98% branches, 97.05% functions, and 90.69% lines;
+- Router V8 coverage: 86.87% statements, 82.53% branches, 88.37% functions, and 86.61% lines;
+- Security V8 coverage: 85.98% statements, 73.31% branches, 89.83% functions, and 86.63% lines;
+- Validation V8 coverage: 83.63% statements, 72.34% branches, 100% functions, and 83.33% lines;
+- Node V8 coverage: 80.40% statements, 63.38% branches, 80.48% functions, and 80.40% lines;
+- passing formatting, lint (`max-warnings 0`), strict type checking (`tsc -b`), build, tests, linked/packed consumer checks (10 packages), workspace/package validation, and `git diff --check`.
+
+These figures are historical delivery evidence from `docs/development/phase-08-4-mongoose-adapter.md`. They are not coverage thresholds; exact gates remain pending under `TEST-010`.
+
+### Historical Phase 08.3 verification
 
 The Phase 08.3 delivery recorded:
 

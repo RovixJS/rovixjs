@@ -267,7 +267,20 @@ Phase 08.3 Drizzle ORM adapter implemented in `packages/db-drizzle` (`@rovixjs-i
 - Diagnostic health check ping (`db.execute("SELECT 1")` or raw driver query fallback) with millisecond latency measurement and automated credential secret redaction.
 - Functional (`getDrizzleClient(container)`) and class (`static readonly inject = [getDrizzleToken()]`) DX parity.
 
-Next phase: Phase 08.4 / Phase 09 (CLI and Project Generator with full Prisma and Drizzle integration).
+Phase 08.4 Mongoose adapter (MongoDB) implemented in `packages/db-mongoose` (`@rovixjs-internal/db-mongoose`) and documented in `docs/development/phase-08-4-mongoose-adapter.md`. Delivers:
+- Strongly typed Mongoose adapter (`createMongooseAdapter`) exposing native Mongoose `Connection`, `Model`, schemas, and `ClientSession` directly into the DI container and route contexts without universal query facades or relational/SQL abstractions (reaffirming ADR-017).
+- Application isolation: strictly uses `mongoose.createConnection()` instead of the global default connection singleton, preventing cross-tenant and cross-test state pollution.
+- Support for MongoDB connection URI strings, pre-instantiated `Connection` instances, descriptors (`{ connection, close, manageConnection }`), and synchronous/asynchronous factory functions.
+- Respects external connection ownership via `manageConnection: false`; external connections are not closed on application shutdown unless explicitly requested.
+- Model registration & overwrite prevention: compiles models per-connection and safely reuses existing models in `connection.models[name]` to prevent `OverwriteModelError`.
+- Branded tokens via `getMongooseToken(name)`, `getMongooseConnectionToken(name)`, and connection-scoped model tokens `getMongooseModelToken(model, conn)`.
+- Automatic initialization and reverse-order teardown tied to RovixJS Core lifecycle and `ResourceManager`, with emergency `destroy()` fallback.
+- Resilient optional failures: `optional: true` permits startup to succeed; property and method access throw actionable `DatabaseConnectionError`; thenable proxy traps prevent premature unhandled rejections during promise resolution.
+- Native multi-document transaction support via `connection.startSession()` and `session.withTransaction()`, with documented replica set requirement.
+- Diagnostic health check ping (`connection.db.command({ ping: 1 })` or `admin().ping()`) with millisecond latency measurement and automated credential secret redaction.
+- Functional (`getMongooseClient(container)`, `getMongooseModel(container, "User")`) and class (`static readonly inject = [getMongooseToken(), getMongooseModelToken("User")]`) DX parity.
+
+Next phase: Phase 09 (CLI and Project Generator with full Prisma, Drizzle, and Mongoose integration).
 
 ## Phase 09: CLI and Project Generator
 

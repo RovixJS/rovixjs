@@ -12,7 +12,8 @@
       "@rovixjs-internal/validation": ["./packages/validation/src/index.ts"],
       "@rovixjs-internal/database": ["./packages/database/src/index.ts"],
       "@rovixjs-internal/db-prisma": ["./packages/db-prisma/src/index.ts"],
-      "@rovixjs-internal/db-drizzle": ["./packages/db-drizzle/src/index.ts"]
+      "@rovixjs-internal/db-drizzle": ["./packages/db-drizzle/src/index.ts"],
+      "@rovixjs-internal/db-mongoose": ["./packages/db-mongoose/src/index.ts"]
     },
     "types": ["node", "vitest/globals"]
   },

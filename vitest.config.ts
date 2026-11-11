@@ -23,6 +23,10 @@ export default defineConfig({
         import.meta.dirname,
         "packages/db-drizzle/src/index.ts",
       ),
+      "@rovixjs-internal/db-mongoose": resolve(
+        import.meta.dirname,
+        "packages/db-mongoose/src/index.ts",
+      ),
     },
   },
   test: {
