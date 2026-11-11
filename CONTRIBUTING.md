@@ -1,6 +1,6 @@
 # Contributing to RovixJS
 
-RovixJS is currently in Phase 02. Contributions must preserve the approved Phase 01 architecture and must not implement Phase 03 or later runtime behavior.
+RovixJS has completed the Phase 05 manual routing and middleware delivery. Contributions must follow [AGENTS.md](./AGENTS.md), preserve approved architecture and package direction, and stay within the explicitly assigned phase/task. Do not infer pending decisions or begin Phase 06 without owner direction.
 
 ## Prerequisites
 
@@ -32,7 +32,7 @@ Individual commands are documented in [docs/development/toolchain.md](./docs/dev
 - Do not add a package without satisfying the package-boundary rule in `docs/architecture/package-structure.md`.
 - Do not add runtime dependencies to `core` without an architectural justification.
 - Do not add CommonJS exports, a Node.js `engines` range, a public package name, a license, or publishing metadata until the corresponding pending decision is approved.
-- Add a Changeset only when versioned public packages and a release policy exist. Phase 02 packages are private and excluded from versioning.
+- Add a Changeset only when versioned public packages and a release policy exist. Current packages are private and excluded from versioning.
 
 ## Generated artifacts
 

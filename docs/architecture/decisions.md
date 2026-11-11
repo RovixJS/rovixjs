@@ -1,8 +1,65 @@
 # Architecture Decision Records
 
-Status: Phase 01 registry  
-Date: 2026-11-09  
+Status: Canonical decision index through Phase 05
+
+Created: 2026-11-09
+
+Last verified: 2026-11-11
+
 Authority: proposals require explicit project-owner acceptance
+
+This file indexes both the original Phase 01 decision records below and the later per-file ADRs. The wording of historical decisions remains part of the record. Implementation is evidence only: it does not promote a proposed, pending, or partially accepted decision.
+
+## Decision index
+
+| ADR     | Decision                                                  | Current status                                              | Record                                                                       |
+| ------- | --------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| ADR-001 | Feature-based, hybrid application architecture            | Accepted                                                    | [Record](#adr-001-feature-based-hybrid-application-architecture)             |
+| ADR-002 | Lightweight core with optional capabilities               | Accepted in principle; package map proposed                 | [Record](#adr-002-lightweight-core-with-optional-capabilities)               |
+| ADR-003 | Contract-based HTTP engine integration                    | Proposed                                                    | [Record](#adr-003-contract-based-http-engine-integration)                    |
+| ADR-004 | Default HTTP engine                                       | Pending                                                     | [Record](#adr-004-default-http-engine)                                       |
+| ADR-005 | Development discovery and production manifests            | Accepted in principle; schema proposed                      | [Record](#adr-005-development-discovery-and-production-manifests)            |
+| ADR-006 | Constructor DI without mandatory reflection/decorators    | Constraints accepted; authoring syntax pending              | [Record](#adr-006-constructor-di-without-mandatory-reflectiondecorators)     |
+| ADR-007 | Feature visibility boundaries                             | Proposed                                                    | [Record](#adr-007-feature-visibility-boundaries)                             |
+| ADR-008 | Immutable validated configuration                         | Proposed                                                    | [Record](#adr-008-immutable-validated-configuration)                         |
+| ADR-009 | Compile routing and middleware before serving             | Route precedence accepted; remainder proposed               | [Record](#adr-009-compile-routing-and-middleware-before-serving)             |
+| ADR-010 | Centralized safe error boundary                           | Accepted in principle; shape proposed                       | [Record](#adr-010-centralized-safe-error-boundary)                           |
+| ADR-011 | pnpm workspace and minimal orchestration                  | Proposed; provisionally implemented                         | [Record](#adr-011-pnpm-workspace-and-minimal-orchestration)                  |
+| ADR-012 | tsc-authoritative, selective esbuild toolchain            | Proposed; provisionally implemented where applicable        | [Record](#adr-012-tsc-authoritative-selective-esbuild-toolchain)             |
+| ADR-013 | ESM-primary distribution                                  | ESM proposed/implemented privately; CommonJS level pending  | [Record](#adr-013-esm-primary-distribution)                                  |
+| ADR-014 | Vitest plus real-process/package tests                    | Proposed; provisionally implemented                         | [Record](#adr-014-vitest-plus-real-processpackage-tests)                     |
+| ADR-015 | Transactional CLI generation                              | Proposed                                                    | [Record](#adr-015-transactional-cli-generation)                              |
+| ADR-016 | Pino as official logging integration                      | Accepted                                                    | [Record](#adr-016-pino-as-official-logging-integration)                      |
+| ADR-017 | ORM-specific adapters, no universal query facade          | Prisma/Drizzle adapters accepted; facade rejection proposed | [Record](#adr-017-orm-specific-adapters-no-universal-query-facade)           |
+| ADR-018 | Performance evidence and stable gates                     | Proposed                                                    | [Record](#adr-018-performance-evidence-and-stable-gates)                     |
+| ADR-019 | Separate application-layer and infrastructure DDoS claims | Accepted                                                    | [Record](#adr-019-separate-application-layer-and-infrastructure-ddos-claims) |
+| ADR-020 | Release only after explicit gates                         | Proposed                                                    | [Record](#adr-020-release-only-after-explicit-gates)                         |
+| ADR-021 | Phase 02 toolchain baseline                               | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-021-phase-02-toolchain-baseline.md)                     |
+| ADR-022 | Initial workspace package boundaries                      | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-022-initial-workspace-package-boundaries.md)            |
+| ADR-023 | Phase 03 lifecycle transaction and resource ownership     | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-023-phase-03-lifecycle-and-resources.md)                |
+| ADR-024 | Phase 03 configuration and diagnostic safety              | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-024-phase-03-configuration-and-diagnostics.md)          |
+| ADR-025 | Phase 03 internal provider graph                          | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-025-phase-03-internal-provider-graph.md)                |
+| ADR-026 | Phase 04 HTTP contracts and configuration                 | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-026-phase-04-http-contracts.md)                         |
+| ADR-027 | Phase 04 Node.js HTTP lifecycle integration               | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-027-phase-04-node-http-lifecycle.md)                    |
+| ADR-028 | Phase 05 manual routing and middleware engine             | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-028-phase-05-routing-middleware.md)                     |
+
+## Active owner gates
+
+| ID          | Status  | Decision required                                                          | Related record            |
+| ----------- | ------- | -------------------------------------------------------------------------- | ------------------------- |
+| `ROUTE-010` | Pending | Final file-based routing and public manual-routing syntax                  | ADR-005, ADR-009, ADR-028 |
+| `OPEN-001`  | Pending | Minimum supported Node.js version and support duration                     | ADR-012/013               |
+| `OPEN-002`  | Pending | ESM-only or tested dual ESM/CommonJS publication                           | ADR-013                   |
+| `OPEN-003`  | Pending | Default HTTP engine and whether another official adapter ships before 1.0  | ADR-003/004               |
+| `OPEN-004`  | Pending | Production route-manifest syntax and schema                                | ADR-005/009/028           |
+| `OPEN-005`  | Pending | Concise non-decorator dependency metadata syntax                           | ADR-006                   |
+| `OPEN-006`  | Pending | npm identity, license, governance, release authority, and security contact | ADR-020                   |
+| `OPEN-007`  | Pending | Initial auth, queue, cache, session, and deployment targets                | Master specification      |
+| `OPEN-008`  | Pending | Numeric performance budgets and stable benchmark environment               | ADR-018                   |
+| `OPEN-009`  | Pending | CLI defaults for package manager, database, tests, and starter features    | ADR-015                   |
+| `OPEN-010`  | Pending | Supported OS and additional-runtime compatibility matrix                   | ADR-012/013/014           |
+
+`ROUTE-010` and `OPEN-004` are hard gates for the deferred Phase 05 file discovery and production manifest work. No agent may infer or finalize them from the private router prototype. Other proposed and partially accepted entries above likewise require owner approval before their unresolved portion becomes architecture.
 
 ## ADR status model
 

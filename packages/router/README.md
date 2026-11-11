@@ -42,4 +42,4 @@ const router = createRouter((routes) => {
 
 Application middleware wraps group middleware, which wraps route middleware and then the handler. Async unwind occurs in reverse order. Returning without `next()` short-circuits the chain; thrown or rejected failures bubble normally. Calling `next()` more than once or after middleware completion rejects with a stable middleware error.
 
-File-route discovery and deterministic production manifests are not implemented. Their exact file naming and schema remain owner decisions in `ROUTE-010`/`OPEN-004`.
+File-route discovery and deterministic production manifests are not implemented. Final file-based/public manual routing syntax remains an owner decision in `ROUTE-010`; production route-manifest syntax and schema remain an owner decision in `OPEN-004`.

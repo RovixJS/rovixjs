@@ -8,7 +8,7 @@ Authority: `ROVIXJS_MASTER_SPEC.md`; implementation does not change requirement 
 
 Phase 05 adds generic middleware composition to `packages/http` and a transport-neutral manual router to `packages/router`. Static, dynamic, and terminal catch-all routes compile into method-specific tries. Application, nested group, and route middleware compile once around handlers. The resulting `router.handle` composes with every `HttpHandler` adapter, including the existing Node/Core application path.
 
-This delivery does not implement filesystem discovery or a production manifest compiler. The master specification still marks their exact convention and manual syntax approval as `ROUTE-010`/`OPEN-004` pending. The manual API remains private and provisional so the prototype can inform that owner decision.
+This delivery does not implement filesystem discovery or a production manifest compiler. `ROUTE-010` keeps the final file-based/public manual routing syntax pending, while `OPEN-004` keeps the production route-manifest syntax and schema pending. The manual API remains private and provisional so the prototype can inform the owner decision.
 
 ## Requirement checklist
 
@@ -66,7 +66,8 @@ Feature middleware joins this ordering in Phase 06 after the feature API exists.
 
 ## Deferred and unresolved work
 
-- `ROUTE-010`/`OPEN-004`: exact public manual syntax, file-route naming, discovery behavior, manifest schema, and explicit replacement syntax.
+- `ROUTE-010`: exact public manual syntax, file-route naming, discovery behavior, and explicit replacement syntax.
+- `OPEN-004`: production route-manifest syntax and schema.
 - Feature middleware and feature ownership, which require Phase 06.
 - Automatic HEAD/OPTIONS, 405 responses, redirecting trailing slashes, host/version constraints, constrained parameters, and optional parameters until separately approved.
 - Request body parsing/limits, authentication/authorization, validation, DI, public Feature API, database/ORM work, CLI/generator, process signals, expanded response streaming, and benchmark infrastructure as required by the Phase 05 brief.

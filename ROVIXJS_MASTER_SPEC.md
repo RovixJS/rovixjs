@@ -2,9 +2,9 @@
 
 Document version: 0.1.0-draft  
 Phase: 05 — Routing and Middleware Engine
-Last reviewed: 2026-11-10
+Last reviewed: 2026-11-11
 Authority: single source of truth for requirements and status  
-Implementation state: Phase 05 manual routing and middleware engine provisionally implemented on the Phase 04 HTTP foundation; file discovery and production manifests remain pending syntax/schema approval
+Implementation state: Phase 05 manual routing and middleware delivery completed on the Phase 04 HTTP foundation; its private APIs remain provisional, and file discovery/production manifests remain pending syntax/schema approval
 
 Implementation does not change requirement or ADR status. `PROPOSED`, `PENDING`, and `DEFERRED` entries below retain their approval meaning until the project owner explicitly changes them.
 
@@ -175,7 +175,7 @@ packages/core has no dependency on engine, HTTP, router, ORM, queue, mail, telem
 | ERROR-003 | PROPOSED | Programmer errors, operational errors, validation failures, auth failures, and shutdown errors are classified separately. |
 | ERROR-004 | CONFIRMED | Custom application errors can participate without extending a deep framework hierarchy. |
 
-Phase 05 implementation note: `packages/http` now also contains generic middleware composition with guarded continuation, and `packages/router` contains the provisional manual route API, static/dynamic/catch-all matcher, conflict checks, request-target parsing, and precompiled dispatch pipelines. The router integrates with `packages/node` through the existing `HttpHandler` contract; no adapter coupling was added. This is implementation evidence only and does not promote the rows above. File discovery/production manifests remain blocked on `ROUTE-010`/`OPEN-004`; default-engine selection, body parsing/limits, response normalization expansion, and process signals remain deferred.
+Phase 05 implementation note: `packages/http` now also contains generic middleware composition with guarded continuation, and `packages/router` contains the provisional manual route API, static/dynamic/catch-all matcher, conflict checks, request-target parsing, and precompiled dispatch pipelines. The router integrates with `packages/node` through the existing `HttpHandler` contract; no adapter coupling was added. This is implementation evidence only and does not promote the rows above. File discovery and production manifest work remain blocked respectively on `ROUTE-010` and `OPEN-004`; default-engine selection, body parsing/limits, response normalization expansion, and process signals remain deferred.
 
 ## 8. Built-in optional capabilities and adapters
 
@@ -365,7 +365,7 @@ Core means mandatory runtime surface. Official optional means maintained by Rovi
 | ROADMAP-012 | DEFERRED | Phase 12: VS Code extension. Requires stable schemas, manifest, diagnostics, and CLI protocol. |
 | ROADMAP-013 | DEFERRED | Phase 13: release preparation and npm publishing. Requires all release gates and explicit owner approval; publishing is never automatic from Phase 01. |
 
-Detailed dependencies, entry criteria, workstreams, and exit gates are in docs/roadmap.md.
+Detailed dependencies, entry criteria, workstreams, and exit gates are in `ROADMAP.md`.
 
 ## 18. Open decisions
 
@@ -374,7 +374,7 @@ Detailed dependencies, entry criteria, workstreams, and exit gates are in docs/r
 | OPEN-001 | PENDING | Minimum Node.js version and duration of support. |
 | OPEN-002 | PENDING | ESM-only or tested dual ESM/CommonJS publication. |
 | OPEN-003 | PENDING | Default HTTP engine and whether a second official adapter ships before 1.0. |
-| OPEN-004 | PENDING | Exact file-route and manual-route syntax. |
+| OPEN-004 | PENDING | Production route-manifest syntax and schema. |
 | OPEN-005 | PENDING | Concise non-decorator dependency metadata syntax. |
 | OPEN-006 | PENDING | npm scope/package names, license, repository governance, and security contact. |
 | OPEN-007 | PENDING | Initial auth strategies, queue/cache/session stores, and deployment targets. |
@@ -401,7 +401,7 @@ Detailed dependencies, entry criteria, workstreams, and exit gates are in docs/r
 
 Phase 01 is complete when the required documents exist, their links resolve, every inventory item has an ID/status, proposals and pending decisions are clear, the roadmap preserves all thirteen phases, and a repository audit confirms that no HTTP engine, router, or framework core implementation was created.
 
-The owner must explicitly approve Phase 02. Approval should also state which proposed ADRs are accepted or returned for revision. Silence does not convert a proposal into a confirmed decision.
+The Phase 01 gate required explicit owner authorization before Phase 02. Phases 02 through 05 have since been delivered, but implementation history does not convert any proposed or pending ADR into an accepted decision. Future approval must identify the affected ADRs and update their records explicitly.
 
 ## 21. Primary technical references
 

@@ -2,7 +2,7 @@
 
 RovixJS is a planned production-grade, TypeScript-first backend framework for Node.js. Its priorities, in order, are performance, security, developer experience, scalability, maintainability, and reliability.
 
-> Project status: Phase 05 — the manual routing and middleware engine is provisionally implemented on the Phase 04 HTTP foundation. File-route discovery and production manifests still require owner approval of their syntax/schema; default-engine selection and public DI/feature APIs also remain unresolved, and no public release exists.
+> Project status: Phase 05's manual routing and middleware delivery is complete on the Phase 04 HTTP foundation. File-route discovery and production manifests remain owner-gated; default-engine selection and public DI/feature APIs are unresolved, and no public release exists.
 
 ## Design direction
 
@@ -14,9 +14,17 @@ RovixJS is a planned production-grade, TypeScript-first backend framework for No
 - Secure defaults, centralized errors, Pino logging integration, and built-in testing support.
 - TypeScript-first authoring with supported JavaScript projects and normal Node.js ecosystem interoperability.
 
-## Phase 01 documents
+## Canonical project documents
 
-The single source of truth is [ROVIXJS_MASTER_SPEC.md](./ROVIXJS_MASTER_SPEC.md). Supporting documents are:
+Every AI coding agent must read [AGENTS.md](./AGENTS.md) first. Repository documentation and verified implementation are authoritative; previous chat history is not.
+
+- [Master requirements and status ledger](./ROVIXJS_MASTER_SPEC.md)
+- [Canonical architecture](./docs/architecture/ARCHITECTURE.md)
+- [Architecture decision index](./docs/architecture/DECISIONS.md)
+- [Current project status](./PROJECT_STATUS.md)
+- [Implementation roadmap](./ROADMAP.md)
+
+Detailed supporting architecture documents are:
 
 - [Architecture overview](./docs/architecture/overview.md)
 - [Core design](./docs/architecture/core-design.md)
@@ -28,8 +36,6 @@ The single source of truth is [ROVIXJS_MASTER_SPEC.md](./ROVIXJS_MASTER_SPEC.md)
 - [Performance](./docs/architecture/performance.md)
 - [CLI and generator](./docs/architecture/cli.md)
 - [Testing](./docs/architecture/testing.md)
-- [Architecture decisions](./docs/architecture/decisions.md)
-- [Roadmap](./docs/roadmap.md)
 
 ## Repository state
 

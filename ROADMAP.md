@@ -1,6 +1,8 @@
 # RovixJS Implementation Roadmap
 
-Status: Phase 01 proposal; Phase 03 core lifecycle provisionally implemented
+Status: Canonical roadmap through completed Phase 05 delivery
+
+Last verified: 2026-11-11
 Related requirements: ROADMAP-001 through ROADMAP-013
 
 ## Roadmap rules
@@ -10,7 +12,25 @@ Related requirements: ROADMAP-001 through ROADMAP-013
 - Security, testing, documentation, and benchmarks are continuous workstreams, not tasks postponed entirely to their named hardening phases.
 - Public APIs remain experimental until their acceptance gates pass.
 - A phase exit reports implemented requirement IDs; CONFIRMED never means already implemented.
-- Phase 02 requires explicit project-owner approval after Phase 01 review.
+- A completed implementation does not silently promote a `PROPOSED`, `PENDING`, or `DEFERRED` requirement; decision status changes require explicit owner approval.
+
+## Phase status summary
+
+| Phase | Status | Depends on / gate |
+| --- | --- | --- |
+| 01 - Specification and architecture | Completed | Foundation for all later work |
+| 02 - Monorepo and toolchain | Completed | Phase 01 direction |
+| 03 - Core lifecycle | Completed | Phase 02 validation substrate |
+| 04 - HTTP integration | Completed foundation delivery | Phase 03 lifecycle and HTTP contracts; default-engine selection remains separately pending |
+| 05 - Routing and middleware | Completed manual-engine delivery | Phase 04 handler contract; file syntax and manifest schema are deferred owner-gated follow-ups |
+| 06 - DI and feature system | Pending | Phase 03-05 usage evidence and approval of public metadata/feature APIs |
+| 07 - Security, validation, and error hardening | Pending | Stable request pipeline, schemas, and DI/features |
+| 08 - Database and other integrations | Pending | Lifecycle, configuration, DI/features, security/validation, and adapter tests |
+| 09 - CLI and generator | Pending | Stable package APIs and complete vertical slices |
+| 10 - Testing, benchmarking, and optimization | Pending | Representative framework and generated applications |
+| 11 - Documentation and official website | Pending | Stable APIs, examples, CLI outputs, and versioning model |
+| 12 - VS Code extension | Deferred | Stable CLI protocol, manifests, diagnostics, and route/feature conventions |
+| 13 - Release preparation and npm publishing | Deferred | Release gates, governance decisions, and explicit owner authorization |
 
 ## Dependency view
 
@@ -37,7 +57,7 @@ The specified numbering places final DI/feature work after routing. To avoid imp
 
 ### Current state
 
-Documentation prepared. Owner approval remains required before Phase 02.
+Completed. The master specification and supporting architecture/decision documents established the requirement and decision baseline. Later implementation does not retroactively change historical Phase 01 statuses.
 
 ## Phase 02: Monorepo and Development Toolchain
 
@@ -58,6 +78,10 @@ Phase 01 approval, plus owner decisions on license, package scope, Node baseline
 - CI runs on approved Node/OS matrix.
 - Package contents/exports/source maps/declarations are verified.
 - No placeholder claims of 1.0 or publication.
+
+### Current state
+
+Completed. The pinned pnpm workspace, strict TypeScript/ESM packages, linting, formatting, Vitest, Changesets configuration, CI, and linked/packed consumer validation are implemented. Public package identity, release metadata, consumer Node baseline, and CommonJS policy remain pending decisions rather than Phase 02 omissions.
 
 ## Phase 03: Core Engine and Application Lifecycle
 
@@ -81,22 +105,22 @@ Phase 02 toolchain and accepted lifecycle/config/error foundation ADRs.
 
 ### Current state
 
-The Phase 03 core lifecycle foundation is provisionally implemented and its local exit validation passes. Lifecycle, rollback, resource, configuration, error, logging-boundary, provider-graph, concurrency, isolation, and package-consumer tests are present. This implementation does not approve any `PROPOSED` or `PENDING` public DI/feature decision.
+Completed. Lifecycle, rollback, resource, configuration, error, logging-boundary, provider-graph, concurrency, isolation, and package-consumer tests are present. This implementation does not approve any `PROPOSED` or `PENDING` public DI/feature decision.
 
 ## Phase 04: HTTP Integration and Request Lifecycle
 
-### Dependencies
+### Original full-phase dependencies
 
 Phase 03; accepted adapter contract; benchmark-based default engine decision.
 
-### Scope
+### Original full-phase scope
 
 - Prototype/benchmark candidate engines.
 - Implement HTTP contract and selected official adapter.
 - Minimal request context, reply normalization, streams, abort, body limits, centralized transport error boundary, listen/drain/close.
 - Adapter conformance suite and raw capability escape hatch.
 
-### Exit gate
+### Original full-phase exit gate
 
 - Selected engine decision and evidence recorded.
 - Adapter contract passes real sockets/injection as applicable.
@@ -105,17 +129,17 @@ Phase 03; accepted adapter contract; benchmark-based default engine decision.
 
 ### Current state
 
-The requested Phase 04 foundation is provisionally implemented: transport-neutral contracts/configuration/errors live in `packages/http`, and a dependency-free `node:http` adapter plus Core lifecycle composition live in `packages/node`. Real-socket tests cover startup, requests, port conflicts, concurrent lifecycle operations, graceful drain, failure propagation, rollback, and cleanup.
+Completed foundation delivery. Transport-neutral contracts/configuration/errors live in `packages/http`, and a dependency-free `node:http` adapter plus Core lifecycle composition live in `packages/node`. Real-socket tests cover startup, requests, port conflicts, concurrent lifecycle operations, graceful drain, failure propagation, rollback, and cleanup.
 
-The broader Phase 01 exit gate is not silently promoted: default-engine selection and comparative benchmarks remain `PENDING`, and reusable conformance coverage for the deferred response/body/capability surface remains future work. The built-in Node adapter is implementation evidence, not the `HTTP-003` decision.
+The original full-phase exit gate is not silently promoted: default-engine selection and comparative benchmarks remain `PENDING`, and reusable conformance coverage for the deferred response/body/capability surface remains future work. The built-in Node adapter is implementation evidence, not the `HTTP-003` decision.
 
 ## Phase 05: Routing and Middleware
 
-### Dependencies
+### Original full-phase dependencies
 
 Phase 04 request/reply contract; owner approval of route syntax prototype.
 
-### Scope
+### Original full-phase scope
 
 - Implement manual route model first.
 - Normalize paths, precedence, conflicts, and matcher.
@@ -123,7 +147,7 @@ Phase 04 request/reply contract; owner approval of route syntax prototype.
 - Add route metadata/schema/policy extension model.
 - Add file discovery in development and deterministic production manifest compiler.
 
-### Exit gate
+### Original full-phase exit gate
 
 - Static/dynamic/catch-all, nested, file, and manual routes pass contract/property/fuzz tests.
 - Discovery order cannot affect manifest/match behavior.
@@ -132,9 +156,9 @@ Phase 04 request/reply contract; owner approval of route syntax prototype.
 
 ### Current state
 
-The requested manual routing and middleware engine is provisionally implemented. Static, dynamic, and catch-all routes use deterministic method-specific tries; conflicts fail construction; URL/path/query/parameter handling is explicit; application/group/route middleware compiles with guarded continuation; and the existing Node/Core lifecycle serves real routed requests without a router-specific adapter dependency.
+Completed for the assigned manual-engine delivery at commit `43a9deb0c036eb948d55c5bac20d198b93ffebe9`. Static, dynamic, and catch-all routes use deterministic method-specific tries; conflicts fail construction; URL/path/query/parameter handling is explicit; application/group/route middleware compiles with guarded continuation; and the existing Node/Core lifecycle serves real routed requests without a router-specific adapter dependency.
 
-The full roadmap exit gate is not claimed. File discovery and deterministic production manifests await owner approval of `ROUTE-010`/`OPEN-004`. Large-table performance baselines are also not claimed because this phase brief explicitly defers benchmark infrastructure and numeric budgets remain pending.
+File discovery and deterministic production manifests are deferred owner-gated follow-ups: `ROUTE-010` controls final file-based/public manual routing syntax, and `OPEN-004` controls production route-manifest syntax/schema. Large-table performance baselines remain Phase 10 work because benchmark infrastructure and numeric budgets are pending. These deferrals must not be filled in by an agent without owner approval.
 
 ## Phase 06: Dependency Injection and Feature System
 
@@ -314,14 +338,11 @@ Create baselines as soon as a hot path exists. Optimize comprehensively in Phase
 
 Package consumers, support matrix, and changesets begin in Phase 02. Publication remains Phase 13 only.
 
-## Immediate owner review
+## Immediate next decisions
 
-Before Phase 02, decide or direct investigation for:
+Before implementing the deferred file-route/manifest work:
 
-1. ADRs to accept, revise, or reject.
-2. License, repository governance, and intended npm scope/name reservation.
-3. Node support policy and ESM/CommonJS compatibility goal.
-4. Whether HTTP engine selection remains a benchmark gate as proposed.
-5. Whether the proposed monorepo/toolchain direction may be implemented.
+1. Approve or revise `ROUTE-010`, the final file-based and public manual-routing syntax.
+2. Approve or revise `OPEN-004`, the production route-manifest syntax and schema.
 
-Until that approval, work stops at Phase 01 documentation.
+Before starting Phase 06, explicitly assign its scope and resolve or authorize prototypes for the public DI metadata and feature API decisions. License, repository governance, npm identity, Node support, ESM/CommonJS compatibility, default HTTP engine, numeric performance budgets, and release policy remain required before the later phases that depend on them.

@@ -133,7 +133,7 @@ Generation validates:
 
 The application refuses an incompatible or corrupt manifest with a stable diagnostic.
 
-The manifest schema is not implemented because its exact syntax remains pending under `ROUTE-010`/`OPEN-004`.
+The manifest schema is not implemented because its exact syntax remains pending under `OPEN-004`; file-based/public manual routing syntax remains pending under `ROUTE-010`.
 
 ## Development discovery
 
