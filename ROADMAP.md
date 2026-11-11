@@ -255,7 +255,19 @@ Phase 08.2 Prisma database adapter implemented in `packages/db-prisma` (`@rovixj
 - Diagnostic health check ping (`$queryRawUnsafe("SELECT 1")` or MongoDB `$runCommandRaw({ ping: 1 })`) and automated credential secret redaction.
 - Functional (`getPrismaClient(container)`) and class (`static readonly inject = [getPrismaToken()]`) DX parity.
 
-Next phase: Phase 08.3 (Official Drizzle Adapter: `@rovixjs-internal/db-drizzle`).
+Phase 08.3 Drizzle ORM adapter implemented in `packages/db-drizzle` (`@rovixjs-internal/db-drizzle`) and documented in `docs/development/phase-08-3-drizzle-adapter.md`. Delivers:
+- Strongly typed, driver-agnostic Drizzle adapter (`createDrizzleAdapter`) accommodating PostgreSQL (`pg`, `postgres-js`, Neon), MySQL (`mysql2`), and SQLite (`better-sqlite3`).
+- Exposes native Drizzle database instance and schema query builders directly without universal query facades or type stripping (reaffirming ADR-017).
+- Support for pre-instantiated database instances, descriptors (`{ db, client, close }`), and synchronous/asynchronous factory functions.
+- Automated driver pool cleanup detection (`end`, `close`, `destroy`, or explicit `close` callback) with `raceWithSignal` timeout/cancellation handling.
+- Branded tokens via `getDrizzleToken<TDatabase>(name)` and `getDrizzleConnectionToken<TDatabase>(name)` interoperable with core database tokens.
+- Automatic initialization and reverse-order pool teardown tied to RovixJS Core lifecycle and `ResourceManager`.
+- Resilient optional failures: `optional: true` permits startup to succeed; property and query access throw actionable `DatabaseConnectionError`; thenable proxy traps prevent premature unhandled rejections.
+- Interactive transaction support via native `db.transaction`.
+- Diagnostic health check ping (`db.execute("SELECT 1")` or raw driver query fallback) with millisecond latency measurement and automated credential secret redaction.
+- Functional (`getDrizzleClient(container)`) and class (`static readonly inject = [getDrizzleToken()]`) DX parity.
+
+Next phase: Phase 08.4 / Phase 09 (CLI and Project Generator with full Prisma and Drizzle integration).
 
 ## Phase 09: CLI and Project Generator
 

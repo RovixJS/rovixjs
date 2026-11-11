@@ -15,6 +15,7 @@
     "@rovixjs-internal/security": "workspace:*",
     "@rovixjs-internal/validation": "workspace:*",
     "@rovixjs-internal/database": "workspace:*",
-    "@rovixjs-internal/db-prisma": "workspace:*"
+    "@rovixjs-internal/db-prisma": "workspace:*",
+    "@rovixjs-internal/db-drizzle": "workspace:*"
   }
 }

@@ -15,6 +15,7 @@ const packageDirectories = [
   "validation",
   "database",
   "db-prisma",
+  "db-drizzle",
 ];
 const packageNames = packageDirectories.map((name) => `@rovixjs-internal/${name}`);
 const temporaryRoot = await mkdtemp(join(tmpdir(), "rovixjs-package-validation-"));

@@ -19,6 +19,10 @@ export default defineConfig({
         import.meta.dirname,
         "packages/db-prisma/src/index.ts",
       ),
+      "@rovixjs-internal/db-drizzle": resolve(
+        import.meta.dirname,
+        "packages/db-drizzle/src/index.ts",
+      ),
     },
   },
   test: {

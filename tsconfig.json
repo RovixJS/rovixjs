@@ -9,6 +9,7 @@
     { "path": "./packages/validation" },
     { "path": "./packages/security" },
     { "path": "./packages/database" },
-    { "path": "./packages/db-prisma" }
+    { "path": "./packages/db-prisma" },
+    { "path": "./packages/db-drizzle" }
   ]
 }
