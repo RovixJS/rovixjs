@@ -16,6 +16,7 @@ export interface ProjectPlan {
   readonly installDependencies: boolean;
   readonly initializeGit: boolean;
   readonly dryRun?: boolean | undefined;
+  readonly packageScope?: "@rovixjs" | "@rovixjs-internal" | undefined;
 }
 
 export interface ProjectScaffoldResult {
@@ -43,6 +44,7 @@ export interface CliOptions {
   readonly planPath?: string | undefined;
   readonly yes?: boolean | undefined;
   readonly dryRun?: boolean | undefined;
+  readonly packageScope?: "@rovixjs" | "@rovixjs-internal" | undefined;
   readonly help?: boolean | undefined;
   readonly version?: boolean | undefined;
 }

@@ -1,7 +1,10 @@
+import { getPackageScope } from "./renderer.js";
+
 import type { ProjectPlan } from "../types.js";
 import type { TemplateFile } from "./types.js";
 
 export function generatePrismaFiles(plan: ProjectPlan): TemplateFile[] {
+  const pkgScope = getPackageScope(plan);
   const dialect = plan.dialect ?? "postgresql";
   const datasourceProvider =
     dialect === "sqlite" ? "sqlite" : dialect === "mysql" ? "mysql" : "postgresql";
@@ -31,7 +34,7 @@ model User {
 `;
 
   const prismaTsContent = `import { PrismaClient } from "@prisma/client";
-import { createPrismaFeature } from "@rovixjs-internal/db-prisma";
+import { createPrismaFeature } from "${pkgScope}/db-prisma";
 
 export const prismaClient = new PrismaClient();
 
@@ -41,7 +44,7 @@ export const databaseFeature = createPrismaFeature({
 });
 `;
 
-  const userServiceTsContent = `import { getPrismaToken } from "@rovixjs-internal/db-prisma";
+  const userServiceTsContent = `import { getPrismaToken } from "${pkgScope}/db-prisma";
 import type { PrismaClient } from "@prisma/client";
 
 export class UserService {
@@ -63,9 +66,9 @@ export class UserService {
 }
 `;
 
-  const userFeatureTsContent = `import { defineFeature } from "@rovixjs-internal/core";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouterBuilder } from "@rovixjs-internal/router";
+  const userFeatureTsContent = `import { defineFeature } from "${pkgScope}/core";
+import type { NodeHttpRequest } from "${pkgScope}/node";
+import type { RouteRegistry } from "${pkgScope}/router";
 import { UserService } from "./users.service.js";
 
 export const usersFeature = defineFeature({
@@ -73,8 +76,19 @@ export const usersFeature = defineFeature({
   providers: [UserService],
 });
 
-export function registerUserRoutes(routes: RouterBuilder<NodeHttpRequest>, userService: UserService): void {
+export function registerUserRoutes(
+  routes: RouteRegistry<NodeHttpRequest>,
+  getUserService: () => UserService | undefined,
+): void {
   routes.get("/api/users", async () => {
+    const userService = getUserService();
+    if (!userService) {
+      return {
+        body: JSON.stringify({ error: "Service unavailable" }),
+        headers: { "content-type": "application/json" },
+        statusCode: 503,
+      };
+    }
     const users = await userService.findAll();
     return {
       body: JSON.stringify(users),
@@ -85,16 +99,16 @@ export function registerUserRoutes(routes: RouterBuilder<NodeHttpRequest>, userS
 }
 `;
 
-  const healthFeatureTsContent = `import { defineFeature } from "@rovixjs-internal/core";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouterBuilder } from "@rovixjs-internal/router";
+  const healthFeatureTsContent = `import { defineFeature } from "${pkgScope}/core";
+import type { NodeHttpRequest } from "${pkgScope}/node";
+import type { RouteRegistry } from "${pkgScope}/router";
 import { prismaClient } from "../../database/prisma.js";
 
 export const healthFeature = defineFeature({
   name: "health",
 });
 
-export function registerHealthRoutes(routes: RouterBuilder<NodeHttpRequest>): void {
+export function registerHealthRoutes(routes: RouteRegistry<NodeHttpRequest>): void {
   // Liveness probe: checks event loop responsiveness only. Must NOT check external services!
   routes.get("/health/live", () => ({
     body: JSON.stringify({ status: "ok", timestamp: Date.now() }),
@@ -122,10 +136,10 @@ export function registerHealthRoutes(routes: RouterBuilder<NodeHttpRequest>): vo
 }
 `;
 
-  const appTsContent = `import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs-internal/node";
-import { createRouter } from "@rovixjs-internal/router";
-import { securityPreset } from "@rovixjs-internal/security";
-import { createHttpErrorHandler } from "@rovixjs-internal/http";
+  const appTsContent = `import { createNodeHttpApplication, type NodeHttpRequest } from "${pkgScope}/node";
+import { createRouter } from "${pkgScope}/router";
+import { securityPreset } from "${pkgScope}/security";
+import { createHttpErrorHandler } from "${pkgScope}/http";
 import { databaseFeature } from "./database/prisma.js";
 import { healthFeature, registerHealthRoutes } from "./features/health/health.feature.js";
 import { usersFeature, registerUserRoutes } from "./features/users/users.feature.js";
@@ -137,8 +151,26 @@ export function createApp(config: AppConfig) {
     environment: config.isDevelopment ? "development" : "production",
   });
 
-  const application = createNodeHttpApplication({
-    configuration: { input: config, validate: (v) => v },
+  const router = createRouter<NodeHttpRequest>((routes) => {
+    routes.use(
+      securityPreset({
+        cors: {
+          credentials: true,
+          origin: config.corsOrigin,
+        },
+        rateLimit: {
+          maxRequests: 100,
+          windowMs: 60_000,
+        },
+      }),
+    );
+
+    registerHealthRoutes(routes);
+    registerUserRoutes(routes, () => application.container?.get(UserService));
+  });
+
+  const application: ReturnType<typeof createNodeHttpApplication> = createNodeHttpApplication({
+    configuration: { input: config, validate: (v: unknown): AppConfig => v as AppConfig },
     features: [databaseFeature, healthFeature, usersFeature],
     handler: (req) => router.handle(req),
     http: {
@@ -148,29 +180,60 @@ export function createApp(config: AppConfig) {
     },
   });
 
-  const userService = application.container.get(UserService);
-
-  const router = createRouter<NodeHttpRequest>((routes) => {
-    routes.use(
-      securityPreset({
-        cors: {
-          credentials: true,
-          origin: config.corsOrigin,
-        },
-        rateLimit: {
-          max: 100,
-          windowMs: 60_000,
-        },
-        timeout: 30_000,
-      }),
-    );
-
-    registerHealthRoutes(routes);
-    registerUserRoutes(routes, userService);
-  });
-
   return application;
 }
+`;
+
+  const appTestTsContent = `import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { request as httpRequest } from "node:http";
+import { createApp } from "../src/app.js";
+import { loadConfiguration } from "../src/config.js";
+import type { NodeHttpApplication } from "${pkgScope}/node";
+
+describe("Application E2E", () => {
+  let app: NodeHttpApplication<unknown>;
+  let port: number;
+
+  beforeEach(async () => {
+    const config = { ...loadConfiguration(), port: 0 };
+    app = createApp(config);
+    await app.initialize();
+    port = app.address?.port ?? 0;
+  });
+
+  afterEach(async () => {
+    await app.shutdown();
+  });
+
+  it("serves liveness health probe", async () => {
+    const response = await new Promise<{ statusCode: number; body: string }>((resolve, reject) => {
+      const req = httpRequest(
+        {
+          host: "127.0.0.1",
+          method: "GET",
+          path: "/health/live",
+          port,
+        },
+        (res) => {
+          const chunks: Buffer[] = [];
+          res.on("data", (chunk: Uint8Array) => chunks.push(Buffer.from(chunk)));
+          res.on("end", () => {
+            resolve({
+              body: Buffer.concat(chunks).toString("utf8"),
+              statusCode: res.statusCode ?? 500,
+            });
+          });
+        },
+      );
+      req.on("error", reject);
+      req.end();
+    });
+
+    expect(response.statusCode).toBe(200);
+    const data = JSON.parse(response.body);
+    expect(data.status).toBe("ok");
+  });
+});
 `;
 
   const envExampleContent = `# Server Configuration
@@ -232,6 +295,7 @@ The server will start listening at \`http://127.0.0.1:3000\`.
     { path: "src/features/users/users.feature.ts", content: userFeatureTsContent },
     { path: "src/features/health/health.feature.ts", content: healthFeatureTsContent },
     { path: "src/app.ts", content: appTsContent },
+    { path: "tests/app.test.ts", content: appTestTsContent },
     { path: ".env.example", content: envExampleContent },
     { path: "README.md", content: readmeContent },
   ];

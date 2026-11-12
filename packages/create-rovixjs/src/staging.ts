@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { access, mkdir, readFile, rename, rm } from "node:fs/promises";
+import { access, mkdir, readFile, readdir, rename, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 export interface StagingSession {
@@ -76,6 +76,26 @@ export async function createStagingSession(destinationDirectory: string): Promis
     }
 
     try {
+      // On Windows (and some platforms), fs.rename fails with EPERM if destinationDirectory already exists,
+      // even when it is completely empty. If destinationDirectory exists, verify it is empty
+      // and remove it immediately prior to rename to ensure atomic cross-platform publication.
+      try {
+        const destStat = await stat(destinationDirectory);
+        if (destStat.isDirectory()) {
+          const entries = await readdir(destinationDirectory);
+          if (entries.length > 0) {
+            throw new Error(
+              `Destination directory "${destinationDirectory}" exists and is not empty.`,
+            );
+          }
+          await rm(destinationDirectory, { force: true, recursive: true });
+        }
+      } catch (err: unknown) {
+        if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+          throw err;
+        }
+      }
+
       // Because stagingDirectory and destinationDirectory are siblings in parentDirectory,
       // fs.rename performs an atomic pointer update on POSIX and supported filesystems.
       await rename(stagingDirectory, destinationDirectory);

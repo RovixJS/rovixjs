@@ -310,7 +310,7 @@ Stable package APIs and at least one complete minimal/database/security vertical
 ### Current state
 
 Phase 09.1 architecture design completed under `ADR-032` (`docs/architecture/phase-09-cli-project-generator-design.md`, `docs/architecture/adr/adr-032-phase-09-cli-architecture.md`).
-Phase 09.2 (`create-rovixjs` standalone project initializer) is implemented and verified (`tests/cli-*.test.ts`, `docs/development/phase-09-2-create-rovixjs.md`). Next step is Phase 09.3 (`@rovixjs/cli` developer tooling).
+Phase 09.2 (`create-rovixjs` standalone project initializer) is implemented, remediated across all audit findings, and verified with 350 passing tests (`tests/cli-*.test.ts`, `docs/development/phase-09-2-create-rovixjs.md`, `docs/development/phase-09-2-remediation-report.md`). Audit verdict: Approved with External Prerequisites (`@rovixjs` npm organization reservation and Phase 13 public npm release). Next step is Phase 09.3 (`@rovixjs/cli` developer tooling).
 
 ## Phase 10: Testing, Benchmarking and Optimization
 

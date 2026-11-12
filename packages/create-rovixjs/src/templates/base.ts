@@ -12,8 +12,9 @@ export function generateBaseFiles(): TemplateFile[] {
         skipLibCheck: true,
         forceConsistentCasingInFileNames: true,
         outDir: "./dist",
-        rootDir: "./src",
+        rootDir: "./",
         declaration: true,
+        types: ["node"],
       },
       include: ["src/**/*", "tests/**/*"],
     },
@@ -28,6 +29,7 @@ export default defineConfig({
     environment: "node",
     globals: true,
     include: ["src/**/*.test.ts", "tests/**/*.test.ts"],
+    passWithNoTests: true,
   },
 });
 `;

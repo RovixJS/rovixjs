@@ -10,14 +10,23 @@ import { generatePrismaFiles } from "./prisma.js";
 import type { ProjectPlan } from "../types.js";
 import type { TemplateFile } from "./types.js";
 
+export function getPackageScope(plan: ProjectPlan): string {
+  return (
+    plan.packageScope ??
+    (process.env["ROVIXJS_PUBLIC_PACKAGES"] === "true" ? "@rovixjs" : "@rovixjs-internal")
+  );
+}
+
 export function composePackageJson(plan: ProjectPlan): Record<string, unknown> {
+  const scope = getPackageScope(plan);
+
   const dependencies: Record<string, string> = {
-    "@rovixjs-internal/core": "^0.0.0",
-    "@rovixjs-internal/http": "^0.0.0",
-    "@rovixjs-internal/node": "^0.0.0",
-    "@rovixjs-internal/router": "^0.0.0",
-    "@rovixjs-internal/security": "^0.0.0",
-    "@rovixjs-internal/validation": "^0.0.0",
+    [`${scope}/core`]: "^0.0.0",
+    [`${scope}/http`]: "^0.0.0",
+    [`${scope}/node`]: "^0.0.0",
+    [`${scope}/router`]: "^0.0.0",
+    [`${scope}/security`]: "^0.0.0",
+    [`${scope}/validation`]: "^0.0.0",
   };
 
   const devDependencies: Record<string, string> = {
@@ -30,33 +39,40 @@ export function composePackageJson(plan: ProjectPlan): Record<string, unknown> {
   const scripts: Record<string, string> = {
     build: "tsc",
     dev: "tsx watch src/server.ts",
-    generate: "rovix",
-    start: "node dist/server.js",
+    start: "node dist/src/server.js",
     test: "vitest run",
     typecheck: "tsc --noEmit",
   };
 
   if (plan.starter === "database") {
-    dependencies["@rovixjs-internal/database"] = "^0.0.0";
+    dependencies[`${scope}/database`] = "^0.0.0";
 
     if (plan.database === "prisma") {
-      dependencies["@rovixjs-internal/db-prisma"] = "^0.0.0";
+      dependencies[`${scope}/db-prisma`] = "^0.0.0";
       dependencies["@prisma/client"] = "^5.22.0";
       devDependencies["prisma"] = "^5.22.0";
       scripts["db:generate"] = "prisma generate";
       scripts["db:migrate"] = "prisma migrate dev";
       scripts["db:studio"] = "prisma studio";
     } else if (plan.database === "drizzle") {
-      dependencies["@rovixjs-internal/db-drizzle"] = "^0.0.0";
+      dependencies[`${scope}/db-drizzle`] = "^0.0.0";
       dependencies["drizzle-orm"] = "^0.36.0";
-      dependencies["pg"] = "^8.13.1";
-      devDependencies["@types/pg"] = "^8.11.10";
       devDependencies["drizzle-kit"] = "^0.28.0";
       scripts["db:generate"] = "drizzle-kit generate";
       scripts["db:migrate"] = "drizzle-kit migrate";
       scripts["db:studio"] = "drizzle-kit studio";
+
+      if (plan.dialect === "mysql") {
+        dependencies["mysql2"] = "^3.11.4";
+      } else if (plan.dialect === "sqlite") {
+        dependencies["better-sqlite3"] = "^11.5.0";
+        devDependencies["@types/better-sqlite3"] = "^7.6.11";
+      } else {
+        dependencies["pg"] = "^8.13.1";
+        devDependencies["@types/pg"] = "^8.11.10";
+      }
     } else if (plan.database === "mongoose") {
-      dependencies["@rovixjs-internal/db-mongoose"] = "^0.0.0";
+      dependencies[`${scope}/db-mongoose`] = "^0.0.0";
       dependencies["mongoose"] = "^8.8.0";
     }
   }

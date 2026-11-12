@@ -77,6 +77,30 @@ describe("create-rovixjs filesystem staging and directory policy", () => {
     }
   });
 
+  it("publishes atomically when destination directory already exists as an empty directory (Windows safety)", async () => {
+    const parent = await mkdtemp(join(tmpdir(), "rovix-staging-win-"));
+    try {
+      const target = join(parent, "pre-created-empty-app");
+      // Pre-create empty destination directory, simulating user creating empty folder or running in existing empty directory
+      await mkdir(target);
+
+      const session = await createStagingSession(target);
+      await writeFile(
+        join(session.stagingDirectory, "index.ts"),
+        "export const ok = true;",
+        "utf8",
+      );
+
+      // Publish must succeed without EPERM on Windows
+      await session.publish();
+
+      const files = await readdir(target);
+      expect(files).toContain("index.ts");
+    } finally {
+      await rm(parent, { force: true, recursive: true });
+    }
+  });
+
   it("cleans up staging directory on error without touching destination", async () => {
     const parent = await mkdtemp(join(tmpdir(), "rovix-staging-test-"));
     try {

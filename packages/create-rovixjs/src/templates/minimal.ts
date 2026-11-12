@@ -1,18 +1,22 @@
+import { getPackageScope } from "./renderer.js";
+
 import type { ProjectPlan } from "../types.js";
 import type { TemplateFile } from "./types.js";
 
 export function generateMinimalFiles(plan: ProjectPlan): TemplateFile[] {
-  const appTsContent = `import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs-internal/node";
-import { createRouter } from "@rovixjs-internal/router";
-import { securityPreset } from "@rovixjs-internal/security";
-import { createHttpErrorHandler } from "@rovixjs-internal/http";
+  const pkgScope = getPackageScope(plan);
+
+  const appTsContent = `import { createNodeHttpApplication, type NodeHttpRequest } from "${pkgScope}/node";
+import { createRouter } from "${pkgScope}/router";
+import { securityPreset } from "${pkgScope}/security";
+import { createHttpErrorHandler } from "${pkgScope}/http";
 import { healthFeature, registerHealthRoutes } from "./features/health/health.feature.js";
 import { greetingFeature, registerGreetingRoutes } from "./features/greeting/greeting.feature.js";
 import type { AppConfig } from "./config.js";
 
 export function createApp(config: AppConfig) {
   const router = createRouter<NodeHttpRequest>((routes) => {
-    // 1. Centralized security preset (CORS, security headers, rate limiting, request timeout)
+    // 1. Centralized security preset (CORS, security headers, rate limiting)
     routes.use(
       securityPreset({
         cors: {
@@ -20,10 +24,9 @@ export function createApp(config: AppConfig) {
           origin: config.corsOrigin,
         },
         rateLimit: {
-          max: 100,
+          maxRequests: 100,
           windowMs: 60_000,
         },
-        timeout: 30_000,
       }),
     );
 
@@ -37,7 +40,7 @@ export function createApp(config: AppConfig) {
   });
 
   return createNodeHttpApplication({
-    configuration: { input: config, validate: (v) => v },
+    configuration: { input: config, validate: (v: unknown): AppConfig => v as AppConfig },
     features: [healthFeature, greetingFeature],
     handler: router.handle,
     http: {
@@ -49,15 +52,15 @@ export function createApp(config: AppConfig) {
 }
 `;
 
-  const healthFeatureTsContent = `import { defineFeature } from "@rovixjs-internal/core";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouterBuilder } from "@rovixjs-internal/router";
+  const healthFeatureTsContent = `import { defineFeature } from "${pkgScope}/core";
+import type { NodeHttpRequest } from "${pkgScope}/node";
+import type { RouteRegistry } from "${pkgScope}/router";
 
 export const healthFeature = defineFeature({
   name: "health",
 });
 
-export function registerHealthRoutes(routes: RouterBuilder<NodeHttpRequest>): void {
+export function registerHealthRoutes(routes: RouteRegistry<NodeHttpRequest>): void {
   // Liveness probe: checks event-loop responsiveness only. Must NOT check external services!
   routes.get("/health/live", () => ({
     body: JSON.stringify({ status: "ok", timestamp: Date.now() }),
@@ -75,8 +78,8 @@ export function registerHealthRoutes(routes: RouterBuilder<NodeHttpRequest>): vo
 `;
 
   const healthTestTsContent = `import { describe, expect, it } from "vitest";
-import { createRouter } from "@rovixjs-internal/router";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
+import { createRouter } from "${pkgScope}/router";
+import type { NodeHttpRequest } from "${pkgScope}/node";
 import { registerHealthRoutes } from "./health.feature.js";
 
 describe("Health Feature", () => {
@@ -110,15 +113,15 @@ describe("Health Feature", () => {
 });
 `;
 
-  const greetingFeatureTsContent = `import { defineFeature } from "@rovixjs-internal/core";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouterBuilder } from "@rovixjs-internal/router";
+  const greetingFeatureTsContent = `import { defineFeature } from "${pkgScope}/core";
+import type { NodeHttpRequest } from "${pkgScope}/node";
+import type { RouteRegistry } from "${pkgScope}/router";
 
 export const greetingFeature = defineFeature({
   name: "greeting",
 });
 
-export function registerGreetingRoutes(routes: RouterBuilder<NodeHttpRequest>): void {
+export function registerGreetingRoutes(routes: RouteRegistry<NodeHttpRequest>): void {
   routes.get("/api/greeting", () => ({
     body: JSON.stringify({
       message: "Hello from RovixJS!",
@@ -131,8 +134,8 @@ export function registerGreetingRoutes(routes: RouterBuilder<NodeHttpRequest>): 
 `;
 
   const greetingTestTsContent = `import { describe, expect, it } from "vitest";
-import { createRouter } from "@rovixjs-internal/router";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
+import { createRouter } from "${pkgScope}/router";
+import type { NodeHttpRequest } from "${pkgScope}/node";
 import { registerGreetingRoutes } from "./greeting.feature.js";
 
 describe("Greeting Feature", () => {
@@ -159,7 +162,7 @@ describe("Greeting Feature", () => {
 import { request as httpRequest } from "node:http";
 import { createApp } from "../src/app.js";
 import { loadConfiguration } from "../src/config.js";
-import type { NodeHttpApplication } from "@rovixjs-internal/node";
+import type { NodeHttpApplication } from "${pkgScope}/node";
 
 describe("Application E2E", () => {
   let app: NodeHttpApplication<unknown>;

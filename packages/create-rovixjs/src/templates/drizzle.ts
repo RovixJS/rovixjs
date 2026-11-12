@@ -1,7 +1,10 @@
+import { getPackageScope } from "./renderer.js";
+
 import type { ProjectPlan } from "../types.js";
 import type { TemplateFile } from "./types.js";
 
 export function generateDrizzleFiles(plan: ProjectPlan): TemplateFile[] {
+  const pkgScope = getPackageScope(plan);
   const dialect = plan.dialect ?? "postgresql";
   const defaultDbUrl =
     dialect === "sqlite"
@@ -22,7 +25,36 @@ export default defineConfig({
 });
 `;
 
-  const schemaTsContent = `import { pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+  const schemaTsContent =
+    dialect === "mysql"
+      ? `import { mysqlTable, varchar, timestamp } from "drizzle-orm/mysql-core";
+
+export const users = mysqlTable("users", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  name: varchar("name", { length: 255 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull().onUpdateNow(),
+});
+
+export type User = typeof users.$inferSelect;
+export type NewUser = typeof users.$inferInsert;
+`
+      : dialect === "sqlite"
+        ? `import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  name: text("name"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+});
+
+export type User = typeof users.$inferSelect;
+export type NewUser = typeof users.$inferInsert;
+`
+        : `import { pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -36,7 +68,38 @@ export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 `;
 
-  const connectionTsContent = `import { createDrizzleFeature } from "@rovixjs-internal/db-drizzle";
+  const connectionTsContent =
+    dialect === "mysql"
+      ? `import { createDrizzleFeature } from "${pkgScope}/db-drizzle";
+import { drizzle } from "drizzle-orm/mysql2";
+import mysql from "mysql2/promise";
+import * as schema from "./schema.js";
+
+const pool = mysql.createPool(process.env.DATABASE_URL ?? "${defaultDbUrl}");
+
+export const db = drizzle(pool, { mode: "default", schema });
+
+export const databaseFeature = createDrizzleFeature({
+  db: { db, client: pool },
+  name: "default",
+});
+`
+      : dialect === "sqlite"
+        ? `import { createDrizzleFeature } from "${pkgScope}/db-drizzle";
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import Database from "better-sqlite3";
+import * as schema from "./schema.js";
+
+const client = new Database(process.env.DATABASE_URL?.replace(/^file:/, "") ?? "./dev.db");
+
+export const db = drizzle(client, { schema });
+
+export const databaseFeature = createDrizzleFeature({
+  db: { db, client },
+  name: "default",
+});
+`
+        : `import { createDrizzleFeature } from "${pkgScope}/db-drizzle";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema.js";
@@ -53,7 +116,70 @@ export const databaseFeature = createDrizzleFeature({
 });
 `;
 
-  const userServiceTsContent = `import { getDrizzleToken } from "@rovixjs-internal/db-drizzle";
+  const userServiceTsContent =
+    dialect === "mysql"
+      ? `import { getDrizzleToken } from "${pkgScope}/db-drizzle";
+import { eq } from "drizzle-orm";
+import type { MySql2Database } from "drizzle-orm/mysql2";
+import * as schema from "../../database/schema.js";
+
+export class UserService {
+  static readonly inject = [getDrizzleToken()] as const;
+
+  constructor(private readonly db: MySql2Database<typeof schema>) {}
+
+  async findAll() {
+    return this.db.select().from(schema.users);
+  }
+
+  async findById(id: string) {
+    const [user] = await this.db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, id));
+    return user ?? null;
+  }
+
+  async create(data: { email: string; name?: string }) {
+    const id = crypto.randomUUID();
+    await this.db.insert(schema.users).values({ id, ...data });
+    return this.findById(id);
+  }
+}
+`
+      : dialect === "sqlite"
+        ? `import { getDrizzleToken } from "${pkgScope}/db-drizzle";
+import { eq } from "drizzle-orm";
+import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
+import * as schema from "../../database/schema.js";
+
+export class UserService {
+  static readonly inject = [getDrizzleToken()] as const;
+
+  constructor(private readonly db: BetterSQLite3Database<typeof schema>) {}
+
+  async findAll() {
+    return this.db.select().from(schema.users);
+  }
+
+  async findById(id: string) {
+    const [user] = await this.db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, id));
+    return user ?? null;
+  }
+
+  async create(data: { email: string; name?: string }) {
+    const [user] = await this.db
+      .insert(schema.users)
+      .values({ id: crypto.randomUUID(), ...data })
+      .returning();
+    return user;
+  }
+}
+`
+        : `import { getDrizzleToken } from "${pkgScope}/db-drizzle";
 import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "../../database/schema.js";
@@ -82,9 +208,9 @@ export class UserService {
 }
 `;
 
-  const userFeatureTsContent = `import { defineFeature } from "@rovixjs-internal/core";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouterBuilder } from "@rovixjs-internal/router";
+  const userFeatureTsContent = `import { defineFeature } from "${pkgScope}/core";
+import type { NodeHttpRequest } from "${pkgScope}/node";
+import type { RouteRegistry } from "${pkgScope}/router";
 import { UserService } from "./users.service.js";
 
 export const usersFeature = defineFeature({
@@ -92,8 +218,19 @@ export const usersFeature = defineFeature({
   providers: [UserService],
 });
 
-export function registerUserRoutes(routes: RouterBuilder<NodeHttpRequest>, userService: UserService): void {
+export function registerUserRoutes(
+  routes: RouteRegistry<NodeHttpRequest>,
+  getUserService: () => UserService | undefined,
+): void {
   routes.get("/api/users", async () => {
+    const userService = getUserService();
+    if (!userService) {
+      return {
+        body: JSON.stringify({ error: "Service unavailable" }),
+        headers: { "content-type": "application/json" },
+        statusCode: 503,
+      };
+    }
     const users = await userService.findAll();
     return {
       body: JSON.stringify(users),
@@ -104,16 +241,17 @@ export function registerUserRoutes(routes: RouterBuilder<NodeHttpRequest>, userS
 }
 `;
 
-  const healthFeatureTsContent = `import { defineFeature } from "@rovixjs-internal/core";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouterBuilder } from "@rovixjs-internal/router";
+  const healthFeatureTsContent = `import { defineFeature } from "${pkgScope}/core";
+import type { NodeHttpRequest } from "${pkgScope}/node";
+import type { RouteRegistry } from "${pkgScope}/router";
+import { sql } from "drizzle-orm";
 import { db } from "../../database/connection.js";
 
 export const healthFeature = defineFeature({
   name: "health",
 });
 
-export function registerHealthRoutes(routes: RouterBuilder<NodeHttpRequest>): void {
+export function registerHealthRoutes(routes: RouteRegistry<NodeHttpRequest>): void {
   // Liveness probe: checks event loop responsiveness only. Must NOT check external services!
   routes.get("/health/live", () => ({
     body: JSON.stringify({ status: "ok", timestamp: Date.now() }),
@@ -124,7 +262,7 @@ export function registerHealthRoutes(routes: RouterBuilder<NodeHttpRequest>): vo
   // Readiness probe: verifies database reachability before accepting traffic.
   routes.get("/health/ready", async () => {
     try {
-      await db.execute("SELECT 1");
+      await db.execute(sql\`SELECT 1\`);
       return {
         body: JSON.stringify({ database: "healthy", status: "ready", timestamp: Date.now() }),
         headers: { "content-type": "application/json" },
@@ -141,10 +279,10 @@ export function registerHealthRoutes(routes: RouterBuilder<NodeHttpRequest>): vo
 }
 `;
 
-  const appTsContent = `import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs-internal/node";
-import { createRouter } from "@rovixjs-internal/router";
-import { securityPreset } from "@rovixjs-internal/security";
-import { createHttpErrorHandler } from "@rovixjs-internal/http";
+  const appTsContent = `import { createNodeHttpApplication, type NodeHttpRequest } from "${pkgScope}/node";
+import { createRouter } from "${pkgScope}/router";
+import { securityPreset } from "${pkgScope}/security";
+import { createHttpErrorHandler } from "${pkgScope}/http";
 import { databaseFeature } from "./database/connection.js";
 import { healthFeature, registerHealthRoutes } from "./features/health/health.feature.js";
 import { usersFeature, registerUserRoutes } from "./features/users/users.feature.js";
@@ -156,8 +294,26 @@ export function createApp(config: AppConfig) {
     environment: config.isDevelopment ? "development" : "production",
   });
 
-  const application = createNodeHttpApplication({
-    configuration: { input: config, validate: (v) => v },
+  const router = createRouter<NodeHttpRequest>((routes) => {
+    routes.use(
+      securityPreset({
+        cors: {
+          credentials: true,
+          origin: config.corsOrigin,
+        },
+        rateLimit: {
+          maxRequests: 100,
+          windowMs: 60_000,
+        },
+      }),
+    );
+
+    registerHealthRoutes(routes);
+    registerUserRoutes(routes, () => application.container?.get(UserService));
+  });
+
+  const application: ReturnType<typeof createNodeHttpApplication> = createNodeHttpApplication({
+    configuration: { input: config, validate: (v: unknown): AppConfig => v as AppConfig },
     features: [databaseFeature, healthFeature, usersFeature],
     handler: (req) => router.handle(req),
     http: {
@@ -167,29 +323,60 @@ export function createApp(config: AppConfig) {
     },
   });
 
-  const userService = application.container.get(UserService);
-
-  const router = createRouter<NodeHttpRequest>((routes) => {
-    routes.use(
-      securityPreset({
-        cors: {
-          credentials: true,
-          origin: config.corsOrigin,
-        },
-        rateLimit: {
-          max: 100,
-          windowMs: 60_000,
-        },
-        timeout: 30_000,
-      }),
-    );
-
-    registerHealthRoutes(routes);
-    registerUserRoutes(routes, userService);
-  });
-
   return application;
 }
+`;
+
+  const appTestTsContent = `import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { request as httpRequest } from "node:http";
+import { createApp } from "../src/app.js";
+import { loadConfiguration } from "../src/config.js";
+import type { NodeHttpApplication } from "${pkgScope}/node";
+
+describe("Application E2E", () => {
+  let app: NodeHttpApplication<unknown>;
+  let port: number;
+
+  beforeEach(async () => {
+    const config = { ...loadConfiguration(), port: 0 };
+    app = createApp(config);
+    await app.initialize();
+    port = app.address?.port ?? 0;
+  });
+
+  afterEach(async () => {
+    await app.shutdown();
+  });
+
+  it("serves liveness health probe", async () => {
+    const response = await new Promise<{ statusCode: number; body: string }>((resolve, reject) => {
+      const req = httpRequest(
+        {
+          host: "127.0.0.1",
+          method: "GET",
+          path: "/health/live",
+          port,
+        },
+        (res) => {
+          const chunks: Buffer[] = [];
+          res.on("data", (chunk: Uint8Array) => chunks.push(Buffer.from(chunk)));
+          res.on("end", () => {
+            resolve({
+              body: Buffer.concat(chunks).toString("utf8"),
+              statusCode: res.statusCode ?? 500,
+            });
+          });
+        },
+      );
+      req.on("error", reject);
+      req.end();
+    });
+
+    expect(response.statusCode).toBe(200);
+    const data = JSON.parse(response.body);
+    expect(data.status).toBe("ok");
+  });
+});
 `;
 
   const envExampleContent = `# Server Configuration
@@ -252,6 +439,7 @@ The server will start listening at \`http://127.0.0.1:3000\`.
     { path: "src/features/users/users.feature.ts", content: userFeatureTsContent },
     { path: "src/features/health/health.feature.ts", content: healthFeatureTsContent },
     { path: "src/app.ts", content: appTsContent },
+    { path: "tests/app.test.ts", content: appTestTsContent },
     { path: ".env.example", content: envExampleContent },
     { path: "README.md", content: readmeContent },
   ];

@@ -27,6 +27,7 @@ export async function parseCliArguments(argv: readonly string[]): Promise<CliOpt
       "no-git": { type: "boolean" },
       "no-install": { type: "boolean" },
       "package-manager": { type: "string", short: "p" },
+      "package-scope": { type: "string" },
       plan: { type: "string" },
       "skip-git": { type: "boolean" },
       "skip-install": { type: "boolean" },
@@ -55,6 +56,7 @@ export async function parseCliArguments(argv: readonly string[]): Promise<CliOpt
       git: parsedPlan.initializeGit,
       install: parsedPlan.installDependencies,
       packageManager: parsedPlan.packageManager,
+      packageScope: parsedPlan.packageScope,
       planPath: values.plan,
       projectName: parsedPlan.projectName,
       starter: parsedPlan.starter,
@@ -68,6 +70,9 @@ export async function parseCliArguments(argv: readonly string[]): Promise<CliOpt
   const database = values.database as DatabaseType | undefined;
   const dialect = values.dialect as SqlDialect | undefined;
   const packageManager = values["package-manager"] as PackageManager | undefined;
+  const rawScope = values["package-scope"];
+  const packageScope =
+    rawScope === "@rovixjs" || rawScope === "@rovixjs-internal" ? rawScope : undefined;
 
   let install: boolean | undefined;
   if (values["no-install"] === true || values["skip-install"] === true) {
@@ -91,6 +96,7 @@ export async function parseCliArguments(argv: readonly string[]): Promise<CliOpt
     help: values.help,
     install,
     packageManager,
+    packageScope,
     projectName,
     starter,
     version: values.version,
@@ -121,6 +127,9 @@ export function compileProjectPlan(options: CliOptions): ProjectPlan {
   const packageManager = options.packageManager ?? detectPackageManager();
   const installDependencies = options.install ?? true;
   const initializeGit = options.git ?? true;
+  const packageScope =
+    options.packageScope ??
+    (process.env["ROVIXJS_PUBLIC_PACKAGES"] === "true" ? "@rovixjs" : "@rovixjs-internal");
 
   return {
     database,
@@ -129,6 +138,7 @@ export function compileProjectPlan(options: CliOptions): ProjectPlan {
     initializeGit,
     installDependencies,
     packageManager,
+    packageScope,
     projectName,
     starter,
     targetDirectory,
