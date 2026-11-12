@@ -59,7 +59,7 @@ function parseQueryString(queryString: string): Record<string, string | readonly
   }
   const clean = queryString.startsWith("?") ? queryString.slice(1) : queryString;
   const params = new URLSearchParams(clean);
-  for (const [key, value] of params.entries()) {
+  params.forEach((value, key) => {
     const existing = result[key];
     if (existing === undefined) {
       result[key] = value;
@@ -68,7 +68,7 @@ function parseQueryString(queryString: string): Record<string, string | readonly
     } else {
       result[key] = [existing as string, value];
     }
-  }
+  });
   return result;
 }
 

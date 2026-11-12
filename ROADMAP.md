@@ -335,6 +335,16 @@ Representative core, adapters, and generated applications.
 - Release-critical contracts/security paths have appropriate coverage.
 - Optimizations retain correctness and debugging quality.
 
+### Current state
+
+Completed. Delivered a dedicated, low-overhead 9-category benchmark infrastructure in `benchmarks/` with microsecond latency percentiles, memory sampling (RSS/heap), CPU utilization tracking, and machine-readable JSON exports. Profiled hot paths across `packages/node`, `packages/router`, `packages/core`, and `packages/validation`, identifying and eliminating short-lived tuple allocations, redundant regex evaluation, and unneeded intermediate context wrappers.
+
+Benchmark verification against native Node.js (`http.createServer`) records RovixJS achieving 4,141.24 RPS (4.81 ms latency) on static routes and 3,935.93 RPS (5.06 ms latency) on dynamic routes. Post-optimization profiling verifies router static matching throughput increased by +181.8% to 457,966 ops/s (2.0 µs); single-parameter matching increased by +135.7% to 222,266 ops/s; multi-parameter matching increased by +393.8% to 309,178 ops/s; and 50-route compilation increased by +407% to 2,323 ops/s. Complete architectural parity is verified between functional controllers (1.44M ops/s) and class-based controllers with DI resolution (1.46M ops/s).
+
+An automated performance regression suite is established in `tests/performance-regression.test.ts` (396 passing tests across 35 test files). Full benchmark analysis and optimization details are documented in `docs/development/phase-10-benchmarking.md` and `docs/development/phase-10-optimization-report.md`.
+
+Next phase: Phase 11 (Documentation and Official Website).
+
 ## Phase 11: Documentation and Official Website
 
 ### Dependencies

@@ -6,6 +6,8 @@
   "type": "module",
   "packageManager": "pnpm@12.9.1",
   "scripts": {
+    "benchmark": "node benchmarks/runner.mjs",
+    "benchmark:quick": "node benchmarks/runner.mjs --quick",
     "build": "tsc -b",
     "clean": "tsc -b --clean",
     "format": "prettier --write .",

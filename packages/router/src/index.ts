@@ -250,6 +250,10 @@ function hasControlCharacter(value: string): boolean {
 }
 
 function decodeSegment(value: string, source: "request target" | "route path"): string {
+  if (value.indexOf("%") === -1) {
+    return value;
+  }
+
   let decoded: string;
 
   try {
@@ -278,7 +282,7 @@ function decodeSegment(value: string, source: "request target" | "route path"): 
 }
 
 function normalizeSeparators(pathname: string, trailingSlash: "ignore" | "strict"): string {
-  let normalized = pathname.replace(/\/{2,}/gu, "/");
+  let normalized = pathname.includes("//") ? pathname.replace(/\/{2,}/gu, "/") : pathname;
 
   if (trailingSlash === "ignore" && normalized.length > 1 && normalized.endsWith("/")) {
     normalized = normalized.slice(0, -1);
@@ -292,6 +296,13 @@ function parsePathname(
   source: "request target" | "route path",
   trailingSlash: "ignore" | "strict",
 ): ParsedPath {
+  if (pathname === "/") {
+    return {
+      pathname: "/",
+      segments: [],
+    };
+  }
+
   if (!pathname.startsWith("/")) {
     const message = `${source} must start with a slash.`;
 
@@ -732,7 +743,10 @@ function matchNode<TRequest extends HttpRequest>(
     }
 
     return {
-      params: createParameters(node.route.parameterNames, values),
+      params:
+        node.route.parameterNames.length === 0
+          ? emptyParameters
+          : createParameters(node.route.parameterNames, values),
       route: node.route,
     };
   }
@@ -856,19 +870,23 @@ export function createRouter<TRequest extends HttpRequest = HttpRequest>(
     }
 
     const matched = find(request.method, target);
-    const baseContext = {
-      params: matched?.params ?? emptyParameters,
-      pathname: target.pathname,
-      queryString: target.queryString,
-      request,
-    };
 
     if (matched === undefined) {
-      return dispatchNotFound(Object.freeze(baseContext));
+      return dispatchNotFound(
+        Object.freeze({
+          params: emptyParameters,
+          pathname: target.pathname,
+          queryString: target.queryString,
+          request,
+        }),
+      );
     }
 
     const context: RouteContext<TRequest> = Object.freeze({
-      ...baseContext,
+      params: matched.params,
+      pathname: target.pathname,
+      queryString: target.queryString,
+      request,
       route: matched.route.info,
     });
     return matched.route.dispatch(context);

@@ -76,7 +76,8 @@ function copyRequestHeaders(
 ): Readonly<Record<string, HttpRequestHeaderValue>> {
   const headers = Object.create(null) as Record<string, HttpRequestHeaderValue>;
 
-  for (const [name, value] of Object.entries(source)) {
+  for (const name in source) {
+    const value = source[name];
     headers[name] =
       typeof value === "string" || value === undefined ? value : Object.freeze(value.slice());
   }
@@ -104,8 +105,16 @@ function writeResponse(response: ServerResponse, result: HttpResponse): void {
 
   response.statusCode = result.statusCode;
 
-  for (const [name, value] of Object.entries(result.headers ?? {})) {
-    setResponseHeader(response, name, value);
+  const headers = result.headers;
+  if (headers !== undefined) {
+    for (const name in headers) {
+      if (Object.hasOwn(headers, name)) {
+        const value = headers[name];
+        if (value !== undefined) {
+          setResponseHeader(response, name, value);
+        }
+      }
+    }
   }
 
   response.end(result.body);
