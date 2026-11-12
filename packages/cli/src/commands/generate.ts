@@ -40,6 +40,7 @@ ${colors.bold("Supported Types:")}
 ${colors.bold("Options:")}
   --style, -s <functional|class>   Programming style (default varies by type)
   --directory, -d <path>           Custom output directory
+  --cwd <path>                     Target project directory (default: current working directory)
   --overwrite                      Overwrite destination files if they exist
   --dry-run                        Preview file generation without writing to disk
   --package-scope <scope>          Force @rovixjs or @rovixjs-internal scope
@@ -74,6 +75,7 @@ export async function handleGenerateCommand(argv: readonly string[]): Promise<nu
   let rawName: string | undefined;
   let style: ProgrammingStyle | undefined;
   let directory: string | undefined;
+  let cwd: string | undefined;
   let overwrite = false;
   let dryRun = false;
   let packageScope: "@rovixjs" | "@rovixjs-internal" | undefined;
@@ -106,6 +108,10 @@ export async function handleGenerateCommand(argv: readonly string[]): Promise<nu
       directory = args[++i];
     } else if (arg.startsWith("--directory=")) {
       directory = arg.slice("--directory=".length);
+    } else if (arg === "--cwd") {
+      cwd = args[++i];
+    } else if (arg.startsWith("--cwd=")) {
+      cwd = arg.slice("--cwd=".length);
     } else if (arg === "--overwrite") {
       overwrite = true;
     } else if (arg === "--dry-run") {
@@ -159,8 +165,9 @@ export async function handleGenerateCommand(argv: readonly string[]): Promise<nu
     return 1;
   }
 
-  const projectContext = await resolveProjectContext(process.cwd());
-  const projectRoot = projectContext ? projectContext.projectRoot : resolve(process.cwd());
+  const targetCwd = cwd ? resolve(cwd) : process.cwd();
+  const projectContext = await resolveProjectContext(targetCwd);
+  const projectRoot = projectContext ? projectContext.projectRoot : resolve(targetCwd);
   const detectedScope = packageScope ?? projectContext?.packageScope ?? "@rovixjs";
 
   const options: GenerateOptions = {

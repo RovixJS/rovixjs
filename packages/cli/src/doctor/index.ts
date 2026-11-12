@@ -31,7 +31,7 @@ export async function runDoctor(targetDir = process.cwd()): Promise<DoctorReport
     diagnostics.push(...structureDiagnostics);
 
     // 5. Runtime
-    const runtimeDiagnostics = await checkRuntime(context);
+    const runtimeDiagnostics = checkRuntime(context);
     diagnostics.push(...runtimeDiagnostics);
   }
 

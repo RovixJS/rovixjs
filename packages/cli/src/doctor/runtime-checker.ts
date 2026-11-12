@@ -1,18 +1,6 @@
-import { access } from "node:fs/promises";
-import { join } from "node:path";
-
 import type { DoctorDiagnostic, ProjectContext } from "../types.js";
 
-async function fileExists(path: string): Promise<boolean> {
-  try {
-    await access(path);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export async function checkRuntime(context: ProjectContext): Promise<readonly DoctorDiagnostic[]> {
+export function checkRuntime(context: ProjectContext): readonly DoctorDiagnostic[] {
   const diagnostics: DoctorDiagnostic[] = [];
 
   // 1. Node.js Version Check
@@ -57,26 +45,21 @@ export async function checkRuntime(context: ProjectContext): Promise<readonly Do
     title: "Package Manager",
   });
 
-  // 3. TypeScript Tooling
-  const localTsc = join(
-    context.projectRoot,
-    "node_modules",
-    ".bin",
-    process.platform === "win32" ? "tsc.cmd" : "tsc",
-  );
+  // 3. TypeScript Tooling (Manifest verification without traversing dependency directories)
+  const deps = (context.packageJson["dependencies"] ?? {}) as Record<string, string>;
   const devDeps = (context.packageJson["devDependencies"] ?? {}) as Record<string, string>;
 
-  if (devDeps["typescript"] !== undefined || (await fileExists(localTsc))) {
+  if (devDeps["typescript"] !== undefined || deps["typescript"] !== undefined) {
     diagnostics.push({
       category: "runtime",
-      message: "TypeScript compiler tooling is configured in the project.",
+      message: "TypeScript compiler tooling is declared in project dependencies.",
       status: "pass",
       title: "TypeScript Compiler Availability",
     });
   } else {
     diagnostics.push({
       category: "runtime",
-      message: "TypeScript is not declared in devDependencies.",
+      message: "TypeScript is not declared in devDependencies or dependencies.",
       remediation: "Install TypeScript: npm install --save-dev typescript",
       status: "warn",
       title: "TypeScript Compiler Availability",

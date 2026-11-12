@@ -2,7 +2,7 @@
 
 Last verified: 2026-11-12
 
-Latest completed delivery: Phase 09.3 - Developer Tooling, Feature Generators & Doctor Command (@rovixjs/cli) [Audited & Verified]
+Latest completed delivery: Phase 09.4 - Final Stabilization, Complete Remediation & Release Readiness [Audited & Verified]
 
 Phase 05 commit: `43a9deb0c036eb948d55c5bac20d198b93ffebe9` (`feat(router): implement routing and middleware engine`)
 Phase 06 commit: `dfe12a7135ae4a4feeb1bd1092ab480ee9616d97` (`feat(core): implement phase 06 dependency injection and feature system`)
@@ -11,7 +11,9 @@ Phase 08.4 commit: `de11dde5896a24446c7fc73ad417079234850fa3` (`feat(database): 
 
 ## Current state
 
-RovixJS is an unpublished private pnpm monorepo with twelve packages: Core, HTTP, Router, Node, Validation, Security, Database, Prisma Adapter, Drizzle Adapter, Mongoose Adapter, create-rovixjs, and CLI. Phases 01 through 09.3 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, manual routing/middleware engine, Dependency Injection and Feature System, Security, Validation & Error Hardening, the Security Integration & Production Readiness Audit, Database Core Contracts & Infrastructure, the official Prisma Database Adapter, the official Drizzle ORM Adapter, the official Mongoose Adapter, CLI Architecture & Generator Design, the standalone `create-rovixjs` project initializer, and the official developer CLI `@rovixjs/cli` with feature generators and doctor diagnostics.
+RovixJS is an unpublished private pnpm monorepo with twelve packages: Core, HTTP, Router, Node, Validation, Security, Database, Prisma Adapter, Drizzle Adapter, Mongoose Adapter, create-rovixjs, and CLI. Phases 01 through 09.4 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, manual routing/middleware engine, Dependency Injection and Feature System, Security, Validation & Error Hardening, the Security Integration & Production Readiness Audit, Database Core Contracts & Infrastructure, the official Prisma Database Adapter, the official Drizzle ORM Adapter, the official Mongoose Adapter, CLI Architecture & Generator Design, the standalone `create-rovixjs` project initializer, the official developer CLI `@rovixjs/cli` with feature generators and doctor diagnostics, and final ecosystem stabilization with end-to-end matrix verification.
+
+Phase 09.4 concludes Phase 09 with ecosystem-wide stabilization, complete audit remediation, and end-to-end matrix validation (`tests/cli-e2e-matrix.test.ts`). It verifies: clean generation across all four starter templates (Minimal, Prisma, Drizzle, Mongoose); live HTTP socket request serving and graceful drain; multi-dialect Drizzle configurations (PostgreSQL, MySQL, SQLite); 100% manifest-driven runtime doctor diagnostics without dependency directory traversal; `--cwd` option consistency for developer generators; adversarial path traversal and Windows reserved device protection; and clean packed-package consumer distribution.
 
 Phase 09.3 establishes the official developer CLI package `@rovixjs-internal/cli` (`@rovixjs/cli`), providing the standalone `rovix` command-line executable with zero runtime dependencies. It provides dual-style (functional and class-based) code generation for controllers, services, repositories, middleware, guards, validators, and features; strict path-traversal and reserved-device sanitization; live `tsc --noEmit` verified TypeScript compatibility; comprehensive project environment and configuration diagnostics (`rovix doctor`) with absolute secret and credential redaction; and seamless integration into scaffolded starter templates.
 
@@ -43,6 +45,7 @@ All current `@rovixjs-internal/*` packages are private at `0.0.0`. Their names a
 | 09.1 - CLI architecture and generator design      | Completed | Complete CLI architecture design: two-tier package design (`create-rovixjs` + `@rovixjs/cli`), dependency-light initializer, parent-filesystem transactional staging (`CLI-007`), deterministic existing-directory policy, differentiated database templates (Prisma, Drizzle, Mongoose, Minimal), standardized package-manager invocation, and developer command specification | `docs/architecture/phase-09-cli-project-generator-design.md`, ADR-032                                                                                                                                       |
 | 09.2 - Standalone initializer (create-rovixjs)    | Completed | Standalone zero-dependency project initializer (`create-rovixjs`), interactive terminal wizard, non-interactive flags, JSON plan files, transactional sibling-filesystem staging, existing-directory safety, Minimal & Database starters (Prisma, Drizzle, Mongoose), package manager & Git integration, and full audit remediation                                             | `docs/development/phase-09-2-create-rovixjs.md`, `docs/development/phase-09-2-remediation-report.md`, `tests/cli-*.test.ts`, ADR-032                                                                        |
 | 09.3 - Developer CLI and feature generators       | Completed | Developer CLI package (`@rovixjs-internal/cli` / `@rovixjs/cli`) with executable `rovix`, zero runtime dependencies, dual-style generators (controller, service, repository, middleware, guard, validator, feature) with live tsc verification, project diagnostics (`rovix doctor`) with complete secret redaction, and create-rovixjs template integration                    | `docs/development/phase-09-3-independent-audit.md`, `docs/development/phase-09-3-remediation-report.md`, `tests/cli-tooling-*.test.ts`, `tests/cli-generators.test.ts`, `tests/cli-doctor.test.ts`, ADR-032 |
+| 09.4 - Final stabilization & release readiness    | Completed | Ecosystem-wide stabilization, multi-starter E2E matrix verification (Minimal, Prisma, Drizzle, Mongoose), live socket execution, cross-platform CI verification (Windows/Linux), 100% manifest-driven runtime checks, --cwd generator options, and comprehensive release readiness audit                                                                                        | `docs/development/phase-09-4-final-audit-report.md`, `docs/development/phase-09-4-remediation-report.md`, `docs/development/phase-09-4-e2e-report.md`, `tests/cli-e2e-matrix.test.ts`, ADR-032              |
 
 Implementation of a proposed design records evidence; it does not automatically change the proposal or pending status in the master specification or decision registry.
 
@@ -202,6 +205,22 @@ Implementation of a proposed design records evidence; it does not automatically 
 - Zero third-party framework runtime dependencies across all packages (`@prisma/client`, `drizzle-orm`, and `mongoose` are optional peer dependencies in database adapters).
 
 ## Verification record
+
+### Phase 09.4 verification
+
+The Phase 09.4 delivery and final stabilization recorded:
+
+- 390 passing Vitest tests across 34 files (381 legacy + 9 Phase 09.4 comprehensive E2E matrix tests across all 4 starters, real HTTP socket execution, all 7 generators in both styles, flags, path safety, and doctor diagnostics);
+- full final technical, architectural, security, and stability audit documented in `docs/development/phase-09-4-final-audit-report.md`;
+- full remediation and stabilization report in `docs/development/phase-09-4-remediation-report.md`;
+- full end-to-end matrix report in `docs/development/phase-09-4-e2e-report.md`;
+- formal audit verdict: Approved for Release Readiness;
+- passing formatting (`prettier --check .`), lint (`eslint . --max-warnings 0`), strict type checking (`tsc -b --pretty false`), project builds, contracts (`pnpm test:contracts`), and git diff check;
+- passing workspace ESM consumer validation with all 12 packages (`create-rovixjs`, `@rovixjs-internal/cli`, + 10 internal packages);
+- passing clean packed tarball validation (`pnpm validate:packages`) with all 12 packages packed and verified in an isolated TypeScript consumer;
+- passing recursive workspace check (`pnpm validate:workspace`) across all 14 workspace projects.
+
+These figures are delivery evidence from `docs/development/phase-09-4-final-audit-report.md`, `docs/development/phase-09-4-remediation-report.md`, and `docs/development/phase-09-4-e2e-report.md`. They are not coverage thresholds; exact gates remain pending under `TEST-010`.
 
 ### Phase 09.3 verification
 
@@ -375,6 +394,6 @@ None of these decisions may be implemented, finalized, or inferred without expli
 
 ## Immediate next steps
 
-1. Phase 09.3 Developer CLI Tooling completed and validated.
-2. Proceed to Phase 09.4: End-to-End Matrix Verification & Multi-Platform Validation across package managers and operating systems.
+1. Phase 09 (CLI and Project Generator: Phases 09.1, 09.2, 09.3, 09.4) completed, stabilized, and validated across all matrices.
+2. Proceed to Phase 10: Testing, Benchmarking and Optimization following project roadmap.
 3. Obtain owner decisions for `ROUTE-010` and `OPEN-004` before any file discovery or manifest implementation.

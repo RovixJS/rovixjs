@@ -299,7 +299,7 @@ Stable package APIs and at least one complete minimal/database/security vertical
 - **Phase 09.1 (Architecture & Design)**: Complete CLI architecture, two-tier package design (`create-rovixjs` + `@rovixjs/cli`), prompt flow, parent-filesystem transactional staging, deterministic existing-directory policy, differentiated database template architecture, standardized package-manager invocation, and ADR-032. (Completed)
 - **Phase 09.2 (`create-rovixjs` Scaffolder)**: Implement dependency-light `create-rovixjs` initializer, parent-filesystem transactional staging with atomic directory rename, deterministic directory policy, composable templates (Minimal Starter + Database Starters for Prisma, Drizzle, Mongoose), package-manager detection and execution (npm, pnpm, yarn), and Git initialization. (Completed)
 - **Phase 09.3 (Developer CLI & Generator)**: Implement `@rovixjs/cli` (`rovix`), structured feature and code generators (controller, service, repository, middleware, guard, validator, feature) in both functional and class styles with live `tsc` verification, and `doctor` diagnostic tool with credential secret redaction. (Completed)
-- **Phase 09.4 (E2E Matrix Verification & Audit)**: Matrix testing across package managers, databases, operating systems, and production readiness audit.
+- **Phase 09.4 (E2E Matrix Verification & Audit)**: Matrix testing across package managers, databases, operating systems, full audit remediation, live HTTP socket validation, and production readiness audit. (Completed)
 
 ### Exit gate
 
@@ -309,9 +309,11 @@ Stable package APIs and at least one complete minimal/database/security vertical
 
 ### Current state
 
-Phase 09.1 architecture design completed under `ADR-032` (`docs/architecture/phase-09-cli-project-generator-design.md`, `docs/architecture/adr/adr-032-phase-09-cli-architecture.md`).
-Phase 09.2 (`create-rovixjs` standalone project initializer) is implemented, remediated across all audit findings, and verified with 350 passing tests (`tests/cli-*.test.ts`, `docs/development/phase-09-2-create-rovixjs.md`, `docs/development/phase-09-2-remediation-report.md`). Audit verdict: Approved with External Prerequisites (`@rovixjs` npm organization reservation and Phase 13 public npm release).
-Phase 09.3 (`@rovixjs/cli` developer tooling package with executable `rovix`) is implemented, audited, remediated, and verified with 381 passing tests across 33 test files (`packages/cli/`, `docs/development/phase-09-3-independent-audit.md`, `docs/development/phase-09-3-remediation-report.md`). Audit verdict: Approved. Next step is Phase 09.4 (E2E Matrix Verification & Audit).
+Phase 09 is fully completed, stabilized, and verified across all subphases (09.1 through 09.4):
+- Phase 09.1 architecture design completed under `ADR-032` (`docs/architecture/phase-09-cli-project-generator-design.md`, `docs/architecture/adr/adr-032-phase-09-cli-architecture.md`).
+- Phase 09.2 (`create-rovixjs` standalone project initializer) implemented and verified with transactional staging, existing-directory safety, Minimal and Database starters (Prisma, Drizzle, Mongoose), and multi-package manager support.
+- Phase 09.3 (`@rovixjs/cli` developer tooling package with executable `rovix`) implemented and verified with dual-style code generators (7 primitives in functional and class styles), live `tsc --noEmit` verification, and doctor diagnostics with credential secret redaction.
+- Phase 09.4 (Final Stabilization, E2E Matrix Verification & Release Readiness) completed with 390 passing tests across 34 files (`tests/cli-e2e-matrix.test.ts`, `docs/development/phase-09-4-final-audit-report.md`, `docs/development/phase-09-4-remediation-report.md`, `docs/development/phase-09-4-e2e-report.md`). Audit verdict: Approved for Release Readiness. Next step is Phase 10 (Testing, Benchmarking and Optimization).
 
 ## Phase 10: Testing, Benchmarking and Optimization
 
