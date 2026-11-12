@@ -18,6 +18,7 @@
     "@rovixjs-internal/db-prisma": "workspace:*",
     "@rovixjs-internal/db-drizzle": "workspace:*",
     "@rovixjs-internal/db-mongoose": "workspace:*",
+    "@rovixjs-internal/cli": "workspace:*",
     "create-rovixjs": "workspace:*"
   }
 }

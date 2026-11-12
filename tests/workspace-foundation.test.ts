@@ -16,6 +16,7 @@ const packageDirectories = [
   "db-drizzle",
   "db-mongoose",
   "create-rovixjs",
+  "cli",
 ] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {

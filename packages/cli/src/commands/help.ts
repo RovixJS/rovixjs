@@ -1,0 +1,24 @@
+import { colors } from "../utils/formatting.js";
+
+export function printMainHelp(): void {
+  console.log(`
+${colors.bold(colors.cyan("RovixJS CLI"))} ${colors.dim("— Developer Tooling & Code Generators")}
+
+${colors.bold("Usage:")}
+  rovix <command> [options]
+
+${colors.bold("Available Commands:")}
+  generate, g <type> <name>   Generate a new controller, service, repository, middleware, guard, validator, or feature
+  doctor                      Inspect project configuration and dependencies
+  help                        Show help for rovix commands
+  version                     Display installed CLI version
+
+${colors.bold("Global Options:")}
+  --help, -h                  Display help information
+  --version, -v               Display version information
+
+${colors.bold("Getting Started:")}
+  rovix generate --help       View available generators and options
+  rovix doctor                Run project health diagnostics
+`);
+}

@@ -1,0 +1,31 @@
+{
+  "name": "@rovixjs-internal/cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Developer tooling, feature generators, and project diagnostics CLI for RovixJS applications",
+  "type": "module",
+  "sideEffects": false,
+  "bin": {
+    "rovix": "./bin/rovix.js"
+  },
+  "files": [
+    "bin/**/*.js",
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "tsc -b tsconfig.json --clean",
+    "typecheck": "tsc -b tsconfig.json --pretty false"
+  }
+}

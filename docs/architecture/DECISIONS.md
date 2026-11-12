@@ -4,7 +4,7 @@ Status: Canonical decision index through Phase 05
 
 Created: 2026-11-09
 
-Last verified: 2026-11-11
+Last verified: 2026-11-12
 
 Authority: proposals require explicit project-owner acceptance
 

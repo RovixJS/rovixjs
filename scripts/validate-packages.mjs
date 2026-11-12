@@ -18,6 +18,7 @@ const packageDirectories = [
   "db-drizzle",
   "db-mongoose",
   "create-rovixjs",
+  "cli",
 ];
 const packageNames = packageDirectories.map((name) =>
   name === "create-rovixjs" ? "create-rovixjs" : `@rovixjs-internal/${name}`,

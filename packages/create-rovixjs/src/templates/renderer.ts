@@ -30,6 +30,7 @@ export function composePackageJson(plan: ProjectPlan): Record<string, unknown> {
   };
 
   const devDependencies: Record<string, string> = {
+    [`${scope}/cli`]: "^0.0.0",
     "@types/node": "^24.0.0",
     tsx: "^4.19.0",
     typescript: "^5.6.0",
@@ -39,6 +40,7 @@ export function composePackageJson(plan: ProjectPlan): Record<string, unknown> {
   const scripts: Record<string, string> = {
     build: "tsc",
     dev: "tsx watch src/server.ts",
+    generate: "rovix",
     start: "node dist/src/server.js",
     test: "vitest run",
     typecheck: "tsc --noEmit",
