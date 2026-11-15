@@ -1,6 +1,6 @@
 # ADR-032: Phase 09 CLI Architecture & Project Generator Design
 
-- **Status**: Proposed (Refined for Phase 09.1)
+- **Status**: Accepted (Delivered across Phases 09.1–09.4)
 - **Date**: 2026-11-11
 - **Authority**: `ROVIXJS_MASTER_SPEC.md` (`CLI-001` through `CLI-009`, `CODEGEN-001` through `CODEGEN-004`, `DX-001` through `DX-005`), `docs/architecture/DECISIONS.md` (`ADR-015`, `ADR-016`, `ADR-017`, `OPEN-009`).
 

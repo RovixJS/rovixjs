@@ -1,6 +1,6 @@
 # ADR-031: Phase 08 Database Integration Architecture
 
-Status: Proposed Architecture (Phase 08.0 Design)
+Status: Accepted (Delivered across Phases 08.0–08.4)
 
 Date: 2026-11-11
 

@@ -24,11 +24,11 @@ Related requirements: ROADMAP-001 through ROADMAP-013
 | 04 - HTTP integration | Completed foundation delivery | Phase 03 lifecycle and HTTP contracts; default-engine selection remains separately pending |
 | 05 - Routing and middleware | Completed manual-engine delivery | Phase 04 handler contract; file syntax and manifest schema are deferred owner-gated follow-ups |
 | 06 - DI and feature system | Completed | Phase 03-05 foundation; delivered hybrid constructor DI, functional context, scopes, feature boundaries, and route compilation (ADR-029) |
-| 07 - Security, validation, and error hardening | Pending | Stable request pipeline, schemas, and DI/features |
-| 08 - Database and other integrations | Pending | Lifecycle, configuration, DI/features, security/validation, and adapter tests |
-| 09 - CLI and generator | Pending | Stable package APIs and complete vertical slices |
-| 10 - Testing, benchmarking, and optimization | Pending | Representative framework and generated applications |
-| 11 - Documentation and official website | Pending | Stable APIs, examples, CLI outputs, and versioning model |
+| 07 - Security, validation, and error hardening | Completed | Stable request pipeline, schemas, and DI/features (ADR-030) |
+| 08 - Database and other integrations | Completed | Lifecycle, configuration, DI/features, security/validation, and Prisma/Drizzle/Mongoose adapters (ADR-031) |
+| 09 - CLI and generator | Completed | Two-tier CLI architecture, create-rovixjs, @rovixjs/cli, generators, doctor, and E2E matrix (ADR-032) |
+| 10 - Testing, benchmarking, and optimization | Completed | 9-category benchmark suite, telemetry, hot-path optimizations, and regression suite |
+| 11 - Documentation and official website | In progress | Website compatibility audit completed; integration contracts and website readiness established |
 | 12 - VS Code extension | Deferred | Stable CLI protocol, manifests, diagnostics, and route/feature conventions |
 | 13 - Release preparation and npm publishing | Deferred | Release gates, governance decisions, and explicit owner authorization |
 
@@ -363,6 +363,10 @@ Stable APIs, CLI outputs, examples, and release/versioning model.
 - New-user usability review completed.
 - Accessibility and site performance budgets pass.
 - Versioned docs align with packages; website backend is operated/documented if delivered.
+
+### Current state
+
+Phase 11 is in progress. The Website Compatibility Audit has been completed and verified in `docs/audits/WEBSITE_COMPATIBILITY_AUDIT.md`. It confirms that the existing RovixJS architecture (`@rovixjs-internal/node`, `@rovixjs-internal/router`, `@rovixjs-internal/security`) supports the official website using synchronous SSR (`renderToString`) and clean API routing without requiring architectural refactoring. Website integration contracts, API specifications, and development plans are established in `docs/website/`.
 
 ## Phase 12: VS Code Extension
 

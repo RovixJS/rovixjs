@@ -1,10 +1,10 @@
 # Architecture Decision Records
 
-Status: Canonical decision index through Phase 05
+Status: Canonical decision index through Phase 10 (Website Integration Readiness)
 
 Created: 2026-11-09
 
-Last verified: 2026-11-12
+Last verified: 2026-11-15
 
 Authority: proposals require explicit project-owner acceptance
 
@@ -44,8 +44,8 @@ This file indexes both the original Phase 01 decision records below and the late
 | ADR-028 | Phase 05 manual routing and middleware engine             | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-028-phase-05-routing-middleware.md)                     |
 | ADR-029 | Phase 06 DI and feature system                            | Accepted                                                    | [ADR file](./adr/adr-029-phase-06-di-feature-system.md)                      |
 | ADR-030 | Phase 07 security, validation, and error hardening        | Accepted                                                    | [ADR file](./adr/adr-030-phase-07-security-validation-errors.md)             |
-| ADR-031 | Phase 08 database integration architecture                | Proposed (Phase 08.0 Design)                                | [ADR file](./adr/adr-031-phase-08-database-integration-architecture.md)      |
-| ADR-032 | Phase 09 CLI architecture and project generator           | Proposed (Phase 09.1 Design)                                | [ADR file](./adr/adr-032-phase-09-cli-architecture.md)                       |
+| ADR-031 | Phase 08 database integration architecture                | Accepted (ADR-031, Phases 08.0–08.4)                        | [ADR file](./adr/adr-031-phase-08-database-integration-architecture.md)      |
+| ADR-032 | Phase 09 CLI architecture and project generator           | Accepted (ADR-032, Phases 09.1–09.4)                        | [ADR file](./adr/adr-032-phase-09-cli-architecture.md)                       |
 
 ## Active owner gates
 
@@ -60,7 +60,7 @@ This file indexes both the original Phase 01 decision records below and the late
 | `OPEN-006`  | Pending              | npm identity, license, governance, release authority, and security contact | ADR-020                   |
 | `OPEN-007`  | Pending              | Initial auth, queue, cache, session, and deployment targets                | Master specification      |
 | `OPEN-008`  | Pending              | Numeric performance budgets and stable benchmark environment               | ADR-018                   |
-| `OPEN-009`  | Proposed via ADR-032 | CLI defaults for package manager, database, tests, and starter features    | ADR-015, ADR-032          |
+| `OPEN-009`  | Accepted via ADR-032 | CLI defaults for package manager, database, tests, and starter features    | ADR-015, ADR-032          |
 | `OPEN-010`  | Pending              | Supported OS and additional-runtime compatibility matrix                   | ADR-012/013/014           |
 
 `ROUTE-010` and `OPEN-004` are hard gates for the deferred Phase 05 file discovery and production manifest work. No agent may infer or finalize them from the private router prototype. Other proposed and partially accepted entries above likewise require owner approval before their unresolved portion becomes architecture.
