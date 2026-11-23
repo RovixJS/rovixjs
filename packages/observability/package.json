@@ -1,0 +1,31 @@
+{
+  "name": "@rovixjs-internal/observability",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Observability, distributed tracing, W3C trace context, metrics, and Prometheus exposition foundation for RovixJS",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "tsc -b tsconfig.json --clean",
+    "typecheck": "tsc -b tsconfig.json --pretty false"
+  },
+  "dependencies": {
+    "@rovixjs-internal/core": "workspace:*",
+    "@rovixjs-internal/http": "workspace:*"
+  }
+}

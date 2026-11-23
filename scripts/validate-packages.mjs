@@ -18,6 +18,7 @@ const packageDirectories = [
   "db-drizzle",
   "db-mongoose",
   "logger-pino",
+  "observability",
   "create-rovixjs",
   "cli",
 ];

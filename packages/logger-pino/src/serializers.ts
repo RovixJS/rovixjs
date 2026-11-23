@@ -117,6 +117,16 @@ export function requestSerializer(req: unknown): Record<string, unknown> {
     result["id"] = id;
   }
 
+  const traceId = req["traceId"] ?? (isRecord(req["trace"]) ? req["trace"]["traceId"] : undefined);
+  if (typeof traceId === "string" && traceId.length > 0) {
+    result["traceId"] = traceId;
+  }
+
+  const spanId = req["spanId"] ?? (isRecord(req["trace"]) ? req["trace"]["spanId"] : undefined);
+  if (typeof spanId === "string" && spanId.length > 0) {
+    result["spanId"] = spanId;
+  }
+
   if (isRecord(req["headers"])) {
     const sanitizedHeaders: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(req["headers"])) {

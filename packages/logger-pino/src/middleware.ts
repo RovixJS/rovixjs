@@ -136,8 +136,42 @@ export function requestLogger<
     }
 
     const requestId = resolveRequestId(request, headerName, options.generateRequestId);
+
+    let traceId: string | undefined;
+    let spanId: string | undefined;
+
+    if (isRecord(context) && "trace" in context && isRecord(context["trace"])) {
+      traceId =
+        typeof context["trace"]["traceId"] === "string" ? context["trace"]["traceId"] : undefined;
+      spanId =
+        typeof context["trace"]["spanId"] === "string" ? context["trace"]["spanId"] : undefined;
+    }
+    if (
+      traceId === undefined &&
+      isRecord(request) &&
+      "trace" in request &&
+      isRecord(request["trace"])
+    ) {
+      traceId =
+        typeof request["trace"]["traceId"] === "string" ? request["trace"]["traceId"] : undefined;
+      spanId =
+        typeof request["trace"]["spanId"] === "string" ? request["trace"]["spanId"] : undefined;
+    }
+    if (traceId === undefined) {
+      const traceparent = request.headers["traceparent"];
+      if (typeof traceparent === "string" && traceparent.startsWith("00-")) {
+        const parts = traceparent.split("-");
+        if (parts.length >= 4 && parts[1]?.length === 32 && parts[2]?.length === 16) {
+          traceId = parts[1];
+          spanId = parts[2];
+        }
+      }
+    }
+
     const childLogger = rootLogger.child({
       reqId: requestId,
+      ...(traceId !== undefined ? { traceId } : {}),
+      ...(spanId !== undefined ? { spanId } : {}),
     });
 
     setRequestLogger(context, childLogger);
@@ -165,6 +199,8 @@ export function requestLogger<
               req: {
                 id: requestId,
                 method: request.method,
+                ...(spanId !== undefined ? { spanId } : {}),
+                ...(traceId !== undefined ? { traceId } : {}),
                 url: request.url,
               },
               ...customProps,
@@ -192,6 +228,8 @@ export function requestLogger<
             req: {
               id: requestId,
               method: request.method,
+              ...(spanId !== undefined ? { spanId } : {}),
+              ...(traceId !== undefined ? { traceId } : {}),
               url: request.url,
             },
             res: {

@@ -87,6 +87,7 @@ export interface RouteContext<
   readonly logger?: unknown;
   readonly metadata: RouteMetadata;
   readonly method: string;
+  readonly metrics?: unknown;
   readonly params: TParams;
   readonly pathname: string;
   readonly query: Readonly<Record<string, string | readonly string[]>>;
@@ -95,7 +96,9 @@ export interface RouteContext<
   readonly request: TRequest;
   readonly route?: RouteInfo | undefined;
   readonly signal: AbortSignal;
+  readonly span?: unknown;
   readonly state: Record<string, unknown>;
+  readonly trace?: unknown;
   readonly url: string;
 
   empty(init?: HttpResponseInit | number): HttpResponse;
@@ -774,11 +777,19 @@ export class DefaultHandlerContext<
   }
 
   get logger(): unknown {
-    return (
-      (this.request as unknown as { logger?: unknown }).logger ??
-      (this as unknown as { logger?: unknown }).logger ??
-      this.#extra?.logger
-    );
+    return (this.request as unknown as { logger?: unknown }).logger ?? this.#extra?.logger;
+  }
+
+  get trace(): unknown {
+    return (this.request as unknown as { trace?: unknown }).trace;
+  }
+
+  get span(): unknown {
+    return (this.request as unknown as { span?: unknown }).span;
+  }
+
+  get metrics(): unknown {
+    return (this.request as unknown as { metrics?: unknown }).metrics;
   }
 
   get container(): unknown {

@@ -14,6 +14,7 @@
     { "path": "./packages/db-mongoose" },
     { "path": "./packages/create-rovixjs" },
     { "path": "./packages/cli" },
-    { "path": "./packages/logger-pino" }
+    { "path": "./packages/logger-pino" },
+    { "path": "./packages/observability" }
   ]
 }

@@ -265,6 +265,15 @@ importers:
         specifier: workspace:*
         version: link:../router
 
+  packages/observability:
+    dependencies:
+      '@rovixjs-internal/core':
+        specifier: workspace:*
+        version: link:../core
+      '@rovixjs-internal/http':
+        specifier: workspace:*
+        version: link:../http
+
   packages/router:
     dependencies:
       '@rovixjs-internal/http':
@@ -312,6 +321,9 @@ importers:
       '@rovixjs-internal/node':
         specifier: workspace:*
         version: link:../../packages/node
+      '@rovixjs-internal/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
       '@rovixjs-internal/router':
         specifier: workspace:*
         version: link:../../packages/router

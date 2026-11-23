@@ -25,7 +25,7 @@ Related requirements: ROADMAP-001 through ROADMAP-013
 | 05 - Routing and middleware | Completed manual-engine delivery | Phase 04 handler contract; file syntax and manifest schema are deferred owner-gated follow-ups |
 | 06 - DI and feature system | Completed | Phase 03-05 foundation; delivered hybrid constructor DI, functional context, scopes, feature boundaries, and route compilation (ADR-029) |
 | 07 - Security, validation, and error hardening | Completed | Stable request pipeline, schemas, and DI/features (ADR-030) |
-| 08 - Database and other integrations | Completed | Lifecycle, configuration, DI/features, security/validation, and Prisma/Drizzle/Mongoose adapters (ADR-031) |
+| 08 - Database and other integrations | Completed | Lifecycle, configuration, DI/features, security/validation, Prisma/Drizzle/Mongoose adapters (ADR-031), and Observability, Tracing & Metrics Foundation (ADR-035) |
 | 09 - CLI and generator | Completed | Two-tier CLI architecture, create-rovixjs, @rovixjs/cli, generators, doctor, and E2E matrix (ADR-032) |
 | 10 - Testing, benchmarking, and optimization | Completed | 9-category benchmark suite, telemetry, hot-path optimizations, and regression suite |
 | 11 - Documentation and official website | In progress | Website compatibility audit completed; integration contracts and website readiness established |
@@ -279,6 +279,18 @@ Phase 08.4 Mongoose adapter (MongoDB) implemented in `packages/db-mongoose` (`@r
 - Native multi-document transaction support via `connection.startSession()` and `session.withTransaction()`, with documented replica set requirement.
 - Diagnostic health check ping (`connection.db.command({ ping: 1 })` or `admin().ping()`) with millisecond latency measurement and automated credential secret redaction.
 - Functional (`getMongooseClient(container)`, `getMongooseModel(container, "User")`) and class (`static readonly inject = [getMongooseToken(), getMongooseModelToken("User")]`) DX parity.
+
+Phase 08 Observability, Distributed Tracing & Metrics Foundation implemented in `packages/observability` (`@rovixjs-internal/observability`) under `ADR-035` and documented in `docs/development/phase-08-observability.md` and `docs/architecture/observability.md`. Delivers:
+- Zero runtime third-party dependency observability foundation honoring RovixJS core invariants.
+- W3C Trace Context recommendation (`traceparent`, `tracestate`) parser, validator, and serializer (`parseTraceParent`, `parseTraceState`, `serializeTraceParent`).
+- OpenTelemetry-compatible tracing model: `Tracer`, `Span`, span hierarchy with parent-child relationships, sampling (`AlwaysOn`, `AlwaysOff`, `ParentBased`, `TraceIdRatioBased`), span processors (`SimpleSpanProcessor`, `BatchSpanProcessor`), and span exporters (`InMemorySpanExporter`, `ConsoleSpanExporter`).
+- Metrics foundation with `Counter`, `UpDownCounter` (Gauge), and `Histogram` (with default latency buckets: 5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s, 5s, 10s).
+- High-cardinality protection: route pattern normalization (e.g. `/users/:id`), bounded label values, and bounded unique series per metric.
+- Built-in Prometheus exposition text formatter (`formatPrometheus`) and standard `/metrics` endpoint handler (`createPrometheusMetricsHandler`).
+- Deep Pino structured logger correlation: automatically attaches `traceId` and `spanId` to request-scoped child loggers and log serializers without logger coupling.
+- HTTP lifecycle integration via `observability()` middleware and `attachObservability`, guaranteeing span and metric completion on errors, 404s, 500s, and request cancellation.
+- Strict security and privacy boundaries: stripping query parameter values on known sensitive keys, masking credentials, sanitizing URLs and headers, and redacting database secrets in error causes.
+- Functional and class controller DX parity: access via `ctx.trace`, `ctx.span`, `ctx.metrics`, or dependency injection via `OBSERVABILITY_TOKEN`, `TRACER_TOKEN`, `METRICS_TOKEN`.
 
 Next phase: Phase 09 (CLI and Project Generator with full Prisma, Drizzle, and Mongoose integration).
 

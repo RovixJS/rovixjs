@@ -90,6 +90,7 @@ export interface NodeHttpApplicationOptions<T = unknown> {
   readonly initialize?:
     ((context: ApplicationInitializationContext<T>) => Promise<void> | void) | undefined;
   readonly logger?: CoreLogger | undefined;
+  readonly observability?: HttpMiddleware<RouteContext<NodeHttpRequest>> | undefined;
   readonly overrides?: readonly ApplicationOverride[] | undefined;
   readonly providers?: readonly (ClassConstructor | ProviderDefinition)[] | undefined;
   readonly rollbackTimeoutMs?: number | undefined;
@@ -597,6 +598,10 @@ export function createNodeHttpApplication<T = unknown>(
 
     compiledRouter = createRouter<NodeHttpRequest>(
       (routes) => {
+        if (typeof options.observability === "function") {
+          routes.use(options.observability);
+        }
+
         if (options.bodyParser === true || typeof options.bodyParser === "object") {
           routes.use(
             bodyParser(typeof options.bodyParser === "object" ? options.bodyParser : undefined),

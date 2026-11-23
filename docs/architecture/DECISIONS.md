@@ -48,6 +48,7 @@ This file indexes both the original Phase 01 decision records below and the late
 | ADR-032 | Phase 09 CLI architecture and project generator           | Accepted (ADR-032, Phases 09.1–09.4)                        | [ADR file](./adr/adr-032-phase-09-cli-architecture.md)                       |
 | ADR-033 | Phase 06 Controller and Application API Foundation        | Accepted                                                    | [ADR file](./adr/adr-033-phase-06-controller-application-api.md)             |
 | ADR-034 | Phase 07 Request Body & Data Parsing Foundation           | Accepted                                                    | [ADR file](./adr/adr-034-phase-07-request-body-parsing.md)                   |
+| ADR-035 | Phase 08 Observability, Distributed Tracing & Metrics     | Accepted                                                    | [ADR file](./adr/adr-035-phase-08-observability.md)                          |
 
 ## Active owner gates
 
@@ -420,7 +421,13 @@ This record documents the private manual routing/middleware prototype without ap
 ## Phase 08 ADR
 
 - [ADR-031: Phase 08 database integration architecture](./adr/adr-031-phase-08-database-integration-architecture.md)
+- [ADR-035: Phase 08 observability, distributed tracing, and metrics foundation](./adr/adr-035-phase-08-observability.md)
 
 ## Phase 09 ADR
 
 - [ADR-032: Phase 09 CLI architecture and project generator](./adr/adr-032-phase-09-cli-architecture.md)
+
+## Additional Accepted ADRs
+
+- [ADR-033: Phase 06 controller and application API foundation](./adr/adr-033-phase-06-controller-application-api.md)
+- [ADR-034: Phase 07 request body and data parsing foundation](./adr/adr-034-phase-07-request-body-parsing.md)
