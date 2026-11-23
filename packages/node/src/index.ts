@@ -19,12 +19,14 @@ import {
   type ProviderDefinition,
 } from "@rovixjs-internal/core";
 import {
+  bodyParser,
   createHttpErrorHandler,
   HttpResponseError,
   HttpServerShutdownError,
   HttpServerStartupError,
   HttpServerStateError,
   resolveHttpServerConfiguration,
+  type BodyParserOptions,
   type HttpErrorHandler,
   type HttpHandler,
   type HttpMiddleware,
@@ -80,6 +82,7 @@ export interface NodeHttpApplicationHttpOptions extends HttpServerConfigurationI
 }
 
 export interface NodeHttpApplicationOptions<T = unknown> {
+  readonly bodyParser?: boolean | BodyParserOptions | undefined;
   readonly configuration?: ConfigurationDefinition<T> | undefined;
   readonly features?: readonly FeatureDefinition[] | undefined;
   readonly handler?: NodeHttpHandler | undefined;
@@ -594,6 +597,12 @@ export function createNodeHttpApplication<T = unknown>(
 
     compiledRouter = createRouter<NodeHttpRequest>(
       (routes) => {
+        if (options.bodyParser === true || typeof options.bodyParser === "object") {
+          routes.use(
+            bodyParser(typeof options.bodyParser === "object" ? options.bodyParser : undefined),
+          );
+        }
+
         for (const mw of globalMiddleware) {
           routes.use(mw);
         }
@@ -938,4 +947,42 @@ export {
   text,
   textResponse,
   type HttpResponseInit,
+} from "@rovixjs-internal/http";
+
+export {
+  DEFAULT_MAX_BODY_BYTES,
+  DEFAULT_MAX_FIELDS,
+  DEFAULT_MAX_FIELDS_SIZE,
+  DEFAULT_MAX_FILE_SIZE,
+  DEFAULT_MAX_FILES,
+  DEFAULT_MAX_MULTIPART_BYTES,
+  bodyParser,
+  createBodyParserMiddleware,
+  getCachedBody,
+  isJsonMediaType,
+  isMultipartMediaType,
+  isTextMediaType,
+  isUrlEncodedMediaType,
+  parseMediaType,
+  parseMultipartBuffer,
+  parseRequestBody,
+  readBodyBuffer,
+  readJsonBody,
+  readMultipartBody,
+  readTextBody,
+  readUrlEncodedBody,
+  sanitizeFilename,
+  setCachedBody,
+  validateMultipartBoundary,
+  type BodyParserOptions,
+  type BodyReaderOptions,
+  type JsonBodyOptions,
+  type MultipartBodyOptions,
+  type MultipartData,
+  type MultipartFile,
+  type MultipartOptions,
+  type ParseBodyOptions,
+  type ParsedMediaType,
+  type TextBodyOptions,
+  type UrlEncodedBodyOptions,
 } from "@rovixjs-internal/http";

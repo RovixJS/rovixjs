@@ -1,16 +1,31 @@
 import {
   composeMiddleware,
   emptyResponse,
+  getCachedBody,
   htmlResponse,
   jsonResponse,
   parseQueryString,
+  parseRequestBody,
+  readBodyBuffer,
+  readJsonBody,
+  readMultipartBody,
+  readTextBody,
+  readUrlEncodedBody,
   redirectResponse,
+  setCachedBody,
   textResponse,
+  type BodyReaderOptions,
   type HttpHandler,
   type HttpMiddleware,
   type HttpRequest,
   type HttpResponse,
   type HttpResponseInit,
+  type JsonBodyOptions,
+  type MultipartBodyOptions,
+  type MultipartData,
+  type ParseBodyOptions,
+  type TextBodyOptions,
+  type UrlEncodedBodyOptions,
 } from "@rovixjs-internal/http";
 
 export const STANDARD_HTTP_METHODS = Object.freeze([
@@ -66,6 +81,7 @@ export interface RouteContext<
   TParams extends RouteParameters = RouteParameters,
 > {
   readonly allowedMethods?: readonly string[] | undefined;
+  body?: unknown;
   readonly container?: unknown;
   readonly headers: TRequest["headers"];
   readonly logger?: unknown;
@@ -90,6 +106,14 @@ export interface RouteContext<
   getQueryAll(name: string): readonly string[];
   html(data: string, init?: HttpResponseInit | number): HttpResponse;
   json(data: unknown, init?: HttpResponseInit | number): HttpResponse;
+  parseBody<T = unknown>(options?: ParseBodyOptions): Promise<T>;
+  readBody(options?: BodyReaderOptions): Promise<Buffer>;
+  readJson<T = unknown>(options?: JsonBodyOptions): Promise<T>;
+  readMultipart(options?: MultipartBodyOptions): Promise<MultipartData>;
+  readText(options?: TextBodyOptions): Promise<string>;
+  readUrlEncoded<T = Record<string, string | readonly string[]>>(
+    options?: UrlEncodedBodyOptions,
+  ): Promise<T>;
   redirect(location: string, init?: HttpResponseInit | number): HttpResponse;
   text(data: string, init?: HttpResponseInit | number): HttpResponse;
 }
@@ -689,6 +713,7 @@ export class DefaultHandlerContext<
   readonly request: TRequest;
   readonly route?: RouteInfo | undefined;
   readonly #extra?: { container?: unknown; logger?: unknown } | undefined;
+  #body?: unknown;
   #query?: Readonly<Record<string, string | readonly string[]>> | undefined;
   #state?: Record<string, unknown> | undefined;
 
@@ -820,6 +845,51 @@ export class DefaultHandlerContext<
 
   redirect(location: string, init?: HttpResponseInit | number): HttpResponse {
     return redirectResponse(location, init);
+  }
+
+  get body(): unknown {
+    return this.#body ?? getCachedBody(this.request);
+  }
+
+  set body(value: unknown) {
+    this.#body = value;
+    setCachedBody(this.request, value);
+  }
+
+  async readBody(options?: BodyReaderOptions): Promise<Buffer> {
+    return readBodyBuffer(this.request, options);
+  }
+
+  async readText(options?: TextBodyOptions): Promise<string> {
+    const result = await readTextBody(this.request, options);
+    this.body = result;
+    return result;
+  }
+
+  async readJson<T = unknown>(options?: JsonBodyOptions): Promise<T> {
+    const result = await readJsonBody<T>(this.request, options);
+    this.body = result;
+    return result;
+  }
+
+  async readUrlEncoded<T = Record<string, string | readonly string[]>>(
+    options?: UrlEncodedBodyOptions,
+  ): Promise<T> {
+    const result = await readUrlEncodedBody<T>(this.request, options);
+    this.body = result;
+    return result;
+  }
+
+  async readMultipart(options?: MultipartBodyOptions): Promise<MultipartData> {
+    const result = await readMultipartBody(this.request, options);
+    this.body = result;
+    return result;
+  }
+
+  async parseBody<T = unknown>(options?: ParseBodyOptions): Promise<T> {
+    const result = await parseRequestBody<T>(this.request, options);
+    this.body = result;
+    return result;
   }
 }
 
@@ -1662,3 +1732,41 @@ export function createRouter<TRequest extends HttpRequest = HttpRequest>(
 
   return Object.freeze({ findAllowedMethods, handle, match, routes });
 }
+
+export {
+  DEFAULT_MAX_BODY_BYTES,
+  DEFAULT_MAX_FIELDS,
+  DEFAULT_MAX_FIELDS_SIZE,
+  DEFAULT_MAX_FILE_SIZE,
+  DEFAULT_MAX_FILES,
+  DEFAULT_MAX_MULTIPART_BYTES,
+  bodyParser,
+  createBodyParserMiddleware,
+  getCachedBody,
+  isJsonMediaType,
+  isMultipartMediaType,
+  isTextMediaType,
+  isUrlEncodedMediaType,
+  parseMediaType,
+  parseMultipartBuffer,
+  parseRequestBody,
+  readBodyBuffer,
+  readJsonBody,
+  readMultipartBody,
+  readTextBody,
+  readUrlEncodedBody,
+  sanitizeFilename,
+  setCachedBody,
+  validateMultipartBoundary,
+  type BodyParserOptions,
+  type BodyReaderOptions,
+  type JsonBodyOptions,
+  type MultipartBodyOptions,
+  type MultipartData,
+  type MultipartFile,
+  type MultipartOptions,
+  type ParseBodyOptions,
+  type ParsedMediaType,
+  type TextBodyOptions,
+  type UrlEncodedBodyOptions,
+} from "@rovixjs-internal/http";

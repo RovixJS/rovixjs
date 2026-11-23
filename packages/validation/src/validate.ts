@@ -109,7 +109,17 @@ export function createValidationMiddleware<
     let validatedHeaders = undefined as THeaders;
 
     if (bodyValidator !== undefined) {
-      const rawBody = options.getBody !== undefined ? await options.getBody(context) : context.body;
+      let rawBody: unknown;
+      if (options.getBody !== undefined) {
+        rawBody = await options.getBody(context);
+      } else if (context.body !== undefined) {
+        rawBody = context.body;
+      } else if (
+        typeof (context as unknown as { parseBody?: () => Promise<unknown> }).parseBody ===
+        "function"
+      ) {
+        rawBody = await (context as unknown as { parseBody: () => Promise<unknown> }).parseBody();
+      }
       const result = await bodyValidator(rawBody);
       if (result.success) {
         validatedBody = result.data;

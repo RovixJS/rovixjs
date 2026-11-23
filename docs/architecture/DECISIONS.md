@@ -47,6 +47,7 @@ This file indexes both the original Phase 01 decision records below and the late
 | ADR-031 | Phase 08 database integration architecture                | Accepted (ADR-031, Phases 08.0–08.4)                        | [ADR file](./adr/adr-031-phase-08-database-integration-architecture.md)      |
 | ADR-032 | Phase 09 CLI architecture and project generator           | Accepted (ADR-032, Phases 09.1–09.4)                        | [ADR file](./adr/adr-032-phase-09-cli-architecture.md)                       |
 | ADR-033 | Phase 06 Controller and Application API Foundation        | Accepted                                                    | [ADR file](./adr/adr-033-phase-06-controller-application-api.md)             |
+| ADR-034 | Phase 07 Request Body & Data Parsing Foundation           | Accepted                                                    | [ADR file](./adr/adr-034-phase-07-request-body-parsing.md)                   |
 
 ## Active owner gates
 
