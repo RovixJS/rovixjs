@@ -9,6 +9,7 @@ Phase 06 commit: `dfe12a7135ae4a4feeb1bd1092ab480ee9616d97` (`feat(core): implem
 Phase 07 commit: `7b473ac534be01f7831fdbcf8e81881ae4262143` (`feat(security): implement phase 07 security validation and error hardening`)
 Phase 08.4 commit: `de11dde5896a24446c7fc73ad417079234850fa3` (`feat(database): implement Mongoose adapter (Phase 08.4)`)
 Phase 08 commit: `1587a6d` (`feat(observability): implement tracing and metrics foundation`)
+Phase 09 commit: `d2539c4` (`feat(cli): modernize starters with observability and add route generator (Phase 09)`)
 
 ## Current state
 
