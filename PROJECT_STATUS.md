@@ -79,10 +79,14 @@ Implementation of a proposed design records evidence; it does not automatically 
 
 ### Router and middleware
 
-- Static, dynamic, and terminal catch-all routes with deterministic precedence independent of registration order.
-- Root and nested group routes, one or many methods, route IDs, metadata, and exact method matching.
-- Construction-time structural conflict checks and route-definition validation.
+- Static, dynamic (`:param`), multi-parameter (`/users/:userId/posts/:postId`), and terminal catch-all (`*path`) routes with deterministic precedence independent of registration order.
+- Root and nested group routes, one or many methods, `routes.all()` for all 7 standard HTTP methods, route IDs, metadata, and exact method matching.
+- Construction-time structural conflict checks, duplicate-method validation, and route-definition validation.
 - Safe request-target parsing, duplicate/trailing separator policy, once-decoded parameters, frozen null-prototype parameter records, and fixed malformed-target 400 behavior.
+- Configurable HTTP method mismatch negotiation (`405 Method Not Allowed` with `Allow` header or custom handler) preserving 404 baseline by default.
+- Opt-in automatic `HEAD` handling (`autoHead: true` executing GET handler with body stripped) and automatic `OPTIONS` handling (`autoOptions: true` emitting 204 with `Allow` header).
+- Router introspection via `router.match(method, url)` and `router.findAllowedMethods(url)`.
+- Compile-time route parameter type inference (`ExtractRouteParams<TPath>`) supporting clean TypeScript parameter autocomplete.
 - Application, nested group, and route middleware compiled once with short-circuiting, reverse unwind, normal error recovery, and guarded continuation.
 - An ordinary transport-neutral `router.handle` that works through the existing Node/Core application lifecycle.
 

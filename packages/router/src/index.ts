@@ -6,9 +6,35 @@ import {
   type HttpResponse,
 } from "@rovixjs-internal/http";
 
+export const STANDARD_HTTP_METHODS = Object.freeze([
+  "DELETE",
+  "GET",
+  "HEAD",
+  "OPTIONS",
+  "PATCH",
+  "POST",
+  "PUT",
+] as const);
+
+export type StandardHttpMethod = (typeof STANDARD_HTTP_METHODS)[number];
+
 export type RouteParameterValue = string | undefined;
 
 export type RouteParameters = Readonly<Record<string, RouteParameterValue>>;
+
+export type ExtractParamNames<T extends string> = T extends `${string}:${infer Param}/${infer Rest}`
+  ? Param | ExtractParamNames<`/${Rest}`>
+  : T extends `${string}:${infer Param}`
+    ? Param
+    : T extends `${string}*${infer CatchAll}`
+      ? CatchAll
+      : never;
+
+export type ExtractRouteParams<TPath extends string> = [ExtractParamNames<TPath>] extends [never]
+  ? RouteParameters
+  : Readonly<
+      { [K in ExtractParamNames<TPath>]: RouteParameterValue } & Record<string, RouteParameterValue>
+    >;
 
 export interface RouteMetadata {
   readonly [key: string]: unknown;
@@ -21,40 +47,57 @@ export interface RouteInfo {
   readonly path: string;
 }
 
-export interface RouteMatch {
-  readonly params: RouteParameters;
+export interface RouteMatch<TParams extends RouteParameters = RouteParameters> {
+  readonly params: TParams;
   readonly pathname: string;
   readonly queryString: string;
   readonly route: RouteInfo;
 }
 
-export interface RouteContext<TRequest extends HttpRequest = HttpRequest> {
-  readonly params: RouteParameters;
+export interface RouteContext<
+  TRequest extends HttpRequest = HttpRequest,
+  TParams extends RouteParameters = RouteParameters,
+> {
+  readonly allowedMethods?: readonly string[];
+  readonly params: TParams;
   readonly pathname: string;
   readonly queryString: string;
   readonly request: TRequest;
   readonly route?: RouteInfo;
 }
 
-export type RouteHandler<TRequest extends HttpRequest = HttpRequest> = (
-  context: RouteContext<TRequest>,
-) => HttpResponse | Promise<HttpResponse>;
+export type RouteHandler<
+  TRequest extends HttpRequest = HttpRequest,
+  TParams extends RouteParameters = RouteParameters,
+> = (context: RouteContext<TRequest, TParams>) => HttpResponse | Promise<HttpResponse>;
 
-export type RouteMiddleware<TRequest extends HttpRequest = HttpRequest> = HttpMiddleware<
-  RouteContext<TRequest>
->;
+export type RouteMiddleware<
+  TRequest extends HttpRequest = HttpRequest,
+  TParams extends RouteParameters = RouteParameters,
+> = HttpMiddleware<RouteContext<TRequest, TParams>>;
 
-export interface RouteRegistrationOptions<TRequest extends HttpRequest = HttpRequest> {
+export interface RouteRegistrationOptions<
+  TRequest extends HttpRequest = HttpRequest,
+  TParams extends RouteParameters = RouteParameters,
+> {
   readonly id?: string;
   readonly metadata?: RouteMetadata;
-  readonly middleware?: readonly RouteMiddleware<TRequest>[];
+  readonly middleware?: readonly RouteMiddleware<TRequest, TParams>[];
 }
 
 export interface RouteGroupOptions<TRequest extends HttpRequest = HttpRequest> {
   readonly middleware?: readonly RouteMiddleware<TRequest>[];
 }
 
+export type RouteMethodNotAllowedHandler<TRequest extends HttpRequest = HttpRequest> = (
+  context: RouteContext<TRequest>,
+  allowedMethods: readonly string[],
+) => HttpResponse | Promise<HttpResponse>;
+
 export interface RouterOptions<TRequest extends HttpRequest = HttpRequest> {
+  readonly autoHead?: boolean;
+  readonly autoOptions?: boolean;
+  readonly methodNotAllowed?: boolean | RouteMethodNotAllowedHandler<TRequest>;
   readonly notFound?: RouteHandler<TRequest>;
   readonly trailingSlash?: "ignore" | "strict";
 }
@@ -62,17 +105,32 @@ export interface RouterOptions<TRequest extends HttpRequest = HttpRequest> {
 type RouteConfigure<TRequest extends HttpRequest> = (routes: RouteRegistry<TRequest>) => void;
 
 export interface RouteRegistry<TRequest extends HttpRequest = HttpRequest> {
-  delete(path: string, handler: RouteHandler<TRequest>): void;
-  delete(
-    path: string,
-    options: RouteRegistrationOptions<TRequest>,
-    handler: RouteHandler<TRequest>,
+  all<TPath extends string = string>(
+    path: TPath,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
-  get(path: string, handler: RouteHandler<TRequest>): void;
-  get(
-    path: string,
-    options: RouteRegistrationOptions<TRequest>,
-    handler: RouteHandler<TRequest>,
+  all<TPath extends string = string>(
+    path: TPath,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+  ): void;
+  delete<TPath extends string = string>(
+    path: TPath,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+  ): void;
+  delete<TPath extends string = string>(
+    path: TPath,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+  ): void;
+  get<TPath extends string = string>(
+    path: TPath,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+  ): void;
+  get<TPath extends string = string>(
+    path: TPath,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
   group(prefix: string, configure: RouteConfigure<TRequest>): void;
   group(
@@ -80,50 +138,73 @@ export interface RouteRegistry<TRequest extends HttpRequest = HttpRequest> {
     options: RouteGroupOptions<TRequest>,
     configure: RouteConfigure<TRequest>,
   ): void;
-  head(path: string, handler: RouteHandler<TRequest>): void;
-  head(
-    path: string,
-    options: RouteRegistrationOptions<TRequest>,
-    handler: RouteHandler<TRequest>,
+  head<TPath extends string = string>(
+    path: TPath,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
-  on(methods: string | readonly string[], path: string, handler: RouteHandler<TRequest>): void;
-  on(
+  head<TPath extends string = string>(
+    path: TPath,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+  ): void;
+  on<TPath extends string = string>(
     methods: string | readonly string[],
-    path: string,
-    options: RouteRegistrationOptions<TRequest>,
-    handler: RouteHandler<TRequest>,
+    path: TPath,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
-  options(path: string, handler: RouteHandler<TRequest>): void;
-  options(
-    path: string,
-    options: RouteRegistrationOptions<TRequest>,
-    handler: RouteHandler<TRequest>,
+  on<TPath extends string = string>(
+    methods: string | readonly string[],
+    path: TPath,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
-  patch(path: string, handler: RouteHandler<TRequest>): void;
-  patch(
-    path: string,
-    options: RouteRegistrationOptions<TRequest>,
-    handler: RouteHandler<TRequest>,
+  options<TPath extends string = string>(
+    path: TPath,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
-  post(path: string, handler: RouteHandler<TRequest>): void;
-  post(
-    path: string,
-    options: RouteRegistrationOptions<TRequest>,
-    handler: RouteHandler<TRequest>,
+  options<TPath extends string = string>(
+    path: TPath,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
-  put(path: string, handler: RouteHandler<TRequest>): void;
-  put(
-    path: string,
-    options: RouteRegistrationOptions<TRequest>,
-    handler: RouteHandler<TRequest>,
+  patch<TPath extends string = string>(
+    path: TPath,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+  ): void;
+  patch<TPath extends string = string>(
+    path: TPath,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+  ): void;
+  post<TPath extends string = string>(
+    path: TPath,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+  ): void;
+  post<TPath extends string = string>(
+    path: TPath,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+  ): void;
+  put<TPath extends string = string>(
+    path: TPath,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+  ): void;
+  put<TPath extends string = string>(
+    path: TPath,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
   use(...middleware: readonly RouteMiddleware<TRequest>[]): void;
 }
 
 export interface HttpRouter<TRequest extends HttpRequest = HttpRequest> {
+  readonly findAllowedMethods: (url: string) => readonly string[];
   readonly handle: HttpHandler<TRequest>;
   readonly routes: readonly RouteInfo[];
-  match(method: string, url: string): RouteMatch | undefined;
+  match<TParams extends RouteParameters = RouteParameters>(
+    method: string,
+    url: string,
+  ): RouteMatch<TParams> | undefined;
 }
 
 export class RouterError extends Error {
@@ -209,8 +290,10 @@ interface RegistryState<TRequest extends HttpRequest> {
   readonly pending: PendingRoute<TRequest>[];
 }
 
-type RegistrationArgument<TRequest extends HttpRequest> =
-  RouteHandler<TRequest> | RouteRegistrationOptions<TRequest>;
+type RegistrationArgument<
+  TRequest extends HttpRequest,
+  TParams extends RouteParameters = RouteParameters,
+> = RouteHandler<TRequest, TParams> | RouteRegistrationOptions<TRequest, TParams>;
 
 const methodPattern = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/u;
 const parameterNamePattern = /^[A-Za-z_][A-Za-z0-9_]*$/u;
@@ -469,12 +552,15 @@ function combinePaths(prefix: string, path: string): string {
   return `${prefix}${path === "/" ? "" : path}`;
 }
 
-function resolveRegistration<TRequest extends HttpRequest>(
-  argument: RegistrationArgument<TRequest>,
-  handler: RouteHandler<TRequest> | undefined,
+function resolveRegistration<
+  TRequest extends HttpRequest,
+  TParams extends RouteParameters = RouteParameters,
+>(
+  argument: RegistrationArgument<TRequest, TParams>,
+  handler: RouteHandler<TRequest, TParams> | undefined,
 ): {
-  readonly handler: RouteHandler<TRequest>;
-  readonly options: RouteRegistrationOptions<TRequest>;
+  readonly handler: RouteHandler<TRequest, TParams>;
+  readonly options: RouteRegistrationOptions<TRequest, TParams>;
 } {
   if (typeof argument === "function") {
     if (handler !== undefined) {
@@ -492,7 +578,7 @@ function resolveRegistration<TRequest extends HttpRequest>(
 }
 
 function assertMiddleware<TRequest extends HttpRequest>(
-  middleware: readonly RouteMiddleware<TRequest>[],
+  middleware: readonly RouteMiddleware<TRequest, never>[],
 ): void {
   for (const candidate of middleware) {
     if (typeof candidate !== "function") {
@@ -524,18 +610,26 @@ class RouteRegistryImplementation<TRequest extends HttpRequest> implements Route
     return this.#middleware;
   }
 
-  delete(
-    path: string,
-    optionsOrHandler: RegistrationArgument<TRequest>,
-    handler?: RouteHandler<TRequest>,
+  all<TPath extends string = string>(
+    path: TPath,
+    optionsOrHandler: RegistrationArgument<TRequest, ExtractRouteParams<TPath>>,
+    handler?: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+  ): void {
+    this.on(STANDARD_HTTP_METHODS, path, optionsOrHandler, handler);
+  }
+
+  delete<TPath extends string = string>(
+    path: TPath,
+    optionsOrHandler: RegistrationArgument<TRequest, ExtractRouteParams<TPath>>,
+    handler?: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void {
     this.on("DELETE", path, optionsOrHandler, handler);
   }
 
-  get(
-    path: string,
-    optionsOrHandler: RegistrationArgument<TRequest>,
-    handler?: RouteHandler<TRequest>,
+  get<TPath extends string = string>(
+    path: TPath,
+    optionsOrHandler: RegistrationArgument<TRequest, ExtractRouteParams<TPath>>,
+    handler?: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void {
     this.on("GET", path, optionsOrHandler, handler);
   }
@@ -563,19 +657,19 @@ class RouteRegistryImplementation<TRequest extends HttpRequest> implements Route
     callback(registry);
   }
 
-  head(
-    path: string,
-    optionsOrHandler: RegistrationArgument<TRequest>,
-    handler?: RouteHandler<TRequest>,
+  head<TPath extends string = string>(
+    path: TPath,
+    optionsOrHandler: RegistrationArgument<TRequest, ExtractRouteParams<TPath>>,
+    handler?: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void {
     this.on("HEAD", path, optionsOrHandler, handler);
   }
 
-  on(
+  on<TPath extends string = string>(
     methods: string | readonly string[],
-    path: string,
-    optionsOrHandler: RegistrationArgument<TRequest>,
-    handler?: RouteHandler<TRequest>,
+    path: TPath,
+    optionsOrHandler: RegistrationArgument<TRequest, ExtractRouteParams<TPath>>,
+    handler?: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void {
     this.#assertOpen();
     const registration = resolveRegistration(optionsOrHandler, handler);
@@ -606,42 +700,44 @@ class RouteRegistryImplementation<TRequest extends HttpRequest> implements Route
     });
 
     this.#state.pending.push({
-      handler: registration.handler,
+      handler: registration.handler as unknown as RouteHandler<TRequest>,
       info,
-      middleware: Object.freeze([...routeMiddleware]),
+      middleware: Object.freeze([
+        ...routeMiddleware,
+      ]) as unknown as readonly RouteMiddleware<TRequest>[],
       scopes: this.#scopes,
       segments: parsed.segments,
     });
   }
 
-  options(
-    path: string,
-    optionsOrHandler: RegistrationArgument<TRequest>,
-    handler?: RouteHandler<TRequest>,
+  options<TPath extends string = string>(
+    path: TPath,
+    optionsOrHandler: RegistrationArgument<TRequest, ExtractRouteParams<TPath>>,
+    handler?: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void {
     this.on("OPTIONS", path, optionsOrHandler, handler);
   }
 
-  patch(
-    path: string,
-    optionsOrHandler: RegistrationArgument<TRequest>,
-    handler?: RouteHandler<TRequest>,
+  patch<TPath extends string = string>(
+    path: TPath,
+    optionsOrHandler: RegistrationArgument<TRequest, ExtractRouteParams<TPath>>,
+    handler?: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void {
     this.on("PATCH", path, optionsOrHandler, handler);
   }
 
-  post(
-    path: string,
-    optionsOrHandler: RegistrationArgument<TRequest>,
-    handler?: RouteHandler<TRequest>,
+  post<TPath extends string = string>(
+    path: TPath,
+    optionsOrHandler: RegistrationArgument<TRequest, ExtractRouteParams<TPath>>,
+    handler?: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void {
     this.on("POST", path, optionsOrHandler, handler);
   }
 
-  put(
-    path: string,
-    optionsOrHandler: RegistrationArgument<TRequest>,
-    handler?: RouteHandler<TRequest>,
+  put<TPath extends string = string>(
+    path: TPath,
+    optionsOrHandler: RegistrationArgument<TRequest, ExtractRouteParams<TPath>>,
+    handler?: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void {
     this.on("PUT", path, optionsOrHandler, handler);
   }
@@ -814,6 +910,22 @@ export function createRouter<TRequest extends HttpRequest = HttpRequest>(
     throw new RouteDefinitionError("Router notFound must be a function.");
   }
 
+  if (
+    options.methodNotAllowed !== undefined &&
+    typeof options.methodNotAllowed !== "boolean" &&
+    typeof options.methodNotAllowed !== "function"
+  ) {
+    throw new RouteDefinitionError("Router methodNotAllowed must be a boolean or function.");
+  }
+
+  if (options.autoHead !== undefined && typeof options.autoHead !== "boolean") {
+    throw new RouteDefinitionError("Router autoHead must be a boolean.");
+  }
+
+  if (options.autoOptions !== undefined && typeof options.autoOptions !== "boolean") {
+    throw new RouteDefinitionError("Router autoOptions must be a boolean.");
+  }
+
   const trailingSlash = requestedTrailingSlash;
 
   const state: RegistryState<TRequest> = { closed: false, ids: new Set(), pending: [] };
@@ -839,23 +951,81 @@ export function createRouter<TRequest extends HttpRequest = HttpRequest>(
 
   const notFound = options.notFound ?? (() => notFoundResponse);
   const dispatchNotFound = composeMiddleware(registry.middleware, notFound);
+
+  const defaultMethodNotAllowed = (context: RouteContext<TRequest>): HttpResponse => {
+    const allowed = context.allowedMethods ?? [];
+    return Object.freeze({
+      body: "Method Not Allowed",
+      headers: Object.freeze({
+        allow: allowed.join(", "),
+        "content-type": "text/plain; charset=utf-8",
+      }),
+      statusCode: 405,
+    });
+  };
+
+  const methodNotAllowedHandler: RouteHandler<TRequest> = (context) => {
+    if (typeof options.methodNotAllowed === "function") {
+      return options.methodNotAllowed(context, context.allowedMethods ?? []);
+    }
+    return defaultMethodNotAllowed(context);
+  };
+
+  const dispatchMethodNotAllowed = composeMiddleware(registry.middleware, methodNotAllowedHandler);
+
+  const autoOptionsHandler: RouteHandler<TRequest> = (context) => {
+    const allowedSet = new Set(context.allowedMethods ?? []);
+    allowedSet.add("OPTIONS");
+    if (allowedSet.has("GET") || options.autoHead) {
+      allowedSet.add("HEAD");
+    }
+    return Object.freeze({
+      headers: Object.freeze({
+        allow: [...allowedSet].sort().join(", "),
+      }),
+      statusCode: 204,
+    });
+  };
+
+  const dispatchAutoOptions = composeMiddleware(registry.middleware, autoOptionsHandler);
+
   const find = (method: string, target: ParsedTarget): InternalMatch<TRequest> | undefined => {
     const root = roots.get(method);
     return root === undefined ? undefined : matchNode(root, target.segments, 0, []);
   };
-  const match = (method: string, url: string): RouteMatch | undefined => {
+
+  const findAllowedForTarget = (target: ParsedTarget): readonly string[] => {
+    const allowed: string[] = [];
+    for (const [method, root] of roots.entries()) {
+      if (matchNode(root, target.segments, 0, []) !== undefined) {
+        allowed.push(method);
+      }
+    }
+    return Object.freeze(allowed.sort());
+  };
+
+  const findAllowedMethods = (url: string): readonly string[] => {
+    const target = parseRequestTarget(url, trailingSlash);
+    return findAllowedForTarget(target);
+  };
+
+  const match = <TParams extends RouteParameters = RouteParameters>(
+    method: string,
+    url: string,
+  ): RouteMatch<TParams> | undefined => {
     const target = parseRequestTarget(url, trailingSlash);
     const matched = find(method, target);
 
     return matched === undefined
       ? undefined
       : Object.freeze({
-          params: matched.params,
+          params: matched.params as TParams,
           pathname: target.pathname,
           queryString: target.queryString,
           route: matched.route.info,
         });
   };
+
   const handle: HttpHandler<TRequest> = async (request) => {
     let target: ParsedTarget;
 
@@ -871,27 +1041,79 @@ export function createRouter<TRequest extends HttpRequest = HttpRequest>(
 
     const matched = find(request.method, target);
 
-    if (matched === undefined) {
-      return dispatchNotFound(
-        Object.freeze({
-          params: emptyParameters,
+    if (matched !== undefined) {
+      const context: RouteContext<TRequest> = Object.freeze({
+        params: matched.params,
+        pathname: target.pathname,
+        queryString: target.queryString,
+        request,
+        route: matched.route.info,
+      });
+      return matched.route.dispatch(context);
+    }
+
+    if (request.method === "HEAD" && options.autoHead) {
+      const getMatched = find("GET", target);
+
+      if (getMatched !== undefined) {
+        const context: RouteContext<TRequest> = Object.freeze({
+          params: getMatched.params,
           pathname: target.pathname,
           queryString: target.queryString,
           request,
-        }),
-      );
+          route: getMatched.route.info,
+        });
+        const response = await getMatched.route.dispatch(context);
+        const headers = response.headers;
+        return Object.freeze({
+          statusCode: response.statusCode,
+          ...(headers !== undefined ? { headers } : {}),
+        });
+      }
     }
 
-    const context: RouteContext<TRequest> = Object.freeze({
-      params: matched.params,
-      pathname: target.pathname,
-      queryString: target.queryString,
-      request,
-      route: matched.route.info,
-    });
-    return matched.route.dispatch(context);
+    if (options.autoOptions && request.method === "OPTIONS") {
+      const allowed = findAllowedForTarget(target);
+
+      if (allowed.length > 0) {
+        return dispatchAutoOptions(
+          Object.freeze({
+            allowedMethods: allowed,
+            params: emptyParameters,
+            pathname: target.pathname,
+            queryString: target.queryString,
+            request,
+          }),
+        );
+      }
+    }
+
+    if (options.methodNotAllowed) {
+      const allowed = findAllowedForTarget(target);
+
+      if (allowed.length > 0) {
+        return dispatchMethodNotAllowed(
+          Object.freeze({
+            allowedMethods: allowed,
+            params: emptyParameters,
+            pathname: target.pathname,
+            queryString: target.queryString,
+            request,
+          }),
+        );
+      }
+    }
+
+    return dispatchNotFound(
+      Object.freeze({
+        params: emptyParameters,
+        pathname: target.pathname,
+        queryString: target.queryString,
+        request,
+      }),
+    );
   };
   const routes = Object.freeze(compiledRoutes.map((route) => route.info).sort(compareRouteInfo));
 
-  return Object.freeze({ handle, match, routes });
+  return Object.freeze({ findAllowedMethods, handle, match, routes });
 }
