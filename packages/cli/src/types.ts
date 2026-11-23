@@ -1,7 +1,14 @@
 export type CliCommand = "generate" | "doctor" | "help" | "version";
 
 export type GeneratorType =
-  "controller" | "service" | "repository" | "middleware" | "guard" | "validator" | "feature";
+  | "controller"
+  | "route"
+  | "service"
+  | "repository"
+  | "middleware"
+  | "guard"
+  | "validator"
+  | "feature";
 
 export type ProgrammingStyle = "functional" | "class";
 

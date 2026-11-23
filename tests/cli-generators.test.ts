@@ -12,6 +12,7 @@ import {
   generateGuard,
   generateMiddleware,
   generateRepository,
+  generateRoute,
   generateService,
   generateValidator,
   runGenerator,
@@ -69,6 +70,50 @@ describe("@rovixjs/cli feature generators", () => {
       );
       expect(funcContent).toContain("registerUsersController");
       expect(funcContent).toContain("RouteRegistry");
+    } finally {
+      await rm(tempDir, { force: true, recursive: true });
+    }
+  });
+
+  it("generates class and functional routes cleanly", async () => {
+    const tempDir = await mkdtemp(join(tmpdir(), "rovix-gen-route-"));
+    try {
+      // Functional route
+      const funcRes = await generateRoute({
+        name: "orders",
+        projectRoot: tempDir,
+        style: "functional",
+        type: "route",
+      });
+      expect(funcRes.success).toBe(true);
+      expect(funcRes.writtenFiles).toContain("src/features/orders/orders.route.ts");
+
+      const funcContent = await readFile(
+        join(tempDir, "src/features/orders/orders.route.ts"),
+        "utf8",
+      );
+      expect(funcContent).toContain("registerOrdersRoutes");
+      expect(funcContent).toContain("RouteRegistry");
+      expect(funcContent).toContain('routes.get("/api/orders"');
+      expect(funcContent).toContain('routes.post("/api/orders"');
+
+      // Class route in custom directory
+      const classRes = await generateRoute({
+        directory: "src/api/orders",
+        name: "orders",
+        projectRoot: tempDir,
+        style: "class",
+        type: "route",
+      });
+      expect(classRes.success).toBe(true);
+      expect(classRes.writtenFiles).toContain("src/api/orders/orders.route.ts");
+
+      const classContent = await readFile(join(tempDir, "src/api/orders/orders.route.ts"), "utf8");
+      expect(classContent).toContain("class OrdersRoute");
+      expect(classContent).toContain('static readonly prefix = "/api/orders"');
+      expect(classContent).toContain("async list(");
+      expect(classContent).toContain("async getById(");
+      expect(classContent).toContain("async create(");
     } finally {
       await rm(tempDir, { force: true, recursive: true });
     }
@@ -414,6 +459,21 @@ describe("@rovixjs/cli feature generators", () => {
         style: "class",
         type: "validator",
       });
+      await generateRoute({
+        name: "product-route",
+        packageScope: "@rovixjs-internal",
+        projectRoot: tempDir,
+        style: "functional",
+        type: "route",
+      });
+      await generateRoute({
+        directory: "src/routes",
+        name: "product-route-class",
+        packageScope: "@rovixjs-internal",
+        projectRoot: tempDir,
+        style: "class",
+        type: "route",
+      });
 
       // 2. Write valid tsconfig.json linking to monorepo dist
       const tsconfig = {
@@ -433,6 +493,12 @@ describe("@rovixjs/cli feature generators", () => {
             "@rovixjs-internal/security": [join(monorepoRoot, "packages/security/dist/index.d.ts")],
             "@rovixjs-internal/validation": [
               join(monorepoRoot, "packages/validation/dist/index.d.ts"),
+            ],
+            "@rovixjs-internal/observability": [
+              join(monorepoRoot, "packages/observability/dist/index.d.ts"),
+            ],
+            "@rovixjs-internal/logger-pino": [
+              join(monorepoRoot, "packages/logger-pino/dist/index.d.ts"),
             ],
           },
           rootDir: "./",

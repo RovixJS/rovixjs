@@ -17,6 +17,8 @@ const TYPE_ALIASES: Record<string, GeneratorType> = {
   r: "repository",
   repo: "repository",
   repository: "repository",
+  route: "route",
+  rt: "route",
   s: "service",
   service: "service",
   v: "validator",
@@ -30,6 +32,7 @@ ${colors.bold("Alias:")} rovix g <type> <name> [options]
 
 ${colors.bold("Supported Types:")}
   controller, c    Generate a route controller
+  route, rt        Generate a route declaration
   service, s       Generate a domain service
   repository, r    Generate a data access repository
   middleware, m    Generate HTTP middleware

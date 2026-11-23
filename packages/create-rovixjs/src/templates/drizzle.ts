@@ -238,6 +238,33 @@ export function registerUserRoutes(
       statusCode: 200,
     };
   });
+
+  routes.post("/api/users", async (context) => {
+    const userService = getUserService();
+    if (!userService) {
+      return {
+        body: JSON.stringify({ error: "Service unavailable" }),
+        headers: { "content-type": "application/json" },
+        statusCode: 503,
+      };
+    }
+    const payload = (typeof context.body === "object" && context.body !== null
+      ? context.body
+      : {}) as { email?: string; name?: string };
+    if (!payload.email) {
+      return {
+        body: JSON.stringify({ error: "Email is required" }),
+        headers: { "content-type": "application/json" },
+        statusCode: 400,
+      };
+    }
+    const created = await userService.create({ email: payload.email, name: payload.name });
+    return {
+      body: JSON.stringify(created),
+      headers: { "content-type": "application/json" },
+      statusCode: 201,
+    };
+  });
 }
 `;
 
@@ -283,6 +310,7 @@ export function registerHealthRoutes(routes: RouteRegistry<NodeHttpRequest>): vo
 import { createRouter } from "${pkgScope}/router";
 import { securityPreset } from "${pkgScope}/security";
 import { createHttpErrorHandler } from "${pkgScope}/http";
+import { observability } from "${pkgScope}/observability";
 import { databaseFeature } from "./database/connection.js";
 import { healthFeature, registerHealthRoutes } from "./features/health/health.feature.js";
 import { usersFeature, registerUserRoutes } from "./features/users/users.feature.js";
@@ -313,6 +341,7 @@ export function createApp(config: AppConfig) {
   });
 
   const application: ReturnType<typeof createNodeHttpApplication> = createNodeHttpApplication({
+    bodyParser: true,
     configuration: { input: config, validate: (v: unknown): AppConfig => v as AppConfig },
     features: [databaseFeature, healthFeature, usersFeature],
     handler: (req) => router.handle(req),
@@ -321,6 +350,7 @@ export function createApp(config: AppConfig) {
       host: config.host,
       port: config.port,
     },
+    observability: observability(),
   });
 
   return application;

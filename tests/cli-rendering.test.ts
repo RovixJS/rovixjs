@@ -437,6 +437,12 @@ declare module "pg" {
           "@rovixjs-internal/db-mongoose": [
             join(monorepoRoot, "packages/db-mongoose/dist/index.d.ts"),
           ],
+          "@rovixjs-internal/observability": [
+            join(monorepoRoot, "packages/observability/dist/index.d.ts"),
+          ],
+          "@rovixjs-internal/logger-pino": [
+            join(monorepoRoot, "packages/logger-pino/dist/index.d.ts"),
+          ],
           vitest: [join(monorepoRoot, "node_modules/vitest/dist/index.d.ts")],
         };
         tsconfig.compilerOptions["typeRoots"] = [join(monorepoRoot, "node_modules/@types")];

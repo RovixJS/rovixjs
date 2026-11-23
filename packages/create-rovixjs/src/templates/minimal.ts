@@ -7,46 +7,47 @@ export function generateMinimalFiles(plan: ProjectPlan): TemplateFile[] {
   const pkgScope = getPackageScope(plan);
 
   const appTsContent = `import { createNodeHttpApplication, type NodeHttpRequest } from "${pkgScope}/node";
-import { createRouter } from "${pkgScope}/router";
+import type { RouteRegistry } from "${pkgScope}/router";
 import { securityPreset } from "${pkgScope}/security";
 import { createHttpErrorHandler } from "${pkgScope}/http";
+import { observability } from "${pkgScope}/observability";
 import { healthFeature, registerHealthRoutes } from "./features/health/health.feature.js";
 import { greetingFeature, registerGreetingRoutes } from "./features/greeting/greeting.feature.js";
 import type { AppConfig } from "./config.js";
 
 export function createApp(config: AppConfig) {
-  const router = createRouter<NodeHttpRequest>((routes) => {
-    // 1. Centralized security preset (CORS, security headers, rate limiting)
-    routes.use(
-      securityPreset({
-        cors: {
-          credentials: true,
-          origin: config.corsOrigin,
-        },
-        rateLimit: {
-          maxRequests: 100,
-          windowMs: 60_000,
-        },
-      }),
-    );
-
-    // 2. Mount domain feature routes
-    registerHealthRoutes(routes);
-    registerGreetingRoutes(routes);
-  });
-
   const errorHandler = createHttpErrorHandler({
     environment: config.isDevelopment ? "development" : "production",
   });
 
   return createNodeHttpApplication({
+    bodyParser: true,
     configuration: { input: config, validate: (v: unknown): AppConfig => v as AppConfig },
     features: [healthFeature, greetingFeature],
-    handler: router.handle,
     http: {
       handleRequestError: errorHandler,
       host: config.host,
       port: config.port,
+    },
+    observability: observability(),
+    routes: (routes: RouteRegistry<NodeHttpRequest>) => {
+      // 1. Centralized security preset (CORS, security headers, rate limiting)
+      routes.use(
+        securityPreset({
+          cors: {
+            credentials: true,
+            origin: config.corsOrigin,
+          },
+          rateLimit: {
+            maxRequests: 100,
+            windowMs: 60_000,
+          },
+        }),
+      );
+
+      // 2. Mount domain feature routes
+      registerHealthRoutes(routes);
+      registerGreetingRoutes(routes);
     },
   });
 }
@@ -130,6 +131,22 @@ export function registerGreetingRoutes(routes: RouteRegistry<NodeHttpRequest>): 
     headers: { "content-type": "application/json" },
     statusCode: 200,
   }));
+
+  routes.post("/api/greeting", async (context) => {
+    const rawBody =
+      typeof context.body === "object" && context.body !== null
+        ? context.body
+        : { received: context.body ?? null };
+    return {
+      body: JSON.stringify({
+        data: rawBody,
+        message: "Greeting received!",
+        timestamp: Date.now(),
+      }),
+      headers: { "content-type": "application/json" },
+      statusCode: 201,
+    };
+  });
 }
 `;
 

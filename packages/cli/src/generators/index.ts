@@ -3,6 +3,7 @@ import { generateFeature } from "./feature.js";
 import { generateGuard } from "./guard.js";
 import { generateMiddleware } from "./middleware.js";
 import { generateRepository } from "./repository.js";
+import { generateRoute } from "./route.js";
 import { generateService } from "./service.js";
 import { generateValidator } from "./validator.js";
 
@@ -14,6 +15,7 @@ export {
   generateGuard,
   generateMiddleware,
   generateRepository,
+  generateRoute,
   generateService,
   generateValidator,
 };
@@ -27,6 +29,7 @@ export const generatorMap: Record<
   guard: generateGuard,
   middleware: generateMiddleware,
   repository: generateRepository,
+  route: generateRoute,
   service: generateService,
   validator: generateValidator,
 };

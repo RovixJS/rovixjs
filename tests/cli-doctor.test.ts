@@ -99,6 +99,45 @@ describe("@rovixjs/cli doctor diagnostic tool", () => {
     }
   });
 
+  it("diagnoses observability and pino logger integration status", async () => {
+    const tempDir = await mkdtemp(join(tmpdir(), "rovix-doc-obs-"));
+    try {
+      await writeFile(
+        join(tempDir, "package.json"),
+        JSON.stringify({
+          name: "obs-app",
+          type: "module",
+          dependencies: {
+            "@rovixjs-internal/core": "^0.0.0",
+            "@rovixjs-internal/node": "^0.0.0",
+            "@rovixjs-internal/router": "^0.0.0",
+            "@rovixjs-internal/observability": "^0.0.0",
+            "@rovixjs-internal/logger-pino": "^0.0.0",
+            "@rovixjs-internal/security": "^0.0.0",
+            "@rovixjs-internal/validation": "^0.0.0",
+            pino: "^9.6.0",
+          },
+        }),
+        "utf8",
+      );
+
+      const report = await runDoctor(tempDir);
+      const obsDiag = report.diagnostics.find((d) => d.title === "Observability Foundation");
+      expect(obsDiag).toBeDefined();
+      expect(obsDiag?.status).toBe("pass");
+
+      const pinoDiag = report.diagnostics.find((d) => d.title === "Pino Logger Integration");
+      expect(pinoDiag).toBeDefined();
+      expect(pinoDiag?.status).toBe("pass");
+
+      const secValDiag = report.diagnostics.find((d) => d.title === "Security and Validation");
+      expect(secValDiag).toBeDefined();
+      expect(secValDiag?.status).toBe("pass");
+    } finally {
+      await rm(tempDir, { force: true, recursive: true });
+    }
+  });
+
   it("detects mixed package scopes as an error", async () => {
     const tempDir = await mkdtemp(join(tmpdir(), "rovix-doc-scopes-"));
     try {

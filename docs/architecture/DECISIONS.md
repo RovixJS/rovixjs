@@ -49,6 +49,7 @@ This file indexes both the original Phase 01 decision records below and the late
 | ADR-033 | Phase 06 Controller and Application API Foundation        | Accepted                                                    | [ADR file](./adr/adr-033-phase-06-controller-application-api.md)             |
 | ADR-034 | Phase 07 Request Body & Data Parsing Foundation           | Accepted                                                    | [ADR file](./adr/adr-034-phase-07-request-body-parsing.md)                   |
 | ADR-035 | Phase 08 Observability, Distributed Tracing & Metrics     | Accepted                                                    | [ADR file](./adr/adr-035-phase-08-observability.md)                          |
+| ADR-036 | Phase 09 CLI & Starter Modernization & Integration        | Accepted                                                    | [ADR file](./adr/adr-036-phase-09-cli-starter-generator-modernization.md)    |
 
 ## Active owner gates
 

@@ -1,13 +1,14 @@
 # Project Status
 
-Last verified: 2026-11-12
+Last verified: 2026-11-23
 
-Latest completed delivery: Phase 10 - Testing Infrastructure, Benchmarking & Performance Optimization [Verified & Profiled]
+Latest completed delivery: Phase 09 - CLI, Project Generator & Modernization [Verified & Modernized] (ADR-036)
 
 Phase 05 commit: `43a9deb0c036eb948d55c5bac20d198b93ffebe9` (`feat(router): implement routing and middleware engine`)
 Phase 06 commit: `dfe12a7135ae4a4feeb1bd1092ab480ee9616d97` (`feat(core): implement phase 06 dependency injection and feature system`)
 Phase 07 commit: `7b473ac534be01f7831fdbcf8e81881ae4262143` (`feat(security): implement phase 07 security validation and error hardening`)
 Phase 08.4 commit: `de11dde5896a24446c7fc73ad417079234850fa3` (`feat(database): implement Mongoose adapter (Phase 08.4)`)
+Phase 08 commit: `1587a6d` (`feat(observability): implement tracing and metrics foundation`)
 
 ## Current state
 
@@ -49,6 +50,7 @@ All current `@rovixjs-internal/*` packages are private at `0.0.0`. Their names a
 | 09.2 - Standalone initializer (create-rovixjs)    | Completed | Standalone zero-dependency project initializer (`create-rovixjs`), interactive terminal wizard, non-interactive flags, JSON plan files, transactional sibling-filesystem staging, existing-directory safety, Minimal & Database starters (Prisma, Drizzle, Mongoose), package manager & Git integration, and full audit remediation                                             | `docs/development/phase-09-2-create-rovixjs.md`, `docs/development/phase-09-2-remediation-report.md`, `tests/cli-*.test.ts`, ADR-032                                                                        |
 | 09.3 - Developer CLI and feature generators       | Completed | Developer CLI package (`@rovixjs-internal/cli` / `@rovixjs/cli`) with executable `rovix`, zero runtime dependencies, dual-style generators (controller, service, repository, middleware, guard, validator, feature) with live tsc verification, project diagnostics (`rovix doctor`) with complete secret redaction, and create-rovixjs template integration                    | `docs/development/phase-09-3-independent-audit.md`, `docs/development/phase-09-3-remediation-report.md`, `tests/cli-tooling-*.test.ts`, `tests/cli-generators.test.ts`, `tests/cli-doctor.test.ts`, ADR-032 |
 | 09.4 - Final stabilization & release readiness    | Completed | Ecosystem-wide stabilization, multi-starter E2E matrix verification (Minimal, Prisma, Drizzle, Mongoose), live socket execution, cross-platform CI verification (Windows/Linux), 100% manifest-driven runtime checks, --cwd generator options, and comprehensive release readiness audit                                                                                        | `docs/development/phase-09-4-final-audit-report.md`, `docs/development/phase-09-4-remediation-report.md`, `docs/development/phase-09-4-e2e-report.md`, `tests/cli-e2e-matrix.test.ts`, ADR-032              |
+| 09.5 - Starter & generator modernization          | Completed | Starter templates modernized with Phase 06/07/08 observability, Pino logger, and body parsing (`bodyParser: true`), route generator (`rovix generate route`), and expanded doctor diagnostics                                                                                                                                                                                   | `docs/development/phase-09-cli-project-generator.md`, `tests/cli-*.test.ts`, ADR-036                                                                                                                        |
 | 10 - Testing, benchmarking and optimization       | Completed | Dedicated 9-category benchmark infrastructure (`benchmarks/`), Native Node.js comparative evidence, hot-path zero-tuple header & response optimizations, fast-path percent-decoding & single route-context allocation, cached DI singleton resolution, and automated performance regression test suite (`tests/performance-regression.test.ts`)                                 | `docs/development/phase-10-benchmarking.md`, `docs/development/phase-10-optimization-report.md`, `tests/performance-regression.test.ts`, `benchmarks/results/`                                              |
 
 Implementation of a proposed design records evidence; it does not automatically change the proposal or pending status in the master specification or decision registry.
@@ -201,10 +203,10 @@ Implementation of a proposed design records evidence; it does not automatically 
 - Transactional sibling-filesystem staging (`CLI-007`): templates are written to `.rovixjs-staging-<uuid>` in the destination's parent directory, verified for file integrity and valid manifests, and atomically published via `fs.rename`. Automatic cleanup on failure or `SIGINT`/`SIGTERM`.
 - Deterministic existing directory policy: allows absent or empty directories; immediately aborts if target directory contains existing files to prevent user file clobbering.
 - Composable starter templates (`CLI-005`):
-  - Minimal Starter: stateless, zero DB packages, production security headers preset (`securityPreset`), centralized RFC 7807 error handling (`createHttpErrorHandler`), independent liveness/readiness probes, and example domain feature with tests.
-  - Prisma Database Starter: official `@rovixjs-internal/db-prisma` adapter integration, `schema.prisma`, type-safe `UserService` with `getPrismaToken()`, database migration scripts, and database-aware readiness probe.
-  - Drizzle Database Starter: official `@rovixjs-internal/db-drizzle` adapter integration, `drizzle.config.ts`, `schema.ts`, dialect driver (`pg`), type-safe `UserService` with `getDrizzleToken()`, migration scripts, and readiness probe.
-  - Mongoose Database Starter: official `@rovixjs-internal/db-mongoose` adapter integration, document models, type-safe `UserService` with `getMongooseModelToken()`, and connection-state readiness probe.
+  - Minimal Starter: stateless, zero DB packages, production security headers preset (`securityPreset`), centralized RFC 7807 error handling (`createHttpErrorHandler`), request body parsing (`bodyParser: true`), distributed tracing and Prometheus metrics (`observability: observability()`), Pino structured logging, independent liveness/readiness probes, and example domain feature with tests (`GET /api/greeting`, `POST /api/greeting`).
+  - Prisma Database Starter: official `@rovixjs-internal/db-prisma` adapter integration, `schema.prisma`, type-safe `UserService` with `getPrismaToken()`, request body parsing, observability, database migration scripts, and database-aware readiness probe.
+  - Drizzle Database Starter: official `@rovixjs-internal/db-drizzle` adapter integration, `drizzle.config.ts`, `schema.ts`, dialect driver (`pg`), type-safe `UserService` with `getDrizzleToken()`, request body parsing, observability, migration scripts, and readiness probe.
+  - Mongoose Database Starter: official `@rovixjs-internal/db-mongoose` adapter integration, document models, type-safe `UserService` with `getMongooseModelToken()`, request body parsing, observability, and connection-state readiness probe.
 - Decoupled tooling integration (`CLI-008`): auto-detects `pnpm`, `yarn`, and `npm` via user agent and binary presence; safely executes package installation and Git repository initialization without failing or rolling back valid generated project files.
 
 ### Developer CLI Tooling (@rovixjs/cli)
@@ -214,6 +216,7 @@ Implementation of a proposed design records evidence; it does not automatically 
 - Fast, non-blocking execution: instant argument parsing via `node:util.parseArgs`, ANSI styling with `NO_COLOR` and `process.stdout.isTTY` detection, and sub-20ms startup.
 - Dual-style feature generators (`CLI-009`):
   - `controller`: class style with `RouteContext<NodeHttpRequest>` and `HttpResponse`, or functional `registerXController(routes)`.
+  - `route`: functional route declaration (`registerXRoutes(routes)`) or class route declaration (`XRoute`) with `RouteRegistry<NodeHttpRequest>`.
   - `service`: class domain service with constructor injection readiness, or functional domain functions.
   - `repository`: class data-access repository with constructor DI, or functional queries.
   - `middleware`: functional and class HTTP middleware strictly conforming to `@rovixjs/http` `Middleware<NodeHttpRequest>`.
@@ -224,6 +227,7 @@ Implementation of a proposed design records evidence; it does not automatically 
 - Project diagnostics engine (`rovix doctor`):
   - Project detection and framework package scope identification (`@rovixjs` vs `@rovixjs-internal`).
   - Core dependency integrity verification (`core`, `node`, `router`).
+  - Observability and structured logging package detection (`observability`, `logger-pino`).
   - Database adapter and client pairing validation (Prisma, Drizzle, Mongoose).
   - TypeScript strictness and module resolution checking.
   - Absolute secret credential redaction in environment file inspections.
@@ -237,6 +241,17 @@ Implementation of a proposed design records evidence; it does not automatically 
 - Zero third-party framework runtime dependencies across all packages (`@prisma/client`, `drizzle-orm`, and `mongoose` are optional peer dependencies in database adapters).
 
 ## Verification record
+
+### Phase 09.5 Starter & Generator Modernization Verification (ADR-036)
+
+The Phase 09.5 Modernization delivery recorded:
+
+- 561 passing Vitest tests across 39 files with v8 coverage enabled;
+- 100% test pass rate across unit tests, integration tests, contract validation, and E2E generator matrix;
+- full verification of modernized starter templates (Minimal, Prisma, Drizzle, Mongoose) with Phase 06/07/08 capabilities (`bodyParser: true`, `observability: observability()`, `POST /api/greeting`, `POST /api/users`);
+- route generator (`rovix generate route <name>`, alias `rt`) verified in both functional and class styles under `tsc --noEmit`;
+- doctor diagnostics verified for observability and logging dependencies;
+- passing formatting (`prettier --check .`), lint (`eslint . --max-warnings 0`), strict type checking (`tsc -b --pretty false`), project builds, contracts (`pnpm test:contracts`), and packed package validation (`validate:packages`).
 
 ### Phase 10 verification
 

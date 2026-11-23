@@ -1,5 +1,5 @@
 import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { get } from "node:http";
+import { get, request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -18,6 +18,7 @@ import {
   generateGuard,
   generateMiddleware,
   generateRepository,
+  generateRoute,
   generateService,
   generateValidator,
 } from "../packages/cli/src/generators/index.js";
@@ -39,6 +40,48 @@ function httpGetJson(url: string): Promise<{ body: Record<string, unknown>; stat
       });
     });
     req.once("error", reject);
+  });
+}
+
+function httpPostJson(
+  url: string,
+  payload: Record<string, unknown>,
+): Promise<{
+  body: Record<string, unknown>;
+  headers: Record<string, string | string[] | undefined>;
+  statusCode: number;
+}> {
+  return new Promise((resolve, reject) => {
+    const parsedUrl = new URL(url);
+    const data = JSON.stringify(payload);
+    const req = httpRequest(
+      {
+        headers: {
+          "content-length": Buffer.byteLength(data),
+          "content-type": "application/json",
+        },
+        host: parsedUrl.hostname,
+        method: "POST",
+        path: parsedUrl.pathname,
+        port: parsedUrl.port,
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk: Buffer) => chunks.push(chunk));
+        res.once("end", () => {
+          try {
+            const raw = Buffer.concat(chunks).toString("utf8");
+            const parsed = JSON.parse(raw) as Record<string, unknown>;
+            resolve({ body: parsed, headers: res.headers, statusCode: res.statusCode ?? 500 });
+          } catch (err: unknown) {
+            reject(err instanceof Error ? err : new Error(String(err)));
+          }
+        });
+      },
+    );
+    req.once("error", reject);
+    req.write(data);
+    req.end();
   });
 }
 
@@ -108,6 +151,8 @@ describe("Phase 09.4 End-to-End Verification Matrix", () => {
           expect(manifest.dependencies["@rovixjs-internal/core"]).toBe("^0.0.0");
           expect(manifest.dependencies["@rovixjs-internal/node"]).toBe("^0.0.0");
           expect(manifest.dependencies["@rovixjs-internal/router"]).toBe("^0.0.0");
+          expect(manifest.dependencies["@rovixjs-internal/observability"]).toBe("^0.0.0");
+          expect(manifest.dependencies["@rovixjs-internal/logger-pino"]).toBe("^0.0.0");
 
           // Verify database specific files and dependencies
           if (config.database === "prisma") {
@@ -203,6 +248,15 @@ describe("Phase 09.4 End-to-End Verification Matrix", () => {
         const greetingRes = await httpGetJson(`http://127.0.0.1:${port.toString()}/api/greeting`);
         expect(greetingRes.statusCode).toBe(200);
         expect(greetingRes.body["message"]).toBe("Hello from RovixJS!");
+
+        // Test POST echo with body parsing and tracing
+        const postRes = await httpPostJson(`http://127.0.0.1:${port.toString()}/api/greeting`, {
+          name: "Rovix",
+        });
+        expect(postRes.statusCode).toBe(201);
+        expect(postRes.body["message"]).toBe("Greeting received!");
+        expect((postRes.body["data"] as Record<string, unknown>)["name"]).toBe("Rovix");
+        expect(postRes.headers["traceparent"]).toBeDefined();
 
         await app.shutdown();
         expect(app.state).toBe("stopped");
@@ -424,6 +478,29 @@ describe("Phase 09.4 End-to-End Verification Matrix", () => {
         expect(
           await readFile(join(tempDir, "src/features/checkout/checkout.feature.ts"), "utf8"),
         ).toContain("checkoutFeature");
+
+        // 8. Route - class and functional
+        const rt1 = await generateRoute({
+          name: "invoice",
+          projectRoot: tempDir,
+          style: "class",
+          type: "route",
+        });
+        expect(rt1.success).toBe(true);
+        expect(
+          await readFile(join(tempDir, "src/features/invoice/invoice.route.ts"), "utf8"),
+        ).toContain("class InvoiceRoute");
+
+        const rt2 = await generateRoute({
+          name: "invoice-fn",
+          projectRoot: tempDir,
+          style: "functional",
+          type: "route",
+        });
+        expect(rt2.success).toBe(true);
+        expect(
+          await readFile(join(tempDir, "src/features/invoice-fn/invoice-fn.route.ts"), "utf8"),
+        ).toContain("registerInvoiceFnRoutes");
       } finally {
         await rm(tempDir, { force: true, recursive: true });
       }

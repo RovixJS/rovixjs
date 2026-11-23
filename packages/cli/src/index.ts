@@ -10,6 +10,7 @@ export {
   generateGuard,
   generateMiddleware,
   generateRepository,
+  generateRoute,
   generateService,
   generateValidator,
   generatorMap,

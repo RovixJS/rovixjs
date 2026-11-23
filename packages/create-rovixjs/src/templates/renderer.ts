@@ -27,6 +27,8 @@ export function composePackageJson(plan: ProjectPlan): Record<string, unknown> {
     [`${scope}/router`]: "^0.0.0",
     [`${scope}/security`]: "^0.0.0",
     [`${scope}/validation`]: "^0.0.0",
+    [`${scope}/observability`]: "^0.0.0",
+    [`${scope}/logger-pino`]: "^0.0.0",
   };
 
   const devDependencies: Record<string, string> = {

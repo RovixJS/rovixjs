@@ -26,7 +26,7 @@ Related requirements: ROADMAP-001 through ROADMAP-013
 | 06 - DI and feature system | Completed | Phase 03-05 foundation; delivered hybrid constructor DI, functional context, scopes, feature boundaries, and route compilation (ADR-029) |
 | 07 - Security, validation, and error hardening | Completed | Stable request pipeline, schemas, and DI/features (ADR-030) |
 | 08 - Database and other integrations | Completed | Lifecycle, configuration, DI/features, security/validation, Prisma/Drizzle/Mongoose adapters (ADR-031), and Observability, Tracing & Metrics Foundation (ADR-035) |
-| 09 - CLI and generator | Completed | Two-tier CLI architecture, create-rovixjs, @rovixjs/cli, generators, doctor, and E2E matrix (ADR-032) |
+| 09 - CLI and generator | Completed | Two-tier CLI architecture, create-rovixjs, @rovixjs/cli, generators, doctor, E2E matrix (ADR-032), and starter/route generator modernization (ADR-036) |
 | 10 - Testing, benchmarking, and optimization | Completed | 9-category benchmark suite, telemetry, hot-path optimizations, and regression suite |
 | 11 - Documentation and official website | In progress | Website compatibility audit completed; integration contracts and website readiness established |
 | 12 - VS Code extension | Deferred | Stable CLI protocol, manifests, diagnostics, and route/feature conventions |
@@ -292,7 +292,7 @@ Phase 08 Observability, Distributed Tracing & Metrics Foundation implemented in 
 - Strict security and privacy boundaries: stripping query parameter values on known sensitive keys, masking credentials, sanitizing URLs and headers, and redacting database secrets in error causes.
 - Functional and class controller DX parity: access via `ctx.trace`, `ctx.span`, `ctx.metrics`, or dependency injection via `OBSERVABILITY_TOKEN`, `TRACER_TOKEN`, `METRICS_TOKEN`.
 
-Next phase: Phase 09 (CLI and Project Generator with full Prisma, Drizzle, and Mongoose integration).
+Next phase: Phase 09 (CLI and Project Generator Modernization with full Observability, Body Parsing, and Route Generators).
 
 ## Phase 09: CLI and Project Generator
 
@@ -312,6 +312,7 @@ Stable package APIs and at least one complete minimal/database/security vertical
 - **Phase 09.2 (`create-rovixjs` Scaffolder)**: Implement dependency-light `create-rovixjs` initializer, parent-filesystem transactional staging with atomic directory rename, deterministic directory policy, composable templates (Minimal Starter + Database Starters for Prisma, Drizzle, Mongoose), package-manager detection and execution (npm, pnpm, yarn), and Git initialization. (Completed)
 - **Phase 09.3 (Developer CLI & Generator)**: Implement `@rovixjs/cli` (`rovix`), structured feature and code generators (controller, service, repository, middleware, guard, validator, feature) in both functional and class styles with live `tsc` verification, and `doctor` diagnostic tool with credential secret redaction. (Completed)
 - **Phase 09.4 (E2E Matrix Verification & Audit)**: Matrix testing across package managers, databases, operating systems, full audit remediation, live HTTP socket validation, and production readiness audit. (Completed)
+- **Phase 09.5 (Starter & Generator Modernization)**: Modernize starter templates (Minimal, Prisma, Drizzle, Mongoose) with Phase 06/07/08 capabilities (`bodyParser: true`, `observability: observability()`, `POST /api/greeting`, `POST /api/users`), implement `rovix generate route` (`rt`) command with dual-style (functional and class-based) scaffolding and live `tsc --noEmit` verification, expand `rovix doctor` diagnostic engine with observability and logging checks, and verify full 560-test suite across 39 files under ADR-036. (Completed)
 
 ### Exit gate
 
@@ -321,11 +322,12 @@ Stable package APIs and at least one complete minimal/database/security vertical
 
 ### Current state
 
-Phase 09 is fully completed, stabilized, and verified across all subphases (09.1 through 09.4):
+Phase 09 is fully completed, stabilized, and verified across all subphases (09.1 through 09.5):
 - Phase 09.1 architecture design completed under `ADR-032` (`docs/architecture/phase-09-cli-project-generator-design.md`, `docs/architecture/adr/adr-032-phase-09-cli-architecture.md`).
 - Phase 09.2 (`create-rovixjs` standalone project initializer) implemented and verified with transactional staging, existing-directory safety, Minimal and Database starters (Prisma, Drizzle, Mongoose), and multi-package manager support.
-- Phase 09.3 (`@rovixjs/cli` developer tooling package with executable `rovix`) implemented and verified with dual-style code generators (7 primitives in functional and class styles), live `tsc --noEmit` verification, and doctor diagnostics with credential secret redaction.
-- Phase 09.4 (Final Stabilization, E2E Matrix Verification & Release Readiness) completed with 390 passing tests across 34 files (`tests/cli-e2e-matrix.test.ts`, `docs/development/phase-09-4-final-audit-report.md`, `docs/development/phase-09-4-remediation-report.md`, `docs/development/phase-09-4-e2e-report.md`). Audit verdict: Approved for Release Readiness. Next step is Phase 10 (Testing, Benchmarking and Optimization).
+- Phase 09.3 (`@rovixjs/cli` developer tooling package with executable `rovix`) implemented and verified with dual-style code generators (8 primitives: controller, route, service, repository, middleware, guard, validator, feature in functional and class styles), live `tsc --noEmit` verification, and doctor diagnostics with credential secret redaction.
+- Phase 09.4 (Final Stabilization, E2E Matrix Verification & Release Readiness) completed with E2E matrix testing across package managers and database templates.
+- Phase 09.5 (CLI & Starter Template Modernization) completed under `ADR-036` (`docs/development/phase-09-cli-project-generator.md`, `docs/architecture/adr/adr-036-phase-09-cli-starter-generator-modernization.md`): all 4 starters updated with observability (`@rovixjs/observability`) and logging (`@rovixjs/logger-pino`), request body parsing (`bodyParser: true`), working `POST` endpoints, new `route` generator (`rovix generate route <name>`, alias `rt`), expanded doctor diagnostics, and verified 560 passing tests across 39 test suites. Next step is Phase 10 (Testing, Benchmarking and Optimization).
 
 ## Phase 10: Testing, Benchmarking and Optimization
 

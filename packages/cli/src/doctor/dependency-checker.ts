@@ -129,5 +129,51 @@ export function checkDependencies(context: ProjectContext): readonly DoctorDiagn
     }
   }
 
+  // 4. Observability and Logging Integrations
+  const observabilityPkg = `${scope}/observability`;
+  if (allDeps[observabilityPkg] !== undefined) {
+    diagnostics.push({
+      category: "dependencies",
+      file: context.packageJsonPath,
+      message: `Observability package "${observabilityPkg}" is declared (${allDeps[observabilityPkg]}).`,
+      status: "pass",
+      title: "Observability Foundation",
+    });
+  }
+
+  const hasPino = allDeps["pino"] !== undefined;
+  const loggerPkg = `${scope}/logger-pino`;
+  if (hasPino && allDeps[loggerPkg] === undefined) {
+    diagnostics.push({
+      category: "dependencies",
+      file: context.packageJsonPath,
+      message: `Pino is installed but the official integration "${loggerPkg}" is missing.`,
+      remediation: `Install the official logger integration: npm install ${loggerPkg}`,
+      status: "warn",
+      title: "Pino Logger Integration",
+    });
+  } else if (allDeps[loggerPkg] !== undefined) {
+    diagnostics.push({
+      category: "dependencies",
+      file: context.packageJsonPath,
+      message: `Official Pino logging package "${loggerPkg}" is declared (${allDeps[loggerPkg]}).`,
+      status: "pass",
+      title: "Pino Logger Integration",
+    });
+  }
+
+  // 5. Security & Validation Foundation
+  const securityPkg = `${scope}/security`;
+  const validationPkg = `${scope}/validation`;
+  if (allDeps[securityPkg] !== undefined && allDeps[validationPkg] !== undefined) {
+    diagnostics.push({
+      category: "dependencies",
+      file: context.packageJsonPath,
+      message: "Security and validation foundation packages are declared.",
+      status: "pass",
+      title: "Security and Validation",
+    });
+  }
+
   return diagnostics;
 }

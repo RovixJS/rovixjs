@@ -135,5 +135,25 @@ describe("@rovixjs/cli unit foundation", () => {
       expect(await runCli(["generate"])).toBe(1);
       expect(await runCli(["generate", "controller"])).toBe(1);
     });
+
+    it("handles generate route command via runCli", async () => {
+      const tempDir = await mkdtemp(join(tmpdir(), "rovix-cli-route-"));
+      try {
+        await writeFile(
+          join(tempDir, "package.json"),
+          JSON.stringify({
+            name: "route-test",
+            dependencies: { "@rovixjs-internal/core": "^0.0.0" },
+          }),
+          "utf8",
+        );
+        expect(
+          await runCli(["generate", "route", "billing", "--cwd", tempDir, "--style", "functional"]),
+        ).toBe(0);
+        expect(await runCli(["g", "rt", "invoices", "--cwd", tempDir, "--style", "class"])).toBe(0);
+      } finally {
+        await rm(tempDir, { force: true, recursive: true });
+      }
+    });
   });
 });
