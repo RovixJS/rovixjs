@@ -22,7 +22,7 @@ interface ReceivedResponse {
   readonly statusCode: number;
 }
 
-const openApplications: Array<NodeHttpApplication<unknown>> = [];
+const openApplications: Array<NodeHttpApplication> = [];
 const emptyBody: AsyncIterable<Uint8Array> = Object.freeze({
   async *[Symbol.asyncIterator]() {
     // Request fixtures in this suite do not carry a body.

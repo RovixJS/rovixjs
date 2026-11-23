@@ -261,6 +261,9 @@ importers:
       '@rovixjs-internal/http':
         specifier: workspace:*
         version: link:../http
+      '@rovixjs-internal/router':
+        specifier: workspace:*
+        version: link:../router
 
   packages/router:
     dependencies:

@@ -16,6 +16,190 @@ export interface HttpResponse {
   readonly statusCode: number;
 }
 
+export interface HttpResponseInit {
+  readonly headers?:
+    Readonly<Record<string, HttpResponseHeaderValue>> | Record<string, HttpResponseHeaderValue>;
+  readonly statusCode?: number;
+}
+
+function validateHeaderValue(name: string, value: HttpResponseHeaderValue): void {
+  if (typeof value === "string") {
+    if (value.includes("\r") || value.includes("\n")) {
+      throw new HttpResponseError(
+        `HTTP response header "${name}" must not contain CR or LF characters.`,
+      );
+    }
+  } else if (Array.isArray(value)) {
+    for (const item of value) {
+      if (typeof item === "string" && (item.includes("\r") || item.includes("\n"))) {
+        throw new HttpResponseError(
+          `HTTP response header "${name}" item must not contain CR or LF characters.`,
+        );
+      }
+    }
+  }
+}
+
+function normalizeResponseHeaders(
+  customHeaders?:
+    Readonly<Record<string, HttpResponseHeaderValue>> | Record<string, HttpResponseHeaderValue>,
+  defaultHeaders?: Record<string, HttpResponseHeaderValue>,
+): Readonly<Record<string, HttpResponseHeaderValue>> {
+  const result = Object.create(null) as Record<string, HttpResponseHeaderValue>;
+
+  if (defaultHeaders !== undefined) {
+    for (const [key, val] of Object.entries(defaultHeaders)) {
+      result[key.toLowerCase()] = val;
+    }
+  }
+
+  if (customHeaders !== undefined) {
+    for (const [key, val] of Object.entries(customHeaders)) {
+      validateHeaderValue(key, val);
+      result[key.toLowerCase()] = val;
+    }
+  }
+
+  return Object.freeze(result);
+}
+
+export function jsonResponse(data: unknown, init?: HttpResponseInit | number): HttpResponse {
+  const statusCode = typeof init === "number" ? init : (init?.statusCode ?? 200);
+  const customHeaders = typeof init === "number" ? undefined : init?.headers;
+  const headers = normalizeResponseHeaders(customHeaders, {
+    "content-type": "application/json; charset=utf-8",
+  });
+  const body = JSON.stringify(data);
+  return Object.freeze({
+    body,
+    headers,
+    statusCode,
+  });
+}
+
+export function textResponse(data: string, init?: HttpResponseInit | number): HttpResponse {
+  const statusCode = typeof init === "number" ? init : (init?.statusCode ?? 200);
+  const customHeaders = typeof init === "number" ? undefined : init?.headers;
+  const headers = normalizeResponseHeaders(customHeaders, {
+    "content-type": "text/plain; charset=utf-8",
+  });
+  return Object.freeze({
+    body: data,
+    headers,
+    statusCode,
+  });
+}
+
+export function htmlResponse(data: string, init?: HttpResponseInit | number): HttpResponse {
+  const statusCode = typeof init === "number" ? init : (init?.statusCode ?? 200);
+  const customHeaders = typeof init === "number" ? undefined : init?.headers;
+  const headers = normalizeResponseHeaders(customHeaders, {
+    "content-type": "text/html; charset=utf-8",
+  });
+  return Object.freeze({
+    body: data,
+    headers,
+    statusCode,
+  });
+}
+
+export function emptyResponse(init?: HttpResponseInit | number): HttpResponse {
+  const statusCode = typeof init === "number" ? init : (init?.statusCode ?? 204);
+  const customHeaders = typeof init === "number" ? undefined : init?.headers;
+  const headers = customHeaders === undefined ? undefined : normalizeResponseHeaders(customHeaders);
+  return Object.freeze({
+    ...(headers === undefined ? {} : { headers }),
+    statusCode,
+  });
+}
+
+const VALID_REDIRECT_STATUS_CODES = new Set([301, 302, 303, 307, 308]);
+
+export function redirectResponse(location: string, init?: HttpResponseInit | number): HttpResponse {
+  if (typeof location !== "string" || location.length === 0) {
+    throw new HttpResponseError("Redirect location must be a non-empty string.");
+  }
+  if (location.includes("\r") || location.includes("\n")) {
+    throw new HttpResponseError("Redirect location must not contain CR or LF characters.");
+  }
+  const statusCode = typeof init === "number" ? init : (init?.statusCode ?? 302);
+  if (!VALID_REDIRECT_STATUS_CODES.has(statusCode)) {
+    throw new HttpResponseError(
+      `Invalid redirect HTTP status code ${String(statusCode)}. Must be 301, 302, 303, 307, or 308.`,
+    );
+  }
+  const customHeaders = typeof init === "number" ? undefined : init?.headers;
+  const headers = normalizeResponseHeaders(customHeaders, {
+    "content-type": "text/plain; charset=utf-8",
+    location,
+  });
+  return Object.freeze({
+    body: `Redirecting to ${location}`,
+    headers,
+    statusCode,
+  });
+}
+
+export const HttpResponse = Object.freeze({
+  empty: emptyResponse,
+  html: htmlResponse,
+  json: jsonResponse,
+  redirect: redirectResponse,
+  text: textResponse,
+});
+
+export {
+  emptyResponse as empty,
+  htmlResponse as html,
+  jsonResponse as json,
+  redirectResponse as redirect,
+  textResponse as text,
+};
+
+const emptyQueryParameters: Readonly<Record<string, string | readonly string[]>> = Object.freeze(
+  Object.create(null) as Record<string, string | readonly string[]>,
+);
+
+export function parseQueryString(
+  queryString: string,
+): Readonly<Record<string, string | readonly string[]>> {
+  if (queryString.length === 0) {
+    return emptyQueryParameters;
+  }
+
+  const clean = queryString.startsWith("?") ? queryString.slice(1) : queryString;
+  if (clean.length === 0) {
+    return emptyQueryParameters;
+  }
+
+  const result = Object.create(null) as Record<string, string | string[]>;
+  const params = new URLSearchParams(clean);
+
+  params.forEach((value, key) => {
+    if (key === "__proto__" || key === "constructor" || key === "prototype") {
+      return;
+    }
+
+    const existing = result[key];
+    if (existing === undefined) {
+      result[key] = value;
+    } else if (Array.isArray(existing)) {
+      existing.push(value);
+    } else {
+      result[key] = [existing, value];
+    }
+  });
+
+  for (const key of Object.keys(result)) {
+    const val = result[key];
+    if (Array.isArray(val)) {
+      Object.freeze(val);
+    }
+  }
+
+  return Object.freeze(result as Record<string, string | readonly string[]>);
+}
+
 export type HttpHandler<TRequest extends HttpRequest = HttpRequest> = (
   request: TRequest,
 ) => HttpResponse | Promise<HttpResponse>;
