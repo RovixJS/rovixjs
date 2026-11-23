@@ -13,7 +13,7 @@ Phase 08.4 commit: `de11dde5896a24446c7fc73ad417079234850fa3` (`feat(database): 
 Phase 08 commit: `1587a6d` (`feat(observability): implement tracing and metrics foundation`)
 Phase 09 commit: `d2539c4` (`feat(cli): modernize starters with observability and add route generator (Phase 09)`)
 Phase 10 commit: `c51111c` (`perf(core): implement benchmarking and optimize framework hot paths`)
-Phase 11 website progress commit: `548f3c1` (`feat(website): harden Phase 11 design and benchmark evidence`) in the independent `rovixjs-website` repository
+Phase 11 website progress commit: `4bbcf07` (`feat(docs): automated compilation and execution tests for documentation examples`) in the independent `rovixjs-website` repository
 
 ## Current state
 
@@ -283,10 +283,11 @@ Phase 11 remains in progress. The independent `rovixjs-website` repository now h
 - 13 searchable documentation routes with SSR JSON-LD breadcrumbs;
 - homepage performance presentation restricted to committed Phase 10 telemetry; unverified external-framework comparisons and unreleased `v1.0.0` claims are regression-tested as absent;
 - passing strict TypeScript check and production client/server builds;
-- passing six-suite website validation: 11 security tests, 7 request/response bridge tests, 5 hydration tests, 71 live integration/performance tests, 31 real-browser tests, and 13 real-browser theme tests;
-- recorded live website SSR sample: p50 6.45 ms and p95 8.98 ms across 50 consecutive local requests on the verification host. This is evidence from that run, not a portable production budget.
+- passing seven-suite website validation: 11 security tests, 7 request/response bridge tests, 5 hydration tests, 71 live integration/performance tests, 31 real-browser tests, 13 real-browser theme tests, and the Documentation Example Verification suite;
+- automated documentation example verification: 51/51 published documentation examples discovered, classified, and audited under a zero-silent-skip policy; 6/6 TypeScript virtual projects programmatically compiled; 8/8 runtime execution fixtures passing 67/67 assertions across app setup, routing, DI, validation, security presets, error handling, database health checks, and CLI project plan staging;
+- recorded live website SSR sample: p50 10.08 ms and p95 15.47 ms across 50 consecutive local requests on the verification host. This is evidence from that run, not a portable production budget.
 
-The Phase 11 exit gate is not yet complete. Remaining work includes compiled documentation-example CI, versioned documentation, a recorded new-user usability review, formal accessibility auditing, a stable site performance budget, client bundle splitting (the current production build warns about a 681.38 kB minified entry chunk), deployment/operations evidence, and configuring a remote for the independent website repository.
+The Phase 11 exit gate is not yet complete. Remaining work includes versioned documentation, a recorded new-user usability review, formal accessibility auditing, a stable site performance budget, client bundle splitting (the current production build warns about a 689.93 kB minified entry chunk), deployment/operations evidence, and configuring a remote for the independent website repository.
 
 ### Phase 09.4 verification
 
@@ -474,7 +475,7 @@ The Phase 05 delivery at commit `43a9deb0c036eb948d55c5bac20d198b93ffebe9` recor
 
 ## Immediate next steps
 
-1. Continue Phase 11 by adding CI compilation/execution coverage for published documentation examples.
-2. Establish measured accessibility and site performance budgets, then address the current oversized client entry bundle.
-3. Configure and push the independent `rovixjs-website` repository remote before deployment work.
+1. Continue Phase 11 by establishing measured accessibility and site performance budgets, and implementing client bundle code-splitting to address the oversized client entry bundle (689.93 kB).
+2. Configure and push the independent `rovixjs-website` repository remote before deployment work.
+3. Conduct and record the new-user usability review and implement versioned documentation.
 4. Obtain owner decisions for `ROUTE-010` and `OPEN-004` before any file discovery or manifest implementation.
