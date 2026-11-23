@@ -27,6 +27,10 @@ export default defineConfig({
         import.meta.dirname,
         "packages/db-mongoose/src/index.ts",
       ),
+      "@rovixjs-internal/logger-pino": resolve(
+        import.meta.dirname,
+        "packages/logger-pino/src/index.ts",
+      ),
       "create-rovixjs": resolve(import.meta.dirname, "packages/create-rovixjs/src/index.ts"),
     },
   },

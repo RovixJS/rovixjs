@@ -13,6 +13,7 @@
     { "path": "./packages/db-drizzle" },
     { "path": "./packages/db-mongoose" },
     { "path": "./packages/create-rovixjs" },
-    { "path": "./packages/cli" }
+    { "path": "./packages/cli" },
+    { "path": "./packages/logger-pino" }
   ]
 }

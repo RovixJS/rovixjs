@@ -11,7 +11,7 @@ Phase 08.4 commit: `de11dde5896a24446c7fc73ad417079234850fa3` (`feat(database): 
 
 ## Current state
 
-RovixJS is an unpublished private pnpm monorepo with twelve packages: Core, HTTP, Router, Node, Validation, Security, Database, Prisma Adapter, Drizzle Adapter, Mongoose Adapter, create-rovixjs, and CLI. Phases 01 through 09.4 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, manual routing/middleware engine, Dependency Injection and Feature System, Security, Validation & Error Hardening, the Security Integration & Production Readiness Audit, Database Core Contracts & Infrastructure, the official Prisma Database Adapter, the official Drizzle ORM Adapter, the official Mongoose Adapter, CLI Architecture & Generator Design, the standalone `create-rovixjs` project initializer, the official developer CLI `@rovixjs/cli` with feature generators and doctor diagnostics, and final ecosystem stabilization with end-to-end matrix verification.
+RovixJS is an unpublished private pnpm monorepo with thirteen packages: Core, HTTP, Router, Node, Validation, Security, Database, Prisma Adapter, Drizzle Adapter, Mongoose Adapter, Pino Logger, create-rovixjs, and CLI. Phases 01 through 09.4 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, manual routing/middleware engine, Dependency Injection and Feature System, Security, Validation & Error Hardening, the Security Integration & Production Readiness Audit, Database Core Contracts & Infrastructure, the official Prisma Database Adapter, the official Drizzle ORM Adapter, the official Mongoose Adapter, CLI Architecture & Generator Design, the standalone `create-rovixjs` project initializer, the official developer CLI `@rovixjs/cli` with feature generators and doctor diagnostics, and final ecosystem stabilization with end-to-end matrix verification.
 
 Phase 09.4 concludes Phase 09 with ecosystem-wide stabilization, complete audit remediation, and end-to-end matrix validation (`tests/cli-e2e-matrix.test.ts`). It verifies: clean generation across all four starter templates (Minimal, Prisma, Drizzle, Mongoose); live HTTP socket request serving and graceful drain; multi-dialect Drizzle configurations (PostgreSQL, MySQL, SQLite); 100% manifest-driven runtime doctor diagnostics without dependency directory traversal; `--cwd` option consistency for developer generators; adversarial path traversal and Windows reserved device protection; and clean packed-package consumer distribution.
 
@@ -160,6 +160,18 @@ Implementation of a proposed design records evidence; it does not automatically 
 - Health checks: automated `connection.db.command({ ping: 1 })` or `admin().ping()` with millisecond latency tracking.
 - Secret redaction: connection URIs with embedded passwords (`mongodb://user:pass@host/db`) and credentials in errors and health check pings are automatically sanitized.
 - Full DX parity: functional route handlers access client and models via `getMongooseClient(container)` and `getMongooseModel(container, "User")`, class controllers/services inject via `static readonly inject = [getMongooseToken(), getMongooseModelToken("User")]`.
+
+### Pino Logging (@rovixjs-internal/logger-pino)
+
+- Official Pino structured logging integration package `@rovixjs-internal/logger-pino` providing `createLogger`, `requestLogger`, `createLoggingFeature`, and typed tokens.
+- High-performance structured JSON logging with configurable log levels (`trace`, `debug`, `info`, `warn`, `error`, `fatal`, `silent`).
+- First-class application lifecycle integration: directly implements `CoreLogger` to capture lifecycle events (`core.lifecycle.initialization.started`, `core.lifecycle.initialization.ready`, `core.lifecycle.shutdown.started`, `core.lifecycle.shutdown.stopped`).
+- Request-scoped logging: automatic request ID generation/propagation, child loggers bound with `reqId`, and request completion logging (method, URL, status code, duration in milliseconds).
+- Request deduplication: ensures idempotent request logging and prevents duplicate completion entries across nested or re-evaluated handlers.
+- Comprehensive error serialization: serializes standard Error objects with preserved stack traces, recursive `cause` serialization, and first-class support for RovixJS framework errors (`RovixError` with `toDiagnostic()`, `HttpError`, `ValidationError`).
+- Deep secret redaction: automated multi-layer redaction of passwords, API keys, tokens, auth headers, cookies, and database connection strings in objects, error messages, and stack traces without weakening safe defaults.
+- Feature and DI integration: `createLoggingFeature` providing `LOGGER_TOKEN` and `REQUEST_LOGGER_TOKEN` with automatic resource disposal and asynchronous buffer flush on application shutdown.
+- Environment-aware output: high-throughput JSON streaming in production, graceful optional development formatting without requiring `pino-pretty` as a mandatory production dependency.
 
 ### CLI and Project Initialization
 

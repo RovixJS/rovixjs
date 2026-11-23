@@ -17,6 +17,7 @@ const packageDirectories = [
   "db-prisma",
   "db-drizzle",
   "db-mongoose",
+  "logger-pino",
   "create-rovixjs",
   "cli",
 ];

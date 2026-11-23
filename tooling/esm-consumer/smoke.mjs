@@ -9,6 +9,7 @@ const packageNames = [
   "@rovixjs-internal/db-prisma",
   "@rovixjs-internal/db-drizzle",
   "@rovixjs-internal/db-mongoose",
+  "@rovixjs-internal/logger-pino",
   "@rovixjs-internal/cli",
   "create-rovixjs",
 ];

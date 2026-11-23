@@ -71,7 +71,7 @@ The following is a proposed logical layout, not generated code.
 | PKG-004 | PROPOSED | packages/node | Node.js process signals, server bootstrap, graceful shutdown, worker and process integration contracts. |
 | PKG-005 | PENDING | packages/http-{engine} | First official HTTP engine adapter; engine selection follows contract, benchmark, security, and ecosystem evaluation. |
 | PKG-006 | PROPOSED | packages/config | Environment loading helpers, schema adapter contract, immutable validated configuration, redaction. |
-| PKG-007 | PROPOSED | packages/logger-pino | Pino integration, request correlation, framework serializers, redaction defaults. |
+| PKG-007 | CONFIRMED | packages/logger-pino | Pino integration, request correlation, framework serializers, redaction defaults. |
 | PKG-008 | PROPOSED | packages/validation | Built-in validation surface plus adapter interface for third-party validators. |
 | PKG-009 | PROPOSED | packages/security | Secure headers, request limits, CORS/CSRF/rate-limit coordination contracts and safe presets. |
 | PKG-010 | PROPOSED | packages/auth | Authentication strategy and authorization-policy contracts without provider-specific SDKs. |
@@ -186,7 +186,7 @@ Core means mandatory runtime surface. Official optional means maintained by Rovi
 | VALID-001 | CONFIRMED | Official optional | Provide built-in validation integration and external validator adapters. |
 | VALID-002 | PROPOSED | Official optional | Compile schemas at startup when possible and validate params, query, headers, body, and responses independently. |
 | LOG-001 | CONFIRMED | Official optional/default template | Integrate Pino logging. |
-| LOG-002 | PROPOSED | Official optional | Provide structured request logs, correlation, redaction, child loggers, and serializers without forcing pretty output in production. |
+| LOG-002 | CONFIRMED | Official optional | Provide structured request logs, correlation, redaction, child loggers, and serializers without forcing pretty output in production. |
 | AUTHN-001 | CONFIRMED | Official optional | Provide authentication integration. |
 | AUTHN-002 | PROPOSED | External adapter | Strategies return a framework-neutral principal or anonymous result; provider SDKs remain outside core. |
 | AUTHZ-001 | CONFIRMED | Official optional | Support authorization independently of authentication. |

@@ -1,0 +1,43 @@
+{
+  "name": "@rovixjs-internal/logger-pino",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Official Pino structured logging integration, request correlation, serializers, and lifecycle support for RovixJS",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "tsc -b tsconfig.json --clean",
+    "typecheck": "tsc -b tsconfig.json --pretty false"
+  },
+  "dependencies": {
+    "@rovixjs-internal/core": "workspace:*",
+    "@rovixjs-internal/http": "workspace:*"
+  },
+  "peerDependencies": {
+    "pino": ">=9.0.0",
+    "pino-pretty": ">=10.0.0"
+  },
+  "peerDependenciesMeta": {
+    "pino": {
+      "optional": true
+    },
+    "pino-pretty": {
+      "optional": true
+    }
+  }
+}
