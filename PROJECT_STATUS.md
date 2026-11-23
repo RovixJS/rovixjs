@@ -2,7 +2,9 @@
 
 Last verified: 2026-11-23
 
-Latest completed delivery: Phase 09 - CLI, Project Generator & Modernization [Verified & Modernized] (ADR-036)
+Latest completed delivery: Phase 10 - Testing, Benchmarking and Optimization [Verified]
+
+Current active delivery: Phase 11 - Documentation and Official Website [In progress]
 
 Phase 05 commit: `43a9deb0c036eb948d55c5bac20d198b93ffebe9` (`feat(router): implement routing and middleware engine`)
 Phase 06 commit: `dfe12a7135ae4a4feeb1bd1092ab480ee9616d97` (`feat(core): implement phase 06 dependency injection and feature system`)
@@ -10,6 +12,8 @@ Phase 07 commit: `7b473ac534be01f7831fdbcf8e81881ae4262143` (`feat(security): im
 Phase 08.4 commit: `de11dde5896a24446c7fc73ad417079234850fa3` (`feat(database): implement Mongoose adapter (Phase 08.4)`)
 Phase 08 commit: `1587a6d` (`feat(observability): implement tracing and metrics foundation`)
 Phase 09 commit: `d2539c4` (`feat(cli): modernize starters with observability and add route generator (Phase 09)`)
+Phase 10 commit: `c51111c` (`perf(core): implement benchmarking and optimize framework hot paths`)
+Phase 11 website progress commit: `548f3c1` (`feat(website): harden Phase 11 design and benchmark evidence`) in the independent `rovixjs-website` repository
 
 ## Current state
 
@@ -270,6 +274,20 @@ The Phase 10 delivery and performance optimization recorded:
 - passing clean packed tarball validation (`pnpm validate:packages`) with all 12 packages packed and verified in an isolated TypeScript consumer;
 - passing recursive workspace check (`pnpm validate:workspace`) across all 14 workspace projects.
 
+### Phase 11 website progress
+
+Phase 11 remains in progress. The independent `rovixjs-website` repository now has a verified RovixJS-backed React 19 SSR documentation experience at commit `548f3c1`:
+
+- premium responsive light/dark design, self-hosted typography, official brand assets, interactive CLI sequence, architecture explorer, local documentation search, copy controls, and mobile navigation;
+- native RovixJS server integration with SSR, hydration, static asset delivery, CSP nonces, request cancellation, HEAD semantics, JSON APIs, and graceful cleanup;
+- 13 searchable documentation routes with SSR JSON-LD breadcrumbs;
+- homepage performance presentation restricted to committed Phase 10 telemetry; unverified external-framework comparisons and unreleased `v1.0.0` claims are regression-tested as absent;
+- passing strict TypeScript check and production client/server builds;
+- passing six-suite website validation: 11 security tests, 7 request/response bridge tests, 5 hydration tests, 71 live integration/performance tests, 31 real-browser tests, and 13 real-browser theme tests;
+- recorded live website SSR sample: p50 6.45 ms and p95 8.98 ms across 50 consecutive local requests on the verification host. This is evidence from that run, not a portable production budget.
+
+The Phase 11 exit gate is not yet complete. Remaining work includes compiled documentation-example CI, versioned documentation, a recorded new-user usability review, formal accessibility auditing, a stable site performance budget, client bundle splitting (the current production build warns about a 681.38 kB minified entry chunk), deployment/operations evidence, and configuring a remote for the independent website repository.
+
 ### Phase 09.4 verification
 
 The Phase 09.4 delivery and final stabilization recorded:
@@ -443,7 +461,7 @@ The Phase 05 delivery at commit `43a9deb0c036eb948d55c5bac20d198b93ffebe9` recor
 - No automatic filesystem feature discovery or production feature manifests (deferred to later tooling/manifest phases).
 - No automatic HEAD/OPTIONS behavior, 405 negotiation, trailing-slash redirects, host/version constraints, or optional/constrained route parameters.
 - No shared request injection or complete HTTP adapter conformance package.
-- No official Pino logging package, documentation site, VS Code extension, or public testing package.
+- No VS Code extension or public testing package. The independent documentation website exists but Phase 11 release gates remain incomplete.
 - No process-signal/automatic-exit integration, default HTTP engine decision, or comparative engine benchmark.
 - No approved minimum Node.js version, CommonJS policy, public npm scope/names, license, support matrix, numeric performance budgets, coverage thresholds, or release policy.
 - No public npm release exists (packages are private at `0.0.0`).
@@ -452,12 +470,11 @@ The Phase 05 delivery at commit `43a9deb0c036eb948d55c5bac20d198b93ffebe9` recor
 
 - `ROUTE-010`: final file-based routing and public manual-routing syntax.
 - `OPEN-004`: production route-manifest syntax and schema.
-- `ADR-031`: Phase 08 database integration architecture design and multi-package roadmap.
-
-None of these decisions may be implemented, finalized, or inferred without explicit owner approval. Note that `OPEN-005` (concise non-decorator dependency metadata syntax) was resolved and approved via `ADR-029` (hybrid constructor metadata). Other pending decisions are indexed in `docs/architecture/DECISIONS.md`.
+  None of these decisions may be implemented, finalized, or inferred without explicit owner approval. Note that `OPEN-005` (concise non-decorator dependency metadata syntax) was resolved and approved via `ADR-029` (hybrid constructor metadata). Other pending decisions are indexed in `docs/architecture/DECISIONS.md`.
 
 ## Immediate next steps
 
-1. Phase 09 (CLI and Project Generator: Phases 09.1, 09.2, 09.3, 09.4) completed, stabilized, and validated across all matrices.
-2. Proceed to Phase 10: Testing, Benchmarking and Optimization following project roadmap.
-3. Obtain owner decisions for `ROUTE-010` and `OPEN-004` before any file discovery or manifest implementation.
+1. Continue Phase 11 by adding CI compilation/execution coverage for published documentation examples.
+2. Establish measured accessibility and site performance budgets, then address the current oversized client entry bundle.
+3. Configure and push the independent `rovixjs-website` repository remote before deployment work.
+4. Obtain owner decisions for `ROUTE-010` and `OPEN-004` before any file discovery or manifest implementation.
