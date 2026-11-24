@@ -1,10 +1,10 @@
 # Project Status
 
-Last verified: 2026-11-23
+Last verified: 2026-11-24
 
-Latest completed delivery: Phase 10 - Testing, Benchmarking and Optimization [Verified]
+Latest completed delivery: Phase 12 - Documentation Content & Developer Experience Audit [Verified]
 
-Current active delivery: Phase 11 - Documentation and Official Website [In progress]
+Current active delivery: Phase 12 - Documentation Content & Developer Experience Audit [Completed]
 
 Phase 05 commit: `43a9deb0c036eb948d55c5bac20d198b93ffebe9` (`feat(router): implement routing and middleware engine`)
 Phase 06 commit: `dfe12a7135ae4a4feeb1bd1092ab480ee9616d97` (`feat(core): implement phase 06 dependency injection and feature system`)
@@ -14,6 +14,7 @@ Phase 08 commit: `1587a6d` (`feat(observability): implement tracing and metrics 
 Phase 09 commit: `d2539c4` (`feat(cli): modernize starters with observability and add route generator (Phase 09)`)
 Phase 10 commit: `c51111c` (`perf(core): implement benchmarking and optimize framework hot paths`)
 Phase 11 website progress commit: `4bbcf07` (`feat(docs): automated compilation and execution tests for documentation examples`) in the independent `rovixjs-website` repository
+Phase 12 content & DX audit: Completed and verified across `rovixjs` and `rovixjs-website` repositories (`docs/development/phase-12-content-dx-audit.md`)
 
 ## Current state
 
@@ -57,6 +58,7 @@ All current `@rovixjs-internal/*` packages are private at `0.0.0`. Their names a
 | 09.4 - Final stabilization & release readiness    | Completed | Ecosystem-wide stabilization, multi-starter E2E matrix verification (Minimal, Prisma, Drizzle, Mongoose), live socket execution, cross-platform CI verification (Windows/Linux), 100% manifest-driven runtime checks, --cwd generator options, and comprehensive release readiness audit                                                                                        | `docs/development/phase-09-4-final-audit-report.md`, `docs/development/phase-09-4-remediation-report.md`, `docs/development/phase-09-4-e2e-report.md`, `tests/cli-e2e-matrix.test.ts`, ADR-032              |
 | 09.5 - Starter & generator modernization          | Completed | Starter templates modernized with Phase 06/07/08 observability, Pino logger, and body parsing (`bodyParser: true`), route generator (`rovix generate route`), and expanded doctor diagnostics                                                                                                                                                                                   | `docs/development/phase-09-cli-project-generator.md`, `tests/cli-*.test.ts`, ADR-036                                                                                                                        |
 | 10 - Testing, benchmarking and optimization       | Completed | Dedicated 9-category benchmark infrastructure (`benchmarks/`), Native Node.js comparative evidence, hot-path zero-tuple header & response optimizations, fast-path percent-decoding & single route-context allocation, cached DI singleton resolution, and automated performance regression test suite (`tests/performance-regression.test.ts`)                                 | `docs/development/phase-10-benchmarking.md`, `docs/development/phase-10-optimization-report.md`, `tests/performance-regression.test.ts`, `benchmarks/results/`                                              |
+| 12 - Documentation content & DX audit             | Completed | Complete documentation accuracy audit, Mongoose/HTTP import corrections, complete 13-section Users CRUD tutorial with Drizzle ORM, Zod Standard Schema, constructor DI, Vitest tests, database compatibility matrix, auth/pagination/error tutorials, and automated code verification (71 examples, 7 TS projects, 9 execution fixtures, 87 assertions) | `docs/development/phase-12-content-dx-audit.md`, `docs/DOCUMENTATION_VERIFICATION.md`                                                                                                                      |
 
 Implementation of a proposed design records evidence; it does not automatically change the proposal or pending status in the master specification or decision registry.
 

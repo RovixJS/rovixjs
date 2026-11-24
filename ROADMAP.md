@@ -380,11 +380,17 @@ Stable APIs, CLI outputs, examples, and release/versioning model.
 
 ### Current state
 
-Phase 11 is in progress. The Website Compatibility Audit has been completed and verified in `docs/audits/WEBSITE_COMPATIBILITY_AUDIT.md`. It confirms that the existing RovixJS architecture (`@rovixjs-internal/node`, `@rovixjs-internal/router`, `@rovixjs-internal/security`) supports the official website using synchronous SSR (`renderToString`) and clean API routing without requiring architectural refactoring. Website integration contracts, API specifications, and development plans are established in `docs/website/`.
+Phase 11 (Documentation and Official Website) progress is documented in `docs/development/phase-11-website-progress.md` and the Phase 12 Documentation Content & Developer Experience Audit (`docs/development/phase-12-content-dx-audit.md`). The Website Compatibility Audit has been completed and verified in `docs/audits/WEBSITE_COMPATIBILITY_AUDIT.md`. It confirms that the existing RovixJS architecture (`@rovixjs-internal/node`, `@rovixjs-internal/router`, `@rovixjs-internal/security`) supports the official website using synchronous SSR (`renderToString`) and clean API routing without requiring architectural refactoring.
 
-The independent `rovixjs-website` repository now records a validated SSR documentation and brand experience with automated documentation code example verification at commit `4bbcf07`. Seven website suites pass across security, request/response bridging, hydration, live HTTP integration, real-browser behavior, theme switching, and documentation code example verification (51 audited examples, 6 virtual TS projects compiled, 8 execution fixtures passing 67 assertions). Homepage performance content is constrained to reproducible Phase 10 evidence and the site is explicitly labeled as an unreleased preview.
+The independent `rovixjs-website` repository now records a validated SSR documentation and brand experience with an expanded automated documentation code example verification harness:
+- 71 audited documentation code blocks across 14 server-rendered routes (including `/docs/crud-tutorial`);
+- 7 virtual TypeScript multi-file projects compiled with zero errors;
+- 9 isolated runtime execution fixtures verifying 87 deterministic assertions;
+- Complete Users CRUD tutorial with Drizzle ORM, Zod validation, constructor DI, and Vitest endpoint tests;
+- Real-world guides for auth/role guards, query pagination/filtering, and domain error translation;
+- 7/7 website test suites passing (100%) across unit security, fetch bridge, React hydration, live integration, real Chromium browser, theme switching, and documentation verification.
 
-Phase 11 is not complete: version switching and the new-user usability review remain outstanding, formal accessibility and site performance budgets are not recorded, the client build reports an oversized 689.93 kB minified entry chunk, and the independent website repository has no configured remote or deployment evidence. See `docs/development/phase-11-website-progress.md`.
+Remaining Phase 11 gates: version switching and the new-user usability review remain outstanding, formal accessibility and site performance budgets are not recorded, the client build reports an oversized 733 kB minified entry chunk, and the independent website repository has no configured remote or deployment evidence. See `docs/development/phase-11-website-progress.md` and `docs/development/phase-12-content-dx-audit.md`.
 
 ## Phase 12: VS Code Extension
 
