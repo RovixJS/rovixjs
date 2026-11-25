@@ -2,7 +2,9 @@
 
 Official standalone project initializer and scaffolding CLI for **RovixJS**, a performance-first, lightweight, production-oriented Node.js backend framework.
 
-`create-rovixjs` scaffolds complete, production-ready RovixJS applications with zero runtime dependencies. It features an interactive terminal wizard, deterministic non-interactive CLI flags, declarative JSON plan files, transactional parent-filesystem staging, and automated package manager and Git integration.
+`create-rovixjs` scaffolds complete, runnable RovixJS applications with zero runtime dependencies. It provides an interactive terminal wizard, deterministic non-interactive CLI flags, declarative JSON plan files, transactional parent-filesystem staging, and decoupled package manager and Git initialization.
+
+For a complete step-by-step walkthrough—including file-by-file explanations, database setup, and building a full feature with `@rovixjs/cli` (`rovix`)—see [CLI Documentation & Practical Tutorials](../../docs/architecture/cli.md).
 
 ---
 
@@ -10,7 +12,7 @@ Official standalone project initializer and scaffolding CLI for **RovixJS**, a p
 
 ### Interactive Wizard
 
-Scaffold a new project interactively:
+Run the interactive wizard without installing anything globally:
 
 ```sh
 npm create rovixjs@latest
@@ -20,19 +22,40 @@ pnpm create rovixjs@latest
 yarn create rovixjs
 ```
 
-Or pass a project name directly:
+Or pass a project directory name directly:
 
 ```sh
 pnpm create rovixjs my-api
 ```
 
+> **Prerequisites**: Node.js `>= 18.3.0` (Node.js 20+ or 22+ LTS recommended). The positional project name must be a valid lowercase npm package name (no `/`, `\`, or `..`). To scaffold into another folder, `cd` into that parent directory first or use `--plan`.
+
 ---
 
 ## Non-Interactive & Automated Usage
 
-`create-rovixjs` fully supports headless and scripted environments (CI/CD, automated templates, container initialization).
+`create-rovixjs` supports headless and scripted environments (CI/CD, automated templates, containers).
 
-### CLI Flags
+### CLI Options
+
+| Flag                              | Short | Values / Type                       | Default                                                       | Description                                             |
+| :-------------------------------- | :---- | :---------------------------------- | :------------------------------------------------------------ | :------------------------------------------------------ |
+| `--starter <type>`                | `-s`  | `minimal` \| `database`             | `minimal`                                                     | Starter archetype                                       |
+| `--database <orm>`                | `-d`  | `prisma` \| `drizzle` \| `mongoose` | `prisma` _(with `--starter database`)_                        | Database ORM/ODM                                        |
+| `--dialect <dialect>`             | —     | `postgresql` \| `mysql` \| `sqlite` | `postgresql` _(for Prisma/Drizzle)_                           | SQL database dialect                                    |
+| `--package-manager <pm>`          | `-p`  | `pnpm` \| `npm` \| `yarn`           | Auto-detected                                                 | Package manager for install and README commands         |
+| `--install`                       | —     | boolean                             | `true`                                                        | Run `<pm> install` after scaffolding                    |
+| `--skip-install` / `--no-install` | —     | boolean                             | —                                                             | Skip dependency installation                            |
+| `--git`                           | —     | boolean                             | `true`                                                        | Initialize Git and create initial commit                |
+| `--skip-git` / `--no-git`         | —     | boolean                             | —                                                             | Skip Git initialization                                 |
+| `--plan <file.json>`              | —     | file path                           | —                                                             | Load declarative JSON plan (runs non-interactively)     |
+| `--yes`                           | `-y`  | boolean                             | `false`                                                       | Accept flag/default answers without interactive prompts |
+| `--dry-run`                       | —     | boolean                             | `false`                                                       | Simulate scaffolding without writing files              |
+| `--package-scope <scope>`         | —     | `@rovixjs` \| `@rovixjs-internal`   | `@rovixjs-internal` _(unless `ROVIXJS_PUBLIC_PACKAGES=true`)_ | Override package import scope                           |
+| `--help`                          | `-h`  | boolean                             | —                                                             | Display help message                                    |
+| `--version`                       | `-v`  | boolean                             | —                                                             | Display version (`create-rovixjs v0.0.0`)               |
+
+### Examples
 
 ```sh
 # Minimal starter with pnpm
@@ -41,8 +64,8 @@ pnpm create rovixjs my-service --starter minimal --package-manager pnpm --yes
 # Database starter with Drizzle ORM and PostgreSQL
 pnpm create rovixjs my-drizzle-api --starter database --database drizzle --dialect postgresql --yes
 
-# Database starter with Prisma ORM
-pnpm create rovixjs my-prisma-api --starter database --database prisma --dialect postgresql --yes
+# Database starter with Prisma ORM and SQLite
+pnpm create rovixjs my-prisma-api --starter database --database prisma --dialect sqlite --yes
 
 # Database starter with Mongoose (MongoDB)
 pnpm create rovixjs my-mongo-api --starter database --database mongoose --yes
@@ -50,18 +73,18 @@ pnpm create rovixjs my-mongo-api --starter database --database mongoose --yes
 # Scaffold without installing dependencies or initializing git
 pnpm create rovixjs custom-app --starter minimal --skip-install --skip-git --yes
 
-# Dry run (verify options and simulated file tree without writing to disk)
-pnpm create rovixjs test-app --starter minimal --dry-run
+# Dry run (verify plan without writing to disk)
+pnpm create rovixjs test-app --starter minimal --dry-run --yes
 ```
 
 ### JSON Plan File (`--plan`)
 
-For repeatable, version-controlled scaffolding across environments, you can define a declarative plan file:
+For repeatable scaffolding across environments, define a declarative plan file:
 
 ```json
 {
   "projectName": "billing-service",
-  "targetDirectory": "/projects/billing-service",
+  "targetDirectory": "./billing-service",
   "starter": "database",
   "database": "drizzle",
   "dialect": "postgresql",
@@ -81,39 +104,33 @@ pnpm create rovixjs --plan ./billing-service.plan.json
 
 ## Available Starter Templates
 
-### 1. Minimal Starter (Stateless)
+All starters generate `tsconfig.json` (`NodeNext` ESM, `strict: true`), `vitest.config.ts`, `.gitignore`, `.prettierrc`, `.env.example`, `src/config.ts`, `src/server.ts`, `src/app.ts`, `tests/app.test.ts`, and include `observability()`, `@rovixjs-internal/logger-pino` (or `@rovixjs/logger-pino`), `securityPreset`, `createHttpErrorHandler`, `bodyParser: true`, and `@rovixjs-internal/cli` (`"generate": "rovix"`).
+
+### 1. Minimal Starter (`--starter minimal`)
 
 Recommended for microservices, gateways, stateless APIs, and serverless compute.
 
 - **Zero database dependencies** — fast startup, minimal footprint.
-- Built-in centralized error handling with `createHttpErrorHandler`.
-- Production security headers via `@rovixjs-internal/security` preset.
-- Health checks:
-  - `/health/live`: Unconditional liveness probe for Kubernetes/Docker.
-  - `/health/ready`: Readiness probe.
-- Example REST feature with input validation using `@rovixjs-internal/validation`.
-- Comprehensive Vitest unit and HTTP integration test suite.
+- Health probes: `/health/live` (liveness) and `/health/ready` (readiness).
+- Example feature (`src/features/greeting/greeting.feature.ts`) with `GET /api/greeting` and `POST /api/greeting`.
+- Unit and HTTP E2E tests (`src/features/health/health.test.ts`, `src/features/greeting/greeting.test.ts`, `tests/app.test.ts`).
 
-### 2. Database Starters
+### 2. Database Starter (`--starter database`)
 
-Recommended for data-backed applications, stateful APIs, and full-stack backends. Each starter includes real ORM/ODM integration, lifecycle management, connection health monitoring, and dependency-injected services.
+Recommended for data-backed backends. Requires configuring `.env` / environment variables and running the selected database service before executing migrations or database-backed endpoints.
 
 - **Prisma (`--starter database --database prisma`)**:
-  - Official `@rovixjs-internal/db-prisma` adapter integration.
-  - Type-safe Prisma Client injected via `getPrismaToken()`.
-  - Production `schema.prisma` configuration and migration scripts (`db:generate`, `db:migrate`, `db:studio`).
-  - Read-write user repository feature and database-aware readiness health probe.
+  - Generates `prisma/schema.prisma`, `src/database/prisma.ts`, `src/features/users/users.service.ts`, and `src/features/users/users.feature.ts`.
+  - Injects native `PrismaClient` via `getPrismaToken()`.
+  - Adds scripts: `db:generate`, `db:migrate`, `db:studio`.
 - **Drizzle ORM (`--starter database --database drizzle`)**:
-  - Official `@rovixjs-internal/db-drizzle` adapter integration.
-  - Supports PostgreSQL (`pg`), MySQL, and SQLite.
-  - Declarative schema in `src/database/schema.ts` and `drizzle.config.ts`.
-  - Type-safe Drizzle database client injected via `getDrizzleToken()`.
-  - Read-write user service and database-aware readiness health probe.
+  - Supports `--dialect postgresql` (`pg`), `mysql` (`mysql2`), and `sqlite` (`better-sqlite3`).
+  - Generates `drizzle.config.ts`, `src/database/schema.ts`, `src/database/connection.ts`, `src/features/users/users.service.ts`, and `src/features/users/users.feature.ts`.
+  - Injects native Drizzle database client via `getDrizzleToken()`.
+  - Adds scripts: `db:generate`, `db:migrate`, `db:studio`.
 - **Mongoose (`--starter database --database mongoose`)**:
-  - Official `@rovixjs-internal/db-mongoose` adapter integration.
-  - Document-oriented MongoDB connection lifecycle and graceful shutdown.
-  - Type-safe Mongoose models injected via `getMongooseModelToken()`.
-  - Read-write user feature and connection-state readiness health probe.
+  - Generates `src/database/models/user.model.ts`, `src/database/connection.ts`, `src/features/users/users.service.ts`, and `src/features/users/users.feature.ts`.
+  - Injects native `Connection` and `Model` via `getMongooseToken()` and `getMongooseModelToken("User")`.
 
 ---
 
@@ -121,39 +138,34 @@ Recommended for data-backed applications, stateful APIs, and full-stack backends
 
 ### Transactional Filesystem Staging
 
-`create-rovixjs` guarantees that partial generations, unhandled errors, or unexpected process terminations never leave half-written, broken projects in user directories:
+`create-rovixjs` guarantees that partial generations or process interruptions never leave half-written projects:
 
-1. **Sibling Staging**: Templates are staged inside a temporary sibling folder in the target destination's parent directory (`.rovixjs-staging-<uuid>`). Staging in the same filesystem prevents `EXDEV` cross-device link errors.
-2. **Integrity Verification**: Critical files (`package.json`, `tsconfig.json`, `src/server.ts`, `src/app.ts`) are verified before anything is published.
-3. **Atomic Publish**: Staged files are moved to the target directory via atomic directory rename (`fs.rename`).
-4. **Signal Cleanup**: Process interruptions (`SIGINT`, `SIGTERM`, unhandled exceptions) trigger immediate cleanup of staging directories.
+1. **Sibling Staging**: Templates are written to `.rovixjs-staging-<uuid>` inside the destination's parent directory (same filesystem volume, avoiding `EXDEV` cross-device errors).
+2. **Integrity Verification**: Critical files (`package.json`, `tsconfig.json`, `src/server.ts`, `src/app.ts`) are validated before publishing.
+3. **Atomic Publish**: Staged files move to the destination via `fs.rename`.
+4. **Signal Cleanup**: `SIGINT`, `SIGTERM`, and errors remove staging directories safely.
 
 ### Existing Directory Protection
 
-- Target directories that do not exist or are completely empty are safely initialized.
-- Target directories containing existing files will immediately abort scaffolding with an actionable diagnostic message. `create-rovixjs` will **never** merge, overwrite, or clobber user files.
+- New or empty directories are allowed.
+- Non-empty directories abort immediately—`create-rovixjs` **never** merges or overwrites existing files.
 
 ### Decoupled Tooling
 
-- Filesystem generation is strictly decoupled from package manager execution and Git initialization.
-- If package manager installation or Git setup fails (e.g., due to temporary network failure or missing local binary), the scaffolded files remain completely intact and valid, and actionable manual recovery commands are printed to the terminal.
+- Filesystem scaffolding is decoupled from `<pm> install` and `git init`. If installation fails (for example, offline environment), generated source files remain intact and manual recovery commands are printed.
 
 ---
 
 ## Programmatic API
 
-`create-rovixjs` exports a programmatic TypeScript API for programmatic embedding:
-
 ```ts
 import { generateProject, compileProjectPlan, validateProjectName } from "create-rovixjs";
 
-// Validate project name
 const validation = validateProjectName("my-api");
 if (!validation.valid) {
   throw new Error(validation.error);
 }
 
-// Scaffold project programmatically
 const plan = compileProjectPlan({
   projectName: "my-api",
   starter: "minimal",
@@ -167,6 +179,18 @@ console.log(`Created ${result.filesCreated.length} files in ${result.targetDirec
 ```
 
 ---
+
+## Troubleshooting
+
+- **Path error on project name**: Passing `./apps/my-api` fails validation because `/` and `\` are disallowed in package names. `cd` into `./apps` first or use `--plan`.
+- **`.env` variables not loaded**: `src/config.ts` reads `process.env` directly. Export variables in your shell or run Node.js 20.6+ with `NODE_OPTIONS="--env-file=.env"`.
+
+---
+
+## Related Documentation
+
+- [RovixJS CLI Documentation & Practical Tutorials](../../docs/architecture/cli.md)
+- [`@rovixjs/cli` (`rovix`) README](../cli/README.md)
 
 ## License
 
