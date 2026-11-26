@@ -1,67 +1,99 @@
 # RovixJS
 
-RovixJS is a planned production-grade, TypeScript-first backend framework for Node.js. Its priorities, in order, are performance, security, developer experience, scalability, maintainability, and reliability.
+RovixJS is an independent, TypeScript-first backend framework built specifically for **Node.js**. It uses a **feature-oriented, function-first hybrid architecture** without mandatory NestJS-style decorators, `reflect-metadata`, or synthetic database abstractions (`ADR-017`).
 
-> Project status: Phase 05's manual routing and middleware delivery is complete on the Phase 04 HTTP foundation. File-route discovery and production manifests remain owner-gated; default-engine selection and public DI/feature APIs are unresolved, and no public release exists.
+When design trade-offs arise, RovixJS follows a strict value hierarchy (`VISION-008`):
 
-## Design direction
+$$\text{Performance} \succ \text{Security} \succ \text{Developer Experience} \succ \text{Scalability} \succ \text{Maintainability} \succ \text{Reliability}$$
 
-- Feature-based applications with function-first APIs and classes where they add value.
-- Lightweight mandatory core with dependency-heavy capabilities in optional packages.
-- Constructor-based dependency injection with automatic graph resolution and explicit overrides.
-- File-based and manual routing, with development discovery and production manifests.
-- Adapter-based HTTP, database, validation, authentication, and infrastructure integration.
-- Secure defaults, centralized errors, Pino logging integration, and built-in testing support.
-- TypeScript-first authoring with supported JavaScript projects and normal Node.js ecosystem interoperability.
+> [!NOTE]
+> **Workspace & Release Status**: Phases 01–10 are implemented and verified across 14 private workspace packages under `@rovixjs-internal/*` (plus `create-rovixjs`). Public npm publication remains a deferred Phase 13 release gate; use `@rovixjs-internal/*` imports inside this monorepo. See [Project Status](./PROJECT_STATUS.md).
 
-## Canonical project documents
+---
 
-Every AI coding agent must read [AGENTS.md](./AGENTS.md) first. Repository documentation and verified implementation are authoritative; previous chat history is not.
+## Quick Start
 
-- [Master requirements and status ledger](./ROVIXJS_MASTER_SPEC.md)
-- [Canonical architecture](./docs/architecture/ARCHITECTURE.md)
-- [Architecture decision index](./docs/architecture/DECISIONS.md)
-- [Current project status](./PROJECT_STATUS.md)
-- [Implementation roadmap](./ROADMAP.md)
+**File:** `src/server.ts`
 
-Detailed supporting architecture documents are:
+```ts
+import { createApplication } from "@rovixjs-internal/node";
 
-- [Architecture overview](./docs/architecture/overview.md)
-- [Core design](./docs/architecture/core-design.md)
-- [Package structure](./docs/architecture/package-structure.md)
-- [Dependency management](./docs/architecture/dependency-management.md)
-- [Routing design](./docs/architecture/routing-design.md)
-- [Build system](./docs/architecture/build-system.md)
-- [Security](./docs/architecture/security.md)
-- [Performance](./docs/architecture/performance.md)
-- [CLI and generator](./docs/architecture/cli.md)
-- [Testing](./docs/architecture/testing.md)
+const app = createApplication({
+  bodyParser: true,
+});
 
-## Repository state
+app.get("/health", (ctx) => {
+  return ctx.json({ status: "ok", timestamp: new Date().toISOString() });
+});
 
-The repository is a private pnpm workspace with strict TypeScript, ESM-first package boundaries, ESLint, Prettier, Vitest, package-consumer validation, Changesets configuration, and CI validation. Phase 03 adds deterministic Core initialization, rollback, bounded shutdown, immutable/redacted configuration, errors, resources, and a private provider graph. Phase 04 adds transport-neutral HTTP contracts and a dependency-free Node.js server integrated through Core resource ownership. Phase 05 adds precompiled static/dynamic/catch-all routing and guarded async middleware without changing the Node adapter. The `0.0.0` versions and `@rovixjs-internal/*` names are private placeholders, not release decisions.
+app.post("/greeting", async (ctx) => {
+  const payload = await ctx.readJson<{ name?: string }>();
+  const name =
+    typeof payload?.name === "string" && payload.name.length > 0 ? payload.name : "world";
+  return ctx.json({ message: `Hello, ${name}!` }, 201);
+});
 
-Phase 02 developer documentation:
+const address = await app.listen(3000, "127.0.0.1");
+console.log(`Listening on http://${address.host}:${String(address.port)}`);
+```
 
-- [Monorepo and package conventions](./docs/development/monorepo.md)
-- [Toolchain, testing, and CI](./docs/development/toolchain.md)
+New to RovixJS? Start with the [Getting Started Guide](./docs/guides/getting-started.md) or browse the full [Documentation Hub](./docs/README.md).
 
-Phase 03 developer documentation:
+---
 
-- [Core lifecycle implementation and requirement checklist](./docs/development/phase-03-core-lifecycle.md)
+## Core Design Principles
 
-Phase 04 developer documentation:
+- **Zero-Ceremony Hybrid Architecture**: Author endpoints with concise functions (`defineFeature`, `app.get(...)`) or class controllers (`defineController`) and constructor DI (`static readonly inject`) with zero decorators or runtime reflection (`ADR-001`, `ADR-029`).
+- **Precompilation Over Request-Time Reflection**: Route radix tries, dependency graphs, middleware chains, and header compilers resolve at startup.
+- **Transactional Lifecycle State Machine**: Explicit `created -> initializing -> ready -> shuttingDown -> stopped | failed` states with reverse rollback on startup errors and bounded graceful drain (`ADR-023`).
+- **Transport Neutrality**: `packages/http` defines transport-free contracts (`HttpRequest`, `HttpResponse`, RFC 7807 `createHttpErrorHandler`), while `packages/node` bridges native Node.js sockets (`ADR-026`, `ADR-027`).
+- **Secure by Default**: Built-in security headers, strict CORS, `timingSafeEqual` CSRF protection, CIDR-verified proxy trust, streaming body limits, prototype-pollution stripping, and secret redaction (`ADR-030`).
+- **Native ORM Freedom (`ADR-017`)**: Connect Prisma, Drizzle, or Mongoose with native client access, lifecycle ownership, health checks, and credential redaction.
 
-- [HTTP integration implementation and requirement checklist](./docs/development/phase-04-http-integration.md)
+---
 
-Phase 05 developer documentation:
+## Workspace Package Overview
 
-- [Routing and middleware implementation and requirement checklist](./docs/development/phase-05-routing-middleware.md)
+| Package                   | Workspace Name                    | Responsibility                                                 | Docs                                          |
+| :------------------------ | :-------------------------------- | :------------------------------------------------------------- | :-------------------------------------------- |
+| `packages/core`           | `@rovixjs-internal/core`          | Lifecycle state machine, DI containers, features, config       | [README](./packages/core/README.md)           |
+| `packages/http`           | `@rovixjs-internal/http`          | Transport-neutral HTTP contracts, response helpers, RFC 7807   | [README](./packages/http/README.md)           |
+| `packages/router`         | `@rovixjs-internal/router`        | Precompiled radix tries, `RouteContext`, middleware, 405/HEAD  | [README](./packages/router/README.md)         |
+| `packages/node`           | `@rovixjs-internal/node`          | `node:http` server adapter, socket drain, `createApplication`  | [README](./packages/node/README.md)           |
+| `packages/validation`     | `@rovixjs-internal/validation`    | Standard Schema v1 & custom validation middleware              | [README](./packages/validation/README.md)     |
+| `packages/security`       | `@rovixjs-internal/security`      | Headers, CORS, CSRF, CIDR proxy trust, rate limit, timeout     | [README](./packages/security/README.md)       |
+| `packages/database`       | `@rovixjs-internal/database`      | Database contracts, registry, health checks, mock adapter      | [README](./packages/database/README.md)       |
+| `packages/db-prisma`      | `@rovixjs-internal/db-prisma`     | Prisma native client adapter, health checks, transactions      | [README](./packages/db-prisma/README.md)      |
+| `packages/db-drizzle`     | `@rovixjs-internal/db-drizzle`    | Drizzle native client adapter & automated pool teardown        | [README](./packages/db-drizzle/README.md)     |
+| `packages/db-mongoose`    | `@rovixjs-internal/db-mongoose`   | Mongoose `createConnection()` adapter & model registration     | [README](./packages/db-mongoose/README.md)    |
+| `packages/logger-pino`    | `@rovixjs-internal/logger-pino`   | Pino child loggers, request correlation, deep secret redaction | [README](./packages/logger-pino/README.md)    |
+| `packages/observability`  | `@rovixjs-internal/observability` | W3C tracing, AsyncLocalStorage spans, Prometheus metrics       | [README](./packages/observability/README.md)  |
+| `packages/create-rovixjs` | `create-rovixjs`                  | Zero-dependency interactive & CI starter generator CLI         | [README](./packages/create-rovixjs/README.md) |
+| `packages/cli`            | `@rovixjs-internal/cli`           | Code generators (`rovix generate`) and `rovix doctor`          | [README](./packages/cli/README.md)            |
 
-## Contributing
+---
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md). HTTP and routing changes must preserve the `router -> http`, `node -> http`, and `node -> core` dependency direction. File discovery/manifests, public DI/features, process signals, and optional integrations remain deferred.
+## Documentation Learning Paths
 
-## License and release
+Explore the structured learning system in the **[Documentation Hub](./docs/README.md)**:
 
-The license, npm scope, supported Node.js baseline, public API stability policy, and first release version are pending owner decisions. RovixJS has not been published.
+- **Start Building**: [Getting Started](./docs/guides/getting-started.md) · [CLI & Starters](./docs/architecture/cli.md)
+- **Core Concepts**: [Application & Lifecycle](./docs/guides/application-and-lifecycle.md) · [Configuration](./docs/guides/configuration.md) · [DI & Features](./docs/guides/dependency-injection-and-features.md)
+- **Web & Security**: [HTTP & Error Handling](./docs/guides/http-and-error-handling.md) · [Routing & Middleware](./docs/guides/routing-and-middleware.md) · [Request Body Parsing](./docs/architecture/body-parsing.md) · [Validation](./docs/guides/validation.md) · [Security](./docs/guides/security.md)
+- **Data & Operations**: [Database Integration](./docs/guides/database.md) · [Logging & Observability](./docs/guides/logging-and-observability.md) · [Testing](./docs/guides/testing.md) · [Deployment](./docs/guides/deployment.md)
+- **Standards & Governance**: [Documentation Standard](./docs/development/documentation-standards.md) · [Documentation Audit](./docs/development/documentation-audit.md) · [AGENTS.md](./AGENTS.md) · [DECISIONS.md](./docs/architecture/DECISIONS.md) · [PROJECT_STATUS.md](./PROJECT_STATUS.md)
+
+---
+
+## Monorepo Commands
+
+```sh
+pnpm install --frozen-lockfile   # Install workspace dependencies
+pnpm validate                    # Format, lint, typecheck, build, test, package verification
+pnpm test                        # Build and execute Vitest suites + contract checks
+pnpm typecheck                   # Run strict TypeScript project references check
+pnpm lint                        # Run ESLint with --max-warnings 0
+pnpm format:check                # Check Prettier formatting
+```
+
+See [Monorepo Conventions](./docs/development/monorepo.md) and [Toolchain Reference](./docs/development/toolchain.md) for workspace development details.
