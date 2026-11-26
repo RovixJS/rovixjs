@@ -145,7 +145,10 @@ export async function startServer(overridePort?: number, overrideHost?: string) 
   app.get("/metrics", createPrometheusMetricsHandler(obs.metrics));
 
   const cfg = configDef.defaults as ProdConfig;
-  const addr = await app.listen(overridePort ?? cfg.port, overrideHost ?? cfg.host);
+  const envPort = process.env["PORT"] !== undefined ? Number(process.env["PORT"]) : cfg.port;
+  const host = overrideHost ?? process.env["HOST"] ?? cfg.host;
+  const port = overridePort ?? (Number.isInteger(envPort) && envPort >= 0 ? envPort : cfg.port);
+  const addr = await app.listen(port, host);
 
   return { app, addr };
 }
@@ -193,7 +196,7 @@ Before shipping builds or container images:
 
 ```sh
 pnpm build                    # Compile TypeScript ESM build targets to dist/
-npx rovix doctor --strict     # Verify package integrity, TS strictness, and env redaction
+npx rovix doctor              # Verify package integrity, TS strictness, and env redaction
 NODE_ENV=production node dist/entrypoint.js
 ```
 

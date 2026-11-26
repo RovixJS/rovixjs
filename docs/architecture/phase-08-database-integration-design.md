@@ -6,6 +6,9 @@ Date: 2026-11-11
 
 Authority: `ROVIXJS_MASTER_SPEC.md` (`DB-001` through `DB-005`), `docs/architecture/DECISIONS.md` (`ADR-001`, `ADR-002`, `ADR-006`, `ADR-017`, `ADR-031`), `docs/architecture/ARCHITECTURE.md`.
 
+> [!IMPORTANT]
+> **Documentation Classification — `Historical` & `Planned` Adapters**: This document is the historical Phase 08.0 architecture design specification. Core database contracts (`@rovixjs-internal/database`) and official adapters (`@rovixjs-internal/db-drizzle`, `@rovixjs-internal/db-prisma`, `@rovixjs-internal/db-mongoose`) are **`Current`** per `ADR-031` and documented in [Database Integration](../guides/database.md). `@rovixjs-internal/db-typeorm` (Phase 08.5) and `@rovixjs-internal/db-mikroorm` (Phase 08.6) remain **`Planned`** and are not implemented or shipped in this repository.
+
 ---
 
 ## 1. Architecture Overview

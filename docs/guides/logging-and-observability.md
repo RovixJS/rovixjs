@@ -79,13 +79,13 @@ await app.shutdown();
 - **`createLogger(options?)`**: Creates a Pino-backed `Logger` (`trace`, `debug`, `info`, `warn`, `error`, `fatal`, `child()`, `flush()`, `asCoreLogger()`). Enables deep path redaction by default (`DEFAULT_REDACT_PATHS`, censor `"[REDACTED]"`).
 - **`requestLogger(options?)`**: Middleware generating or propagating `x-request-id`, binding a child logger with `{ reqId, traceId, spanId }`, logging completion/error duration, and storing the logger in a `WeakMap`.
 - **`getRequestLogger(ctx)` / `hasRequestLogger(ctx)`**: Reads the typed `Logger` attached to `ctx`. Throws if `requestLogger` has not run.
-- **`createLoggingFeature(options?)`**: Registers `LOGGER_TOKEN` (singleton) with shutdown flush cleanup and exposes `asCoreLogger()`.
+- **`createLoggingFeature(options?)`**: Registers `getLoggerToken(name)` / `LOGGER_TOKEN` (`singleton`) and `REQUEST_LOGGER_TOKEN` (`request`) inside a Core feature with shutdown `flush()` cleanup (call `.asCoreLogger()` on the `Logger` from `createLogger()` when passing a logger to `ApplicationOptions.logger` or `createHttpErrorHandler`).
 - **`redactSecrets(text)` / `frameworkErrorSerializer` / `requestSerializer` / `responseSerializer`**: Sanitize sensitive URLs, headers, cookies, and error strings.
 
 ### `@rovixjs-internal/observability`
 
 - **`createObservabilityManager(options?)`**: Initializes `{ tracer, metrics, forceFlush(), shutdown() }`. Uses `ParentBasedSampler` when `serviceName` is set (`ALWAYS_ON` otherwise) and attaches an `InMemorySpanExporter` when no custom exporters/processors are provided.
-- **`observability(optionsOrManager?)`**: Request middleware managing W3C `traceparent` / `tracestate` propagation, server spans, AsyncLocalStorage scope, and OpenTelemetry HTTP metrics (`http.server.request.count`, `http.server.request.duration`, `http.server.active_requests`, `http.server.errors.count`).
+- **`observability(optionsOrManager?)`**: Request middleware managing W3C `traceparent` / `tracestate` propagation, server spans, AsyncLocalStorage scope, and OpenTelemetry HTTP metrics (`http.server.request.count`, `http.server.request.duration`, `http.server.active_requests`, `http.server.errors.count`). Under TypeScript `exactOptionalPropertyTypes: true`, parameterize `observability<{ readonly request: HttpRequest }>(...)` when assigning to `createApplication({ observability })` (as shown above).
 - **`getActiveSpan(ctx)` / `getTraceContext(ctx)` / `getMetricsRegistry(ctx)`**: WeakMap-safe typed accessors on `RouteContext`.
 - **`Tracer` (`startSpan`, `startActiveSpan`)** & **`SpanImpl` (`setAttribute`, `setStatus`, `recordException`, `addEvent`, `end`)**: Low-level manual span instrumentation.
 - **`MetricsRegistry` (`createCounter`, `createGauge`, `createHistogram`, `getMetrics`, `flush`, `reset`)** & **`createPrometheusMetricsHandler(registry)`**: Zero-dependency metrics collection and Prometheus text exposition.

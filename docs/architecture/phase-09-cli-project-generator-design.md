@@ -4,6 +4,9 @@
 - **Date**: 2026-11-11
 - **Authority**: `ROVIXJS_MASTER_SPEC.md` (`CLI-001` through `CLI-009`, `CODEGEN-001` through `CODEGEN-004`, `DX-001` through `DX-005`), `docs/architecture/DECISIONS.md` (`ADR-015`, `ADR-016`, `ADR-017`, `OPEN-009`, `ADR-032`), `docs/architecture/adr/adr-032-phase-09-cli-architecture.md`.
 
+> [!IMPORTANT]
+> **Documentation Classification — `Historical` (`Superseded` in Section 7.1 snippets)**: This specification records the Phase 09 pre-implementation design proposal (`ADR-032`). Implemented CLI tooling (`create-rovixjs`, `@rovixjs-internal/cli`, modernized per `ADR-036`) is **`Current`** and documented in [CLI Architecture & User Guide](./cli.md), [`packages/cli/README.md`](../../packages/cli/README.md), and [`packages/create-rovixjs/README.md`](../../packages/create-rovixjs/README.md). Section 7.1 draft patterns—including `securityPreset({ timeout })`, `routes.use(createHttpErrorHandler({ showStackTrace }))`, and `healthFeature.mountRoutes?.(routes)`—are **`Superseded`** by standalone `requestTimeout(...)` middleware, `http: { handleRequestError }`, and explicit route registration helpers (`registerHealthRoutes(routes)`).
+
 ---
 
 ## 1. Executive Summary & Vision

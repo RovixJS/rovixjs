@@ -286,6 +286,7 @@ import {
 import {
   BadRequestError,
   NotFoundError,
+  readJsonBody,
   type NodeHttpRequest,
   type RouteContext,
 } from "@rovixjs-internal/node";
@@ -356,7 +357,7 @@ export const notesFeature = defineFeature<NotesContext>({
       "POST /notes": async (
         ctx: FeatureHandlerContext<NotesContext, RouteContext<NodeHttpRequest>>,
       ) => {
-        const body = await ctx.readJson<{ title?: unknown }>();
+        const body = await readJsonBody<{ title?: unknown }>(ctx.request);
         if (typeof body?.title !== "string" || body.title.trim().length === 0) {
           throw new BadRequestError("Note title is required.");
         }

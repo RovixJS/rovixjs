@@ -5,6 +5,9 @@ Status: Approved Architecture Specification
 Date: 2026-11-11
 Related Requirements: `PKG-002`, `PKG-008`, `PKG-009`, `VALID-001`, `VALID-002`, `SEC-001` through `SEC-007`, `RATE-001`, `CORS-001`, `CSRF-001`, `ERROR-001` through `ERROR-004`, `ADR-010`, `ADR-019`, `ADR-030`
 
+> [!IMPORTANT]
+> **Documentation Classification — `Historical` (`Current` behavior documented in guides)**: This specification records the Phase 07 architecture design alongside its post-design integration audit ([Phase 07.1 Audit](./phase-07-1-security-integration-audit.md)). Shipped Phase 07 behavior (`ADR-030`) is **`Current`** in [Security](../guides/security.md), [Validation](../guides/validation.md), [HTTP and Error Handling](../guides/http-and-error-handling.md), and package READMEs. Design-draft identifiers in this document such as `createProxyTrust` and internal CIDR helpers are **`Superseded`** by the exported API (`compileProxyTrust`, `resolveClientIp`, `resolveClientProtocol`).
+
 ---
 
 ## 1. Executive Summary & Architectural Invariants

@@ -209,7 +209,7 @@ export class PaymentGatewayError extends HttpError {
 }
 ```
 
-When thrown in a development handler, developers inspect the full cause; in production, `createHttpErrorHandler` keeps `502` and `PAYMENT_UPSTREAM_FAILURE` while hiding upstream internals behind `"An unexpected error occurred."`.
+When thrown in a development handler, developers inspect the full cause; in production, `createHttpErrorHandler` preserves `status: 502` and `code: "PAYMENT_UPSTREAM_FAILURE"` while normalizing `title` to `"Internal Server Error"`, replacing `detail` with `"An unexpected error occurred."`, and omitting `stack`/`diagnostics`.
 
 ---
 

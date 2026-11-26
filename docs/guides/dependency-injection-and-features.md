@@ -152,6 +152,9 @@ Four mutually exclusive declaration forms:
 
 Defaults: `scope` defaults to `"singleton"`. Lifecycle hooks `initialize(instance)` and `dispose(instance, signal)` run automatically on startup and shutdown. Setting `final: true` prevents overrides (attempting an override throws `ProviderOverrideError`).
 
+> [!NOTE]
+> **TypeScript Variance Note**: Because `initialize` and `dispose` accept `instance: T` contravariantly, concrete `ProviderDefinition<MyService>` values do not implicitly widen to `ProviderDefinition<unknown>` when placed directly inside `ApplicationOptions.providers`. Cast concrete definitions with `as ProviderDefinition` when mixing distinct provider types in the same array.
+
 ### `defineFeature` (`@rovixjs-internal/core`)
 
 Defines a cohesive domain module with private providers, explicit dependencies, exported tokens, middleware, and routes.
@@ -168,10 +171,13 @@ export function defineFeature<TContext = unknown>(
   - `providers` (`readonly (ClassConstructor | ProviderDefinition)[]`)
   - `exports` (`readonly ProviderToken[]`): Subset of this feature's tokens exposed to dependents.
   - `global` (`boolean`): Makes `exports` visible to all features without listing `dependencies`.
-  - `context` (`(container: Container) => TContext`): Builds the typed `ctx.context` object injected into functional feature route handlers (per-request if any dependency is `request`-scoped!).
+  - `context` (`(container: Container) => TContext`): Builds the typed `ctx.context` object once during application startup via `compileFeatureRoutes` using the application `Container`. Resolving `"request"`-scoped tokens directly inside `feature.context` throws `ProviderScopeError`; resolve `"singleton"`/`"transient"` dependencies here or resolve `"request"`-scoped services inside per-request handlers/middleware.
   - `middleware` (`readonly unknown[]`): Middleware prepended to routes inside this feature.
   - `routes` (`FeatureRoutesMap | ((routes: RouteRegistry) => void)`): Object route map (`{ prefix?, controller?, routes: { "GET /path": handler | { handler, middleware } | "actionName" } }`) compiled automatically by `compileFeatureRoutes` at startup. _(Note: callback-form functions on `feature.routes` are currently skipped by `compileFeatureRoutes`; pass builder callbacks via `createApplication({ routes })` or `app.controller(...)` instead.)_
   - `initialize` / `dispose`: Feature-level lifecycle hooks.
+
+> [!NOTE]
+> **Functional Feature Routes & Request Context**: When a feature supplies both `context` and a functional route map in `routes`, `compileFeatureRoutes` wraps the incoming `RouteContext` via `Object.create(base)` to attach `ctx.context`. In JavaScript, methods on `RouteContext` that read or write private ES fields (`ctx.readJson()`, `ctx.query`, `ctx.getQuery()`, `ctx.state`, `ctx.logger`, `ctx.container`) throw a `TypeError` on prototype-wrapped contexts. Inside functional `feature.routes` handlers with `feature.context`, read JSON bodies via `readJsonBody(ctx.request)` (from `@rovixjs-internal/node`, `@rovixjs-internal/router`, or `@rovixjs-internal/http`), or mount routes via `app.post(...)` / class controllers.
 
 ### `compileFeatureRoutes` (`@rovixjs-internal/core`)
 
@@ -431,7 +437,7 @@ import {
   type FeatureHandlerContext,
   type ProviderDefinition,
 } from "@rovixjs-internal/core";
-import type { NodeHttpRequest, RouteContext } from "@rovixjs-internal/node";
+import { readJsonBody, type NodeHttpRequest, type RouteContext } from "@rovixjs-internal/node";
 
 import {
   NOTIFICATION_TOKEN,
@@ -481,7 +487,7 @@ export const billingFeature = defineFeature<BillingContext>({
       "POST /charge": async (
         ctx: FeatureHandlerContext<BillingContext, RouteContext<NodeHttpRequest>>,
       ) => {
-        const body = await ctx.readJson<{ email?: string; amountCents?: number }>();
+        const body = await readJsonBody<{ email?: string; amountCents?: number }>(ctx.request);
         const result = ctx.context.billing.charge(
           body?.email ?? "unknown@example.com",
           body?.amountCents ?? 0,

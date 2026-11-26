@@ -13,11 +13,7 @@ Official **Mongoose** ODM adapter for **RovixJS**. Creates isolated `mongoose.cr
 
 ```ts
 import mongoose, { Schema, type HydratedDocument, type Model } from "mongoose";
-import {
-  createMongooseFeature,
-  getMongooseModel,
-  getMongooseModelToken,
-} from "@rovixjs-internal/db-mongoose";
+import { createMongooseFeature, getMongooseModelToken } from "@rovixjs-internal/db-mongoose";
 import { createApplication } from "@rovixjs-internal/node";
 
 interface UserDoc {
@@ -42,7 +38,7 @@ const mongoFeature = createMongooseFeature({
 const app = createApplication({ features: [mongoFeature] });
 
 app.get("/users", async (ctx) => {
-  const UserModel = getMongooseModel(app.container!, USER_MODEL_TOKEN);
+  const UserModel = app.container!.get(USER_MODEL_TOKEN);
   const users = await UserModel.find().lean();
   return ctx.json({ users });
 });
@@ -134,7 +130,7 @@ await app.shutdown();
 - `createMongooseFeature(options)` _(alias `defineMongooseFeature`)_ — Registers connection, client, and model tokens inside a global Core feature.
 - `registerMongooseModel` / `registerMongooseModels` — Safe idempotent model registration helpers.
 - `getMongooseToken` / `getMongooseConnectionToken` / `getMongooseModelToken`.
-- `getMongooseClient` / `getMongooseModel` / `isMongooseClientAvailable` / `isMongooseModelAvailable` / `createUnavailableMongooseClient` / `createUnavailableMongooseModel`.
+- `getMongooseClient(container, connectionName?)` / `getMongooseModel(container, modelName, connectionName?)` / `isMongooseClientAvailable` / `isMongooseModelAvailable` / `createUnavailableMongooseClient` / `createUnavailableMongooseModel`.
 
 ---
 

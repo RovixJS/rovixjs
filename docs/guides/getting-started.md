@@ -405,12 +405,12 @@ Running `src/main.ts` outputs structured JSON responses for every endpoint, incl
 
 ## 8. Common Mistakes and Troubleshooting
 
-| Symptom                                                 | Likely Cause                                                             | Solution                                                                                                                          |
-| :------------------------------------------------------ | :----------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
-| `TypeError: Cannot add route after initialization`      | Calling `app.get(...)` after `await app.listen(...)` or `initialize()`.  | Register all routes and middleware before calling `listen()` or `initialize()`.                                                   |
-| `ctx.readJson()` returns `undefined` or throws JSON err | Forgot `bodyParser: true` (or missing `content-type: application/json`). | Set `bodyParser: true` in `createApplication` or call `await ctx.readJson()` on POST/PUT/PATCH requests with JSON `content-type`. |
-| TypeScript `ERR_MODULE_NOT_FOUND` on relative imports   | Missing `.js` extension in ESM import (`"./greeting.routes"`).           | Always include `.js` in relative TypeScript imports (`"./greeting.routes.js"`).                                                   |
-| `createApplication` complains `configuration` missing   | Imported `createApplication` from `@rovixjs-internal/core` by mistake.   | Import `createApplication` from `@rovixjs-internal/node` for HTTP servers.                                                        |
+| Symptom                                               | Likely Cause                                                               | Solution                                                                                                                                          |
+| :---------------------------------------------------- | :------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `LifecycleStateError` when adding a route             | Calling `app.get(...)` after `await app.listen(...)` or `initialize()`.    | Register all routes and middleware before calling `listen()` or `initialize()`.                                                                   |
+| `ctx.body` is `undefined` or `ctx.readJson()` throws  | Omitted `bodyParser: true`, missing JSON `content-type`, or empty/bad JSON | Enable `bodyParser: true` in `createApplication` or call `await ctx.readJson()` on requests with valid JSON and `content-type: application/json`. |
+| TypeScript `ERR_MODULE_NOT_FOUND` on relative imports | Missing `.js` extension in ESM import (`"./greeting.routes"`).             | Always include `.js` in relative TypeScript imports (`"./greeting.routes.js"`).                                                                   |
+| `createApplication` complains `configuration` missing | Imported `createApplication` from `@rovixjs-internal/core` by mistake.     | Import `createApplication` from `@rovixjs-internal/node` for HTTP servers.                                                                        |
 
 ---
 

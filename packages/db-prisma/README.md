@@ -102,7 +102,7 @@ await app.shutdown();
 - `createPrismaAdapter(options)` — Connects `$connect()`, executes ping (`$queryRawUnsafe("SELECT 1")` or `$runCommandRaw({ ping: 1 })` or custom `ping`), and disconnects cleanly on `close()`.
 - `createPrismaFeature(options)` _(alias `definePrismaFeature`)_ — Registers Prisma connection and client tokens with Core lifecycle.
 - `getPrismaToken<TClient>(name = "default")` / `getPrismaConnectionToken<TClient>(name = "default")`.
-- `getPrismaClient(container, tokenOrName?)` / `isPrismaClientAvailable(client)` / `createUnavailablePrismaClient(name, cause?)`.
+- `getPrismaClient(container, name?)` / `isPrismaClientAvailable(client)` / `createUnavailablePrismaClient(name, cause?)`.
 
 ---
 

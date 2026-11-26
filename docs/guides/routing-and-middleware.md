@@ -103,7 +103,7 @@ export function createRouter<TRequest extends HttpRequest = HttpRequest>(
 
 ### `defineController` & `registerController` (`@rovixjs-internal/router` / `@rovixjs-internal/node`)
 
-`defineController` binds a plain/DI class controller or route callback cleanly into `RouteRegistry`:
+`defineController` binds a plain/DI class controller or route callback cleanly into `RouteRegistry`, and `registerController` mounts a `ControllerDefinition`, controller class, instance, or callback directly onto a registry (resolving class constructors from `options.container` when registered in DI, or via zero-argument `new controllerClass()` otherwise):
 
 ```ts
 export function defineController<TRequest extends HttpRequest = HttpRequest>(
@@ -118,7 +118,26 @@ export function defineController<TRequest extends HttpRequest = HttpRequest>(
       }
     | ((routes: RouteRegistry<TRequest>) => void),
 ): ControllerDefinition<TRequest>;
+
+export function registerController<TRequest extends HttpRequest = HttpRequest>(
+  routes: RouteRegistry<TRequest>,
+  controller:
+    | ControllerDefinition<TRequest>
+    | ClassConstructor
+    | object
+    | ((routes: RouteRegistry<TRequest>) => void),
+  options?: ControllerOptions<TRequest>,
+): void;
 ```
+
+- **Parameters (`registerController`)**:
+  - `routes` (`RouteRegistry<TRequest>`): Destination registry (`createRouter((routes) => ...)` or route group).
+  - `controller`: A `ControllerDefinition`, class constructor, object instance, or `(routes) => void` builder function.
+  - `options` (`ControllerOptions<TRequest>`, optional): `{ container?, middleware?, prefix?, routes? }`.
+- **Throws**: `RouteDefinitionError` if instantiation fails when no DI binding exists or an action name/target is invalid.
+- **TypeScript Notes**:
+  - `@rovixjs-internal/router` defines `ClassConstructor<T> = new (...args: readonly unknown[]) => T`, so classes whose constructors take typed DI parameters require `MyController as unknown as ClassConstructor` under strict `functionTypes`.
+  - `@rovixjs-internal/router` does not re-export `HttpRequest`; import `HttpRequest` from `@rovixjs-internal/http` or `NodeHttpRequest` from `@rovixjs-internal/node`.
 
 ### Independent Class Controller Example
 
@@ -160,6 +179,21 @@ export const healthController = defineController({
 ### `composeMiddleware` (`@rovixjs-internal/http`)
 
 Composes an array of `HttpMiddleware<TContext, TResult>` around a terminal handler with single-call `next()` guards (`MiddlewareContinuationError`).
+
+```ts
+export function composeMiddleware<TContext, TResult = HttpResponse>(
+  middleware: readonly HttpMiddleware<TContext, TResult>[],
+  terminal: (context: TContext) => Promise<TResult> | TResult,
+): ComposedMiddleware<TContext, TResult>;
+```
+
+- **Parameters**:
+  - `middleware` (`readonly HttpMiddleware<TContext, TResult>[]`): Ordered middleware pipeline (`undefined` slots are skipped).
+  - `terminal` (`(context: TContext) => Promise<TResult> | TResult`): Final downstream handler invoked when all middleware call `next()`.
+- **Returns**: `ComposedMiddleware<TContext, TResult>` (`(context: TContext) => Promise<TResult>`).
+- **Throws**: `MiddlewareContinuationError` if a middleware invokes `next()` more than once (`"repeated"`) or after already returning/rejecting (`"inactive"`).
+
+See Section 6 for a runnable standalone middleware pipeline demonstrating `composeMiddleware` and single-call `next()` protection.
 
 ---
 
@@ -429,6 +463,7 @@ import { createApplication } from "@rovixjs-internal/node";
 import {
   PRODUCT_CATALOG_TOKEN,
   ProductCatalog,
+  ProductsController,
   productsController,
 } from "./products.controller.js";
 
@@ -439,6 +474,11 @@ const app = createApplication({
     defineProvider({
       provide: PRODUCT_CATALOG_TOKEN,
       useClass: ProductCatalog,
+    }) as ProviderDefinition,
+    defineProvider({
+      provide: ProductsController,
+      useClass: ProductsController,
+      inject: [PRODUCT_CATALOG_TOKEN],
     }) as ProviderDefinition,
   ],
 });
@@ -451,9 +491,7 @@ app.use(async (_ctx, next) => {
   };
 });
 
-app.group("/api", (api) => {
-  api.controller(productsController);
-});
+app.controller(productsController, { prefix: "/api" });
 
 const addr = await app.listen(0, "127.0.0.1");
 const baseUrl = `http://${addr.host}:${String(addr.port)}`;
@@ -482,11 +520,11 @@ try {
 
 ### 4. Common Mistakes
 
-| Symptom                                                | Likely Cause                                                             | Solution                                                                                        |
-| :----------------------------------------------------- | :----------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
-| `MiddlewareContinuationError` during request           | Middleware called `await next()` more than once or in a background timer | Invoke `next()` at most once inside the middleware execution span.                              |
-| Controller action `this` is `undefined` or missing dep | Passed controller without `container` in standalone `createRouter`       | Pass `{ container }` to `createRouter(..., { container })` or register via `createApplication`. |
-| Feature/app routes skipped when passing `handler`      | Supplied custom `options.handler` alongside `app.get(...)` or `features` | Omit `options.handler` when using `app.get`, `options.routes`, or `features[].routes`.          |
+| Symptom                                           | Likely Cause                                                                             | Solution                                                                                                                             |
+| :------------------------------------------------ | :--------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `MiddlewareContinuationError` during request      | Middleware called `await next()` more than once or in a background timer                 | Invoke `next()` at most once inside the middleware execution span.                                                                   |
+| Controller action `this` dep is `undefined`       | Controller not in `providers` or registered via `group.controller()` without `container` | Add the controller class to `providers` and mount via `app.controller(def, { prefix })` (or pass `{ container }` to `createRouter`). |
+| Feature/app routes skipped when passing `handler` | Supplied custom `options.handler` alongside `app.get(...)` or `features`                 | Omit `options.handler` when using `app.get`, `options.routes`, or `features[].routes`.                                               |
 
 ---
 

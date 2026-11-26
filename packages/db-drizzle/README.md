@@ -59,7 +59,12 @@ import {
   isDrizzleClientAvailable,
   type DrizzleDatabaseLike,
 } from "@rovixjs-internal/db-drizzle";
-import { createApplication, type NodeHttpRequest, type RouteContext } from "@rovixjs-internal/node";
+import {
+  createApplication,
+  readJsonBody,
+  type NodeHttpRequest,
+  type RouteContext,
+} from "@rovixjs-internal/node";
 
 interface MemoryDrizzle extends DrizzleDatabaseLike {
   readonly records: Array<{ readonly title: string }>;
@@ -92,7 +97,7 @@ const notesFeature = defineFeature<{ readonly db: MemoryDrizzle }>({
       "POST /notes": async (
         ctx: FeatureHandlerContext<{ readonly db: MemoryDrizzle }, RouteContext<NodeHttpRequest>>,
       ) => {
-        const body = await ctx.readJson<{ title?: unknown }>();
+        const body = await readJsonBody<{ title?: unknown }>(ctx.request);
         const title = typeof body?.title === "string" ? body.title : "Untitled";
         ctx.context.db.records.push({ title });
         return ctx.json({ saved: title, available: isDrizzleClientAvailable(ctx.context.db) }, 201);
@@ -120,7 +125,7 @@ console.log("Pool closed at shutdown:", poolClosed);
 - `createDrizzleAdapter(options)` — Initializes raw/factory Drizzle client and wraps underlying pool `.end()` / `.close()` cleanup.
 - `createDrizzleFeature(options)` _(alias `defineDrizzleFeature`)_ — Registers connection and native Drizzle tokens as a Core feature.
 - `getDrizzleToken<TDatabase>(name = "default")` / `getDrizzleConnectionToken<TDatabase>(name = "default")`.
-- `getDrizzleClient(container, tokenOrName?)` / `isDrizzleClientAvailable(db)` / `createUnavailableDrizzleClient(name, cause?)`.
+- `getDrizzleClient(container, name?)` / `isDrizzleClientAvailable(db)` / `createUnavailableDrizzleClient(name, cause?)`.
 
 ---
 
@@ -129,7 +134,7 @@ console.log("Pool closed at shutdown:", poolClosed);
 | Symptom                                           | Cause                                               | Solution                                                             |
 | :------------------------------------------------ | :-------------------------------------------------- | :------------------------------------------------------------------- |
 | Pool connections stay open after `app.shutdown()` | Returned bare `drizzle(pool)` without `close` hook  | Return `{ db, close: () => pool.end() }` descriptor from factory.    |
-| `ctx.readJson()` fails or returns unexpected body | Omitted `bodyParser: true` / missing `Content-Type` | Enable `bodyParser: true` and send `content-type: application/json`. |
+| `readJsonBody()` / `readJson()` rejects payload   | Omitted `bodyParser: true` / missing `Content-Type` | Enable `bodyParser: true` and send `content-type: application/json`. |
 
 ---
 
