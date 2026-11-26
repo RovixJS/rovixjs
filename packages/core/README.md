@@ -1,53 +1,168 @@
-# Core package
+# `@rovixjs-internal/core`
 
-`@rovixjs-internal/core` provides the isolated application lifecycle, resource cleanup, immutable configuration, structured diagnostics, logging boundary, dependency injection, and feature system foundation for RovixJS.
+Engine-neutral application lifecycle, configuration snapshots, branded dependency injection containers, and feature boundaries for **RovixJS**.
 
-## Responsibilities
+- **Runtime dependencies**: Zero.
+- **Architectural boundary**: `core` never imports from `http`, `router`, `node`, `database`, or optional adapters.
 
-1. **Application lifecycle**: Six-state deterministic lifecycle (`created`, `initializing`, `ready`, `stopping`, `stopped`, `failed`) with coalesced transitions, transactional initialization, rollback on error, and signal-neutral shutdown (`createApplication`).
-2. **Resource ownership & cleanup**: Reverse-order bounded cleanup under one deadline with aggregated error reporting (`DisposableResource`).
-3. **Immutable validated configuration**: Source merging, schema validation, deep freezing, path-based secret redaction (`ConfigurationSnapshot`).
-4. **Centralized errors & diagnostics**: Stable typed error codes, preserved cause chains, metadata-only diagnostics without secret leakage (`RovixError`).
-5. **Dependency injection & provider graph**:
-   - Branded typed tokens (`createToken<T>`), constructor tokens, string/symbol tokens.
-   - Zero-decorator, zero-reflection hybrid constructor DI: `static readonly inject = [...] as const` on classes or `defineProvider({ useClass, inject })` for external classes.
-   - Provider definitions (`defineProvider`) for class, factory, value, and alias providers.
-   - Scopes: `singleton`, `transient`, and `request`.
-   - Cycle detection (DFS), missing token diagnostics, and compile-time scope safety validation (rejecting singleton-to-request dependencies).
-   - Topological initialization and reverse-order disposal.
-   - Isolated `ApplicationContainer` and `RequestScopeContainer` with request-level lifecycle cleanup.
-6. **Feature system**:
-   - Domain-oriented feature definitions (`defineFeature`) with explicit visibility boundaries (`exports`, `dependencies`, `global`).
-   - Declarative `"METHOD /path"` route mapping with automatic controller method instance binding and compilation (`compileFeatureRoutes`).
-   - Type-safe functional context (`FeatureHandlerContext<T>`) for arrow-function services without duplicated parameter typing or unsafe typecasts.
-   - Explicit provider and feature overrides for testing and environment customization (`overrides`, `final` protection).
+---
 
-## Public API
+## Quick Start
 
-### Application & Containers
+**File:** `src/core-quickstart.ts`
 
-- `createApplication(options)`: Construct an isolated Core application with features, global providers, and optional overrides.
-- `ApplicationContainer`: Container resolving singleton, transient, and creating request-scoped containers.
-- `RequestScopeContainer`: Request-specific container with request-level caching and `dispose()` cleanup.
+```ts
+import {
+  createApplication,
+  createToken,
+  defineFeature,
+  defineProvider,
+  type ProviderDefinition,
+} from "@rovixjs-internal/core";
 
-### Tokens & Providers
+const GREETING_PREFIX = createToken<string>("GreetingPrefix");
 
-- `createToken<T>(name)`: Create a type-safe branded token.
-- `defineProvider(options)`: Declare class, factory, value, or alias providers with optional `scope`, `initialize`, `dispose`, and `final`.
-- `ProviderToken<T>`: Token type representing either a `Token<T>`, `ClassConstructor<T>`, `string`, or `symbol`.
+const helloFeature = defineFeature({
+  name: "hello",
+  providers: [
+    defineProvider({ provide: GREETING_PREFIX, useValue: "Hello" }) as ProviderDefinition,
+  ],
+  exports: [GREETING_PREFIX],
+  initialize(container) {
+    console.log("Feature initialized with prefix:", container.get(GREETING_PREFIX));
+  },
+});
 
-### Features & Routes
+const app = createApplication({
+  configuration: {
+    defaults: { environment: "development" },
+    input: { apiSecret: "top-secret-value" },
+    secretPaths: [["apiSecret"]],
+    validate: (raw) => raw as { readonly environment: string; readonly apiSecret: string },
+  },
+  features: [helloFeature],
+  shutdownTimeoutMs: 5_000,
+});
 
-- `defineFeature(options)`: Declare a modular domain feature with providers, exports, dependencies, context factory, and routes.
-- `compileFeatureRoutes(options)`: Compile declarative feature routes into standard portable route definitions with bound controller methods and typed functional contexts.
+await app.initialize();
+console.log("State:", app.state); // "ready"
+console.log("Redacted config:", JSON.stringify(app.configuration));
+await app.shutdown();
+console.log("State after shutdown:", app.state); // "stopped"
+```
 
-### Errors & Diagnostics
+---
 
-- Core lifecycle errors: `ApplicationInitializationError`, `ApplicationShutdownError`, `LifecycleStateError`, `ResourceCleanupTimeoutError`, `ResourceRegistrationError`.
-- DI errors: `ProviderMissingError`, `ProviderCycleError`, `ProviderDuplicateError`, `ProviderScopeError`, `ProviderMetadataError`, `ProviderOverrideError`.
-- Feature errors: `FeatureVisibilityError`, `FeatureCycleError`, `FeatureDuplicateError`, `FeatureActionError`, `FeatureOverrideError`.
-- Configuration errors: `ConfigurationValidationError`, `ConfigurationValueError`.
+## Exported API Summary
 
-## Workspace status
+- **Application & Lifecycle**: `createApplication`, `isLifecycleTransitionAllowed` (`ApplicationState`: `"created" | "initializing" | "ready" | "shuttingDown" | "stopped" | "failed"`), `CoreApplication<T>`, `ApplicationInitializationContext<T>`, `DisposableResource`.
+- **Configuration**: `createConfigurationSnapshot`, `ConfigurationSnapshot` (`.get()`, `.redacted()`, `.toJSON()`).
+- **DI Tokens & Providers**: `createToken`, `isToken`, `tokenName`, `defineProvider` (`useValue`, `useExisting`, `factory`, `useClass` with `"singleton" | "transient" | "request"` scopes), `ProviderGraphBuilder`, `CompiledProviderGraph`.
+- **Features & Overrides**: `defineFeature`, `compileFeatureRoutes`, `FeatureOverride`, `ProviderOverride`.
+- **Structured Errors**: `RovixError`, `LifecycleStateError`, `ApplicationInitializationError`, `ApplicationShutdownError`, `ConfigurationValidationError`, `ConfigurationValueError`, `ProviderMissingError`, `ProviderCycleError`, `ProviderScopeError`, `FeatureVisibilityError`, and related diagnostic subclasses.
 
-`@rovixjs-internal/core` and version `0.0.0` remain private workspace placeholders, not proposed npm identity or compatibility promises.
+---
+
+## Independent Examples
+
+### Class Service with Constructor Injection
+
+**File:** `src/invoice.service.ts`
+
+```ts
+import {
+  createApplication,
+  createToken,
+  defineProvider,
+  type ProviderDefinition,
+} from "@rovixjs-internal/core";
+
+const TAX_RATE = createToken<number>("TaxRate");
+
+export class InvoiceCalculator {
+  static readonly inject = [TAX_RATE] as const;
+  private readonly taxRate: number;
+
+  constructor(taxRate: number) {
+    this.taxRate = taxRate;
+  }
+
+  totalWithTax(subtotal: number): number {
+    return Math.round(subtotal * (1 + this.taxRate) * 100) / 100;
+  }
+}
+
+const app = createApplication({
+  configuration: { input: {}, validate: (v) => v },
+  providers: [
+    defineProvider({ provide: TAX_RATE, useValue: 0.15 }) as ProviderDefinition,
+    InvoiceCalculator,
+  ],
+});
+
+await app.initialize();
+console.log("Total:", app.container?.get(InvoiceCalculator).totalWithTax(100)); // 115
+await app.shutdown();
+```
+
+---
+
+## Hands-on Practice
+
+1. **Beginner**: Create a `ConfigurationSnapshot` with `secretPaths: [["db", "password"]]` and verify `.redacted()` replaces only the password while `.get()` keeps the live string.
+2. **Intermediate**: Register a custom `DisposableResource` inside `initialize(ctx)` whose `dispose()` pushes `"closed"` onto an array, throw inside a second initialization step, and verify automatic startup rollback disposes the resource cleanly.
+
+<details>
+<summary>Practice Solutions</summary>
+
+```ts
+import {
+  ApplicationInitializationError,
+  ConfigurationSnapshot,
+  createApplication,
+} from "@rovixjs-internal/core";
+
+const snap = new ConfigurationSnapshot({ db: { host: "localhost", password: "pw" } }, [
+  ["db", "password"],
+]);
+console.log(snap.get().db.password, JSON.stringify(snap));
+
+const log: string[] = [];
+const app = createApplication({
+  configuration: { input: {}, validate: (v) => v },
+  initialize(ctx) {
+    ctx.registerResource({
+      name: "temp-handle",
+      dispose: () => {
+        log.push("closed");
+      },
+    });
+    throw new Error("Simulated failure");
+  },
+});
+
+try {
+  await app.initialize();
+} catch (err) {
+  console.log("Rolled back:", err instanceof ApplicationInitializationError, log);
+}
+```
+
+</details>
+
+---
+
+## Troubleshooting
+
+| Symptom                                        | Likely Cause                                           | Solution                                                              |
+| :--------------------------------------------- | :----------------------------------------------------- | :-------------------------------------------------------------------- |
+| `TypeError` mutating `app.configuration.get()` | Snapshots deeply freeze all objects and arrays         | Compute mutable runtime structures in DI services, not config.        |
+| `ProviderScopeError` during `app.initialize()` | A `singleton` depends on a `"request"`-scoped provider | Change the consumer to `"request"` scope or use `createRequestScope`. |
+
+---
+
+## Full Guides
+
+- [Application and Lifecycle Guide](../../docs/guides/application-and-lifecycle.md)
+- [Configuration and Secret Safety](../../docs/guides/configuration.md)
+- [Dependency Injection and Features](../../docs/guides/dependency-injection-and-features.md)

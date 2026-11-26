@@ -26,9 +26,9 @@ Observability in modern applications is built on three complementary signals:
 └──────────────────┴─────────────────────────────┴───────────────────────┘
 ```
 
-- **Logs**: High-cardinality textual or structured JSON descriptions of discrete events. RovixJS provides official structured logging via `@rovixjs-internal/logger-pino`.
-- **Traces**: Visual, timed representations of a request’s execution journey through individual components and network boundaries. A trace is a tree of **spans**, connected by a shared `traceId`.
-- **Metrics**: Quantifiable aggregations of performance numbers over time (e.g. rate of requests, latency distribution, memory usage, error counts). Metrics answer trends and trigger alerts.
+- **Logs**: High-cardinality textual or structured JSON descriptions of discrete events via `@rovixjs-internal/logger-pino`.
+- **Traces**: Visual, timed representations of a request's execution journey across spans sharing a `traceId`.
+- **Metrics**: Quantifiable numeric aggregations (`Counter`, `UpDownCounter`/`Gauge`, `Histogram`) exported on demand or via Prometheus text format.
 
 ---
 
@@ -38,50 +38,58 @@ Distributed tracing allows requests traversing distributed microservices to be s
 
 ### W3C Trace Context Standard
 
-RovixJS implements the official [W3C Trace Context](https://www.w3.org/TR/trace-context/) standard for HTTP context propagation via the `traceparent` and `tracestate` headers:
+RovixJS implements the official [W3C Trace Context](https://www.w3.org/TR/trace-context/) standard for HTTP context propagation via `traceparent` and `tracestate` headers:
 
 $$\text{traceparent: } \underbrace{\text{00}}_{\text{version}}-\underbrace{\text{4bf92f3577b34da6a3ce929d0e0e4736}}_{\text{traceId (16 bytes / 32 hex)}}-\underbrace{\text{00f067aa0ba902b7}}_{\text{parentSpanId (8 bytes / 16 hex)}}-\underbrace{\text{01}}_{\text{traceFlags (01 = sampled)}}$$
 
 When an incoming request arrives:
 
-1. RovixJS parses the `traceparent` header. If valid, the incoming `traceId` and `parentSpanId` are preserved as a remote parent.
-2. If the header is missing, corrupted, or contains an all-zeros ID, RovixJS automatically generates a pristine root `traceId` and `spanId` without throwing errors.
-3. Upon request completion, RovixJS injects the outgoing `traceparent` (and optional `tracestate`) into the HTTP response headers, ensuring seamless propagation across upstream gateways or downstream consumers.
+1. RovixJS parses `traceparent` (`parseTraceParent`). Valid incoming `traceId` and `parentSpanId` preserve distributed causality.
+2. Missing, malformed, or all-zero IDs fall back seamlessly to a newly generated root `traceId` and `spanId` without throwing errors.
+3. Response headers include `traceparent` (and `tracestate` when provided) for downstream correlation.
 
 ### Spans and Span Lifecycles
 
-A `Span` represents an individual unit of work:
+A `Span` represents an individual timed operation:
+
+**File:** `src/manual-span.ts`
 
 ```ts
-import { Tracer, SpanKind, SpanStatusCode } from "@rovixjs-internal/observability";
+import { SpanKind, SpanStatusCode, Tracer } from "@rovixjs-internal/observability";
+
+async function processPayment(amount: number): Promise<string> {
+  return `paid-${String(amount)}`;
+}
 
 const tracer = new Tracer("order-service");
 
-// Start a span
+// Start and finish a span manually with strict catch narrowing
 const span = tracer.startSpan("payment.charge", {
   kind: SpanKind.CLIENT,
   attributes: { "payment.amount": 99.5 },
 });
 
 try {
-  await processPayment();
+  await processPayment(99.5);
   span.setStatus({ code: SpanStatusCode.OK });
-} catch (error) {
+} catch (error: unknown) {
   span.recordException(error);
-  span.setStatus({ code: SpanStatusCode.ERROR, message: error.message });
+  span.setStatus({
+    code: SpanStatusCode.ERROR,
+    message: error instanceof Error ? error.message : String(error),
+  });
   throw error;
 } finally {
   span.end(); // Computes durationMs and dispatches to span processors
 }
-```
 
-Or execute within an active span with automatic completion and error capture:
-
-```ts
-const result = await tracer.startActiveSpan("payment.charge", async (span) => {
-  span.setAttribute("payment.amount", 99.5);
-  return await processPayment();
+// Or execute within an active span with automatic completion and error capture:
+const result = await tracer.startActiveSpan("payment.authorize", async (activeSpan) => {
+  activeSpan.setAttribute("payment.amount", 99.5);
+  return processPayment(99.5);
 });
+
+console.log("Payment result:", result);
 ```
 
 ---
@@ -90,13 +98,11 @@ const result = await tracer.startActiveSpan("payment.charge", async (span) => {
 
 RovixJS provides high-performance, low-overhead metrics primitives:
 
-- **Counter**: Monotonically increasing number (e.g. `http.server.request.count`, `http.server.errors.count`).
-- **UpDownCounter / Gauge**: Value that can increase or decrease or be set explicitly (e.g. `http.server.active_requests`, `db.pool.active_connections`).
-- **Histogram**: Frequency distribution with configurable boundary buckets (e.g. `http.server.request.duration` in seconds). Computes total count, sum, min, max, and bucket counts.
+- **Counter**: Monotonically increasing count (`http.server.request.count`, `http.server.errors.count`).
+- **UpDownCounter / Gauge**: Current active measurement (`http.server.active_requests`).
+- **Histogram**: Latency bucket distribution (`http.server.request.duration` in seconds).
 
 ### Built-in HTTP Metrics
-
-When the `observability()` middleware is mounted, RovixJS automatically collects standard OpenTelemetry HTTP server metrics:
 
 | Metric Name                    | Type      | Unit    | Standard Labels                                                  |
 | :----------------------------- | :-------- | :------ | :--------------------------------------------------------------- |
@@ -107,9 +113,12 @@ When the `observability()` middleware is mounted, RovixJS automatically collects
 
 ### Prometheus Text Exposition
 
-Expose metrics to Prometheus scrapers without third-party dependencies using `createPrometheusMetricsHandler()`:
+Expose `/metrics` using `createPrometheusMetricsHandler(registry)`:
+
+**File:** `src/prometheus-server.ts`
 
 ```ts
+import type { HttpRequest } from "@rovixjs-internal/http";
 import { createApplication } from "@rovixjs-internal/node";
 import {
   createObservabilityManager,
@@ -119,79 +128,55 @@ import {
 
 const manager = createObservabilityManager({ serviceName: "api-gateway" });
 const app = createApplication({
-  observability: observability(manager),
+  observability: observability<{ readonly request: HttpRequest }>(manager),
 });
 
-// Prometheus scraping endpoint
+app.get("/users/:id", (ctx) => ctx.json({ id: ctx.getParam("id") }));
 app.get("/metrics", createPrometheusMetricsHandler(manager.metrics));
 
-await app.listen(3000);
-```
-
-Sample `/metrics` response:
-
-```text
-# HELP http_server_request_count Total number of HTTP requests received.
-# TYPE http_server_request_count counter
-http_server_request_count{http_request_method="GET",http_response_status_code="200",http_route="/users/:id"} 42
-# HELP http_server_request_duration Duration of HTTP request processing in seconds.
-# TYPE http_server_request_duration histogram
-http_server_request_duration_bucket{http_request_method="GET",http_response_status_code="200",http_route="/users/:id",le="0.005"} 15
-http_server_request_duration_bucket{http_request_method="GET",http_response_status_code="200",http_route="/users/:id",le="0.01"} 32
-http_server_request_duration_bucket{http_request_method="GET",http_response_status_code="200",http_route="/users/:id",le="+Inf"} 42
-http_server_request_duration_sum{http_request_method="GET",http_response_status_code="200",http_route="/users/:id"} 0.354
-http_server_request_duration_count{http_request_method="GET",http_response_status_code="200",http_route="/users/:id"} 42
+const addr = await app.listen(0, "127.0.0.1");
+await fetch(`http://${addr.host}:${String(addr.port)}/users/42`);
+const scrape = await fetch(`http://${addr.host}:${String(addr.port)}/metrics`);
+console.log(await scrape.text());
+await app.shutdown();
+await manager.shutdown();
 ```
 
 ---
 
 ## 4. Log and Trace Correlation (Pino Integration)
 
-Distributed tracing and structured logging are linked when log entries include the active `traceId` and `spanId`.
+When `@rovixjs-internal/observability` (`observability()`) wraps `@rovixjs-internal/logger-pino` (`requestLogger()`), each request logger binds `{ reqId, traceId, spanId }` automatically.
 
-When `@rovixjs-internal/observability` and `@rovixjs-internal/logger-pino` are both enabled:
-
-1. `observability()` extracts or creates the trace context.
-2. `requestLogger()` creates a child logger bound to `{ reqId, traceId, spanId }`.
-3. Every log message emitted during request processing automatically includes trace and span correlation:
-
-```json
-{
-  "level": 30,
-  "reqId": "d1c08be2-72cb-4bc1-9c63-63ea81966212",
-  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
-  "spanId": "00f067aa0ba902b7",
-  "msg": "Order placed successfully",
-  "orderId": "ord_99"
-}
-```
+Use the typed `WeakMap` helpers **`getActiveSpan(ctx)`** and **`getRequestLogger(ctx)`** inside handlers so TypeScript knows exact `Span` and `Logger` methods without casting `ctx.span` or `ctx.logger`.
 
 ---
 
 ## 5. Security & Sensitive Information Protection
 
-Observability data must never leak confidential user data, passwords, or tokens.
-
-1. **Query Parameter Redaction**: Keys like `password`, `token`, `secret`, `key`, `apiKey`, `auth`, `authorization`, `credit_card` are automatically masked with `[REDACTED]` in `url.query` attributes.
-2. **Header Redaction**: `authorization`, `cookie`, `set-cookie`, `proxy-authorization`, and API key headers are masked before recording on spans or diagnostic logs.
-3. **Connection String Redaction**: Error messages and stack traces containing database credentials (e.g. `postgresql://user:pass@host/db`) or bearer tokens are automatically sanitized.
-4. **Cardinality Protection**: Metric label values are strictly normalized. RovixJS uses matched route patterns (e.g. `/users/:id`) rather than raw URLs (`/users/12345`), preventing unbounded memory usage. Custom metrics that exceed `maxCardinality` route excess entries to a safe `overflow="true"` bucket.
+1. **Query Parameter Redaction (`DEFAULT_REDACT_QUERY_KEYS`)**: Keys such as `password`, `token`, `secret`, `key`, `apiKey`, `auth`, `authorization`, and `credit_card` mask to `[REDACTED]`.
+2. **Header Redaction (`DEFAULT_REDACT_HEADERS`)**: `authorization`, `cookie`, `set-cookie`, `proxy-authorization`, and API key headers are masked cleanly.
+3. **Connection String Redaction (`redactSecretsInString`)**: URIs with inline credentials and bearer tokens are scrubbed inside exception events.
+4. **Cardinality Protection**: Matched route patterns (`/users/:id`) prevent label explosion, and exceeding `maxCardinality` collapses overflow labels to `overflow="true"`.
 
 ---
 
 ## 6. End-to-End Example
 
+**File:** `src/end-to-end-observability.ts`
+
 ```ts
+import type { HttpRequest } from "@rovixjs-internal/http";
+import { createLogger, getRequestLogger, requestLogger } from "@rovixjs-internal/logger-pino";
 import { createApplication } from "@rovixjs-internal/node";
-import { createLogger, requestLogger } from "@rovixjs-internal/logger-pino";
 import {
+  InMemorySpanExporter,
   createObservabilityManager,
   createPrometheusMetricsHandler,
+  getActiveSpan,
   observability,
-  InMemorySpanExporter,
 } from "@rovixjs-internal/observability";
 
-// 1. Configure Exporters and Logger
 const spanExporter = new InMemorySpanExporter();
 const manager = createObservabilityManager({
   serviceName: "checkout-api",
@@ -199,26 +184,58 @@ const manager = createObservabilityManager({
 });
 const logger = createLogger();
 
-// 2. Initialize Application
 const app = createApplication({
-  observability: observability(manager),
+  bodyParser: true,
+  observability: observability<{ readonly request: HttpRequest }>(manager),
 });
 
 app.use(requestLogger({ logger }));
 
-// 3. Define Route with Trace and Metrics Inspection
 app.post("/checkout", async (ctx) => {
-  // Access trace context and span directly on ctx
-  ctx.span?.setAttribute("checkout.currency", "USD");
+  const span = getActiveSpan(ctx);
+  span?.setAttribute("checkout.currency", "USD");
 
-  const body = await ctx.readJson<{ amount: number }>();
-  ctx.logger?.info({ amount: body.amount }, "Processing payment");
+  const body = await ctx.readJson<{ amount?: number }>();
+  const reqLog = getRequestLogger(ctx);
+  reqLog.info({ amount: body.amount ?? 0 }, "Processing payment");
 
-  return ctx.json({ status: "confirmed" });
+  return ctx.json({ status: "confirmed", traceId: span?.spanContext.traceId });
 });
 
-// 4. Prometheus Metrics
 app.get("/metrics", createPrometheusMetricsHandler(manager.metrics));
 
-await app.listen(3000);
+const addr = await app.listen(0, "127.0.0.1");
+const baseUrl = `http://${addr.host}:${String(addr.port)}`;
+const res = await fetch(`${baseUrl}/checkout`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ amount: 42 }),
+});
+console.log("Response:", res.status, await res.json());
+console.log("Recorded spans:", spanExporter.getFinishedSpans().length);
+
+await app.shutdown();
+await manager.shutdown();
 ```
+
+---
+
+## 7. Hands-on Practice & Troubleshooting
+
+1. **Exercise (Beginner)**: Send a request carrying a custom `traceparent` header (`00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`) and assert the response echoes the same `traceId` (`4bf92f3577b34da6a3ce929d0e0e4736`).
+2. **Exercise (Intermediate)**: Use `BatchSpanProcessor` with `InMemorySpanExporter`, trigger three requests, call `await manager.forceFlush()`, and inspect all ended spans.
+
+### Common Mistakes
+
+| Symptom                                    | Cause                                                 | Fix                                                    |
+| :----------------------------------------- | :---------------------------------------------------- | :----------------------------------------------------- |
+| `getActiveSpan(ctx)` returns `undefined`   | Forgot `observability: observability(manager)` option | Pass `observability(manager)` in `createApplication`.  |
+| TS error `'ctx.span' is of type 'unknown'` | Accessed `ctx.span` directly instead of typed helper  | Call `getActiveSpan(ctx)` and `getRequestLogger(ctx)`. |
+
+---
+
+## 8. Related Documentation
+
+- **Practical Learning Guide**: [Logging and Observability Guide](../guides/logging-and-observability.md)
+- **Observability Package Reference**: [`@rovixjs-internal/observability` README](../../packages/observability/README.md)
+- **Pino Logger Package Reference**: [`@rovixjs-internal/logger-pino` README](../../packages/logger-pino/README.md)

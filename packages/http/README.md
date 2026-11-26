@@ -1,36 +1,129 @@
-# HTTP contracts
+# `@rovixjs-internal/http`
 
-`@rovixjs-internal/http` contains the engine-neutral Phase 04 HTTP foundation. The workspace name is private and is not a proposed npm name or compatibility promise.
+Transport-neutral HTTP contracts, response builders, guarded async middleware composition, RFC 7807 `HttpError` hierarchy, and streaming zero-dependency body parsers for **RovixJS**.
 
-## Responsibilities
+- **Runtime dependencies**: Zero.
+- **Architectural boundary**: Free of `node:http` types (`@rovixjs-internal/node` adapts these contracts to Node.js streams).
 
-- typed request, response, handler, and adapter contracts;
-- transport-neutral asynchronous middleware composition and guarded continuation;
-- immutable host/port configuration with loopback-safe defaults;
-- adapter lifecycle states and listen/close coordination contracts;
-- stable HTTP configuration, state, startup, shutdown, and response errors.
+---
 
-The package has no runtime dependencies and no Node.js HTTP imports. Route matching lives in the router package; body parsing, authentication, response streaming, and public error-exposure policy remain outside this foundation.
+## Quick Start
 
-## Configuration
-
-The default address is `127.0.0.1:3000`. Port `0` is supported so tests and embedded applications can ask the operating system for an available port.
+**File:** `src/http-quickstart.ts`
 
 ```ts
-import { resolveHttpServerConfiguration } from "@rovixjs-internal/http";
+import {
+  BadRequestError,
+  HttpResponse,
+  composeMiddleware,
+  createHttpErrorHandler,
+  type HttpRequest,
+} from "@rovixjs-internal/http";
 
-const configuration = resolveHttpServerConfiguration({
-  host: "127.0.0.1",
-  port: 0,
-});
+const errorHandler = createHttpErrorHandler({ environment: "development" });
+
+const pipeline = composeMiddleware<HttpRequest>(
+  [
+    async (_req, next) => {
+      const res = await next();
+      return { ...res, headers: { ...(res.headers ?? {}), "x-powered-by": "rovixjs-http" } };
+    },
+  ],
+  (req) => {
+    if (req.url === "/boom") {
+      throw new BadRequestError("Invalid item parameter.");
+    }
+    return HttpResponse.json({ url: req.url, ok: true });
+  },
+);
+
+const req: HttpRequest = {
+  body: (async function* () {})(),
+  headers: {},
+  method: "GET",
+  signal: new AbortController().signal,
+  url: "/boom",
+};
+
+try {
+  console.log(await pipeline(req));
+} catch (cause) {
+  const errRes = await errorHandler(cause, req);
+  console.log(errRes.statusCode, errRes.headers?.["content-type"], errRes.body);
+}
 ```
 
-`HttpRequest.body` is an `AsyncIterable<Uint8Array>` and `HttpRequest.signal` reports client aborts. This package deliberately does not consume or buffer request bodies.
+---
 
-## Adapter contract
+## Exported API Summary
 
-An adapter starts with `listen()`, reports its resolved address, and closes with `close(signal?)`. Compatible duplicate calls share the same in-flight operation. Implementations reject invalid transitions with stable HTTP errors and must honor the close signal cooperatively.
+- **Response Builders**: `HttpResponse` (`json`, `text`, `html`, `empty`, `redirect`), `jsonResponse`, `textResponse`, `htmlResponse`, `emptyResponse`, `redirectResponse`.
+- **Middleware & Query/Server Utilities**: `composeMiddleware`, `parseQueryString`, `resolveHttpServerConfiguration`, `defaultHttpServerConfiguration`, `MiddlewareContinuationError`.
+- **Errors & RFC 7807**: `createHttpErrorHandler`, `getStatusTitle`, `HttpError` (`.withHeaders()`), `BadRequestError` (`400`), `UnauthorizedError` (`401`), `ForbiddenError` (`403`), `NotFoundError` (`404`), `MethodNotAllowedError` (`405`), `RequestTimeoutError` (`408`), `ConflictError` (`409`), `PayloadTooLargeError` (`413`), `UnsupportedMediaTypeError` (`415`), `UnprocessableEntityError` (`422`), `TooManyRequestsError` (`429`), `InternalServerError` (`500`), `ServiceUnavailableError` (`503`).
+- **Body & Multipart Parsing**: `bodyParser`, `createBodyParserMiddleware`, `parseRequestBody`, `readBodyBuffer`, `readJsonBody`, `readTextBody`, `readUrlEncodedBody`, `readMultipartBody`, `parseMultipartBuffer`, `sanitizeFilename`, `parseMediaType`, `DEFAULT_MAX_BODY_BYTES`, `DEFAULT_MAX_MULTIPART_BYTES`.
 
-## Middleware composition
+---
 
-`composeMiddleware()` compiles an ordered middleware array around one terminal handler. Middleware may await `next()` for reverse-order unwind or return a response without continuing. Thrown errors propagate to outer middleware and then the adapter error boundary. Repeated or late continuation rejects with `MiddlewareContinuationError`.
+## Independent Examples
+
+### Safe Query Parsing & Redirect Validation
+
+**File:** `src/http-utils.ts`
+
+```ts
+import { HttpResponse, HttpResponseError, parseQueryString } from "@rovixjs-internal/http";
+
+const query = parseQueryString("?tag=core&tag=http&__proto__=ignored");
+console.log(query["tag"]); // ["core", "http"]
+
+try {
+  HttpResponse.redirect("/home\r\nInjected: bad", 302);
+} catch (err) {
+  console.log("Rejected CRLF redirect:", err instanceof HttpResponseError);
+}
+```
+
+---
+
+## Hands-on Practice
+
+1. **Beginner**: Call `HttpResponse.redirect("/v2", 301)` and assert `headers?.["location"] === "/v2"`.
+2. **Intermediate**: Wrap a handler throwing `new Error("raw")` with `createHttpErrorHandler({ environment: "production" })` and confirm `detail` equals `"An unexpected error occurred."` with zero stack trace leak.
+
+<details>
+<summary>Practice Solutions</summary>
+
+```ts
+import { HttpResponse, createHttpErrorHandler, type HttpRequest } from "@rovixjs-internal/http";
+
+console.log(HttpResponse.redirect("/v2", 301).headers?.["location"]);
+
+const req: HttpRequest = {
+  body: (async function* () {})(),
+  headers: {},
+  method: "GET",
+  signal: new AbortController().signal,
+  url: "/test",
+};
+
+const handler = createHttpErrorHandler({ environment: "production" });
+console.log((await handler(new Error("Internal password=123"), req)).body);
+```
+
+</details>
+
+---
+
+## Troubleshooting
+
+| Symptom                                     | Cause                              | Solution                                                         |
+| :------------------------------------------ | :--------------------------------- | :--------------------------------------------------------------- |
+| `MiddlewareContinuationError("repeated")`   | Middleware invoked `next()` twice  | Store `await next()` in a variable instead of calling twice.     |
+| `HttpResponseError` setting response header | Header value contains `\r` or `\n` | Sanitize user strings before placing values in response headers. |
+
+---
+
+## Full Guides
+
+- [HTTP and Error Handling Guide](../../docs/guides/http-and-error-handling.md)
+- [Request Body & Data Parsing Guide](../../docs/architecture/body-parsing.md)

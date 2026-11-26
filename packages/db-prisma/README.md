@@ -1,153 +1,119 @@
-# Prisma Adapter for RovixJS
+# `@rovixjs-internal/db-prisma`
 
-`@rovixjs-internal/db-prisma` provides official Prisma Client integration for RovixJS applications, featuring native client exposure without universal query facades, automatic lifecycle management, reverse topological resource cleanup, multi-database support, and full functional/class-based developer experience parity.
+Official **Prisma** adapter for **RovixJS**. Exposes the native `PrismaClient` directly in DI while managing startup `$connect()`, health checks, credential redaction, optional degraded startup, and shutdown `$disconnect()` (`ADR-017`, `ADR-031`).
 
-## Responsibilities
+> [!NOTE]
+> **Optional Peer Prerequisite**: Installing and using Prisma in consumer apps requires `@prisma/client` (and generated Prisma Client artifacts). Structural compatible clients (`{ $connect, $disconnect }`) work cleanly with the adapter contracts below.
 
-1. **Native Client Exposure**: Exposes the generated `PrismaClient` directly with full TypeScript autocomplete, model delegates (`prisma.user`, `prisma.order`), and native `$transaction()` APIs.
-2. **Lifecycle Management**: Connects via `$connect()` during application initialization and disconnects via `$disconnect()` on application shutdown under the configured shutdown deadline.
-3. **Multi-Database Support**: Supports independent named connections (e.g. `default`, `analytics`, `reporting`) with distinct branded DI tokens and isolated connection pools.
-4. **Health Diagnostics**: Explicit health checking using lightweight queries (`SELECT 1` or MongoDB `{ ping: 1 }`) with latency measurements and credential redaction.
-5. **Optional Connection Resilience**: Supports `optional: true` for non-critical secondary databases, preventing startup failure while raising actionable errors upon client access.
-6. **Zero Decorators**: Works seamlessly with functional features (`ctx.context.db`) and class constructors (`static readonly inject = [getPrismaToken()]`).
+---
 
-## Quick Start
+## Quick Start (With `@prisma/client`)
 
-### 1. Prisma Setup
-
-```sh
-pnpm add @prisma/client
-pnpm add -D prisma
-pnpm prisma init
-```
-
-Define your schema in `prisma/schema.prisma`:
-
-```prisma
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
-
-generator client {
-  provider = "prisma-client-js"
-}
-
-model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  name      String?
-  createdAt DateTime @default(now())
-}
-```
-
-Generate the client:
-
-```sh
-pnpm prisma generate
-```
-
-### 2. Functional Application Example
+**File:** `src/prisma-quickstart.example.ts`
 
 ```ts
 import { PrismaClient } from "@prisma/client";
-import { createApplication, defineFeature } from "@rovixjs-internal/core";
-import { createPrismaFeature, getPrismaClient } from "@rovixjs-internal/db-prisma";
+import { createPrismaFeature, getPrismaToken } from "@rovixjs-internal/db-prisma";
+import { createApplication } from "@rovixjs-internal/node";
 
-// Register the Prisma feature
-const dbFeature = createPrismaFeature({
-  client: PrismaClient,
-  options: { datasourceUrl: process.env.DATABASE_URL },
+const PRISMA_TOKEN = getPrismaToken<PrismaClient>("default");
+
+const prismaFeature = createPrismaFeature({
+  client: () => new PrismaClient(),
+  name: "default",
 });
 
-interface UsersContext {
-  readonly db: PrismaClient;
+const app = createApplication({ features: [prismaFeature] });
+
+app.get("/health/db", async (ctx) => {
+  const prisma = app.container!.get(PRISMA_TOKEN);
+  await prisma.$queryRawUnsafe("SELECT 1");
+  return ctx.json({ status: "ok" });
+});
+
+const addr = await app.listen(0, "127.0.0.1");
+console.log(`Listening on http://${addr.host}:${String(addr.port)}`);
+await app.shutdown();
+```
+
+---
+
+## Runnable Structural Demo (Zero External DB Required)
+
+**File:** `src/prisma-structural.ts`
+
+```ts
+import { defineFeature, type FeatureHandlerContext } from "@rovixjs-internal/core";
+import {
+  createPrismaFeature,
+  getPrismaClient,
+  isPrismaClientAvailable,
+  type PrismaClientLike,
+} from "@rovixjs-internal/db-prisma";
+import { createApplication, type NodeHttpRequest, type RouteContext } from "@rovixjs-internal/node";
+
+class InMemoryPrisma implements PrismaClientLike {
+  connected = false;
+  async $connect() {
+    this.connected = true;
+  }
+  async $disconnect() {
+    this.connected = false;
+  }
+  async $queryRawUnsafe() {
+    return [{ ok: 1 }];
+  }
 }
 
-const usersFeature = defineFeature<UsersContext>({
-  name: "users",
-  context: (container) => ({
-    db: getPrismaClient<PrismaClient>(container),
-  }),
+const dbFeature = createPrismaFeature({ client: InMemoryPrisma, name: "default" });
+
+const statusFeature = defineFeature<{ readonly prisma: InMemoryPrisma }>({
+  name: "status",
+  dependencies: [dbFeature],
+  context: (c) => ({ prisma: getPrismaClient<InMemoryPrisma>(c, "default") }),
   routes: {
     routes: {
-      "GET /users": async (ctx) => {
-        const users = await ctx.context.db.user.findMany();
-        return { statusCode: 200, body: JSON.stringify(users) };
+      "GET /prisma-check": (
+        ctx: FeatureHandlerContext<
+          { readonly prisma: InMemoryPrisma },
+          RouteContext<NodeHttpRequest>
+        >,
+      ) => {
+        return ctx.json({
+          available: isPrismaClientAvailable(ctx.context.prisma),
+          connected: ctx.context.prisma.connected,
+        });
       },
     },
   },
 });
 
-const app = createApplication({
-  configuration: { input: {}, validate: (x) => x },
-  features: [dbFeature, usersFeature],
-});
-
-await app.initialize();
+const app = createApplication({ features: [dbFeature, statusFeature] });
+const addr = await app.listen(0, "127.0.0.1");
+const res = await fetch(`http://${addr.host}:${String(addr.port)}/prisma-check`);
+console.log(res.status, await res.json());
+await app.shutdown();
 ```
 
-### 3. Class-Based Controller & Service Example
+---
 
-```ts
-import { PrismaClient } from "@prisma/client";
-import { getPrismaToken } from "@rovixjs-internal/db-prisma";
+## Exported API Summary
 
-const DbToken = getPrismaToken<PrismaClient>("default");
+- `createPrismaAdapter(options)` — Connects `$connect()`, executes ping (`$queryRawUnsafe("SELECT 1")` or `$runCommandRaw({ ping: 1 })` or custom `ping`), and disconnects cleanly on `close()`.
+- `createPrismaFeature(options)` _(alias `definePrismaFeature`)_ — Registers Prisma connection and client tokens with Core lifecycle.
+- `getPrismaToken<TClient>(name = "default")` / `getPrismaConnectionToken<TClient>(name = "default")`.
+- `getPrismaClient(container, tokenOrName?)` / `isPrismaClientAvailable(client)` / `createUnavailablePrismaClient(name, cause?)`.
 
-export class UsersRepository {
-  static readonly inject = [DbToken] as const;
-  constructor(private readonly db: PrismaClient) {}
+---
 
-  async findAll() {
-    return this.db.user.findMany();
-  }
-}
+## Hands-on Practice & Troubleshooting
 
-export class UsersController {
-  static readonly inject = [UsersRepository] as const;
-  constructor(private readonly repo: UsersRepository) {}
+- **Practice**: Pass `optional: true` and a failing `$connect()` factory into `createPrismaFeature`, boot the app, and confirm `isPrismaClientAvailable(client)` evaluates to `false` rather than crashing startup.
+- **Common Mistake**: Importing `createApplication` from `@rovixjs-internal/core` without `configuration` when expecting an HTTP server. Use `@rovixjs-internal/node` for HTTP apps.
 
-  async list() {
-    const users = await this.repo.findAll();
-    return { statusCode: 200, body: JSON.stringify(users) };
-  }
-}
-```
+---
 
-### 4. Native Transactions
+## Full Guides
 
-Use Prisma's native interactive or sequential transaction APIs directly on the injected client:
-
-```ts
-// Interactive ACID transaction
-const result = await db.$transaction(
-  async (tx) => {
-    const user = await tx.user.create({ data: { email: "alice@example.com" } });
-    await tx.auditLog.create({ data: { action: "user_created", userId: user.id } });
-    return user;
-  },
-  { maxWait: 5000, timeout: 10000 },
-);
-
-// Batch / sequential transaction
-const [users, count] = await db.$transaction([db.user.findMany(), db.user.count()]);
-```
-
-### 5. Migration Workflow
-
-Run migrations using standard package manager scripts:
-
-```sh
-# Development migration
-pnpm prisma migrate dev --name init
-
-# Production migration
-pnpm prisma migrate deploy
-
-# Push schema directly without migration files (prototyping or MongoDB)
-pnpm prisma db push
-
-# Open Prisma Studio GUI
-pnpm prisma studio
-```
+- [Database Integration Guide](../../docs/guides/database.md)
+- [Core Database Contracts](../database/README.md)

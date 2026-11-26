@@ -1,6 +1,6 @@
 # Request Body & Data Parsing in RovixJS
 
-This guide explains how request body parsing works in RovixJS, covering architectural concepts, supported content types, size limit enforcement, streaming resource management, security best practices, and practical TypeScript examples.
+This guide explains how request body parsing works in RovixJS, covering architectural concepts, supported content types, size limit enforcement, streaming resource management, security best practices, hands-on practice, and a complete mini-project.
 
 ---
 
@@ -18,9 +18,9 @@ Before application business logic can process this data, it must be:
 
 ## 2. Core RovixJS Philosophy
 
-RovixJS adopts a **zero-dependency, memory-bounded, lazy-by-default** approach to request bodies:
+RovixJS adopts a **zero-dependency, memory-bounded, lazy-by-default** approach to request bodies (`ADR-034`):
 
-- **Zero Third-Party Runtime Dependencies**: All parsing algorithms (including JSON sanitization, URL decoding, and multipart multipart parsing) use pure Node.js built-ins.
+- **Zero Third-Party Runtime Dependencies**: All parsing algorithms (including JSON sanitization, URL decoding, and multipart parsing) use pure Node.js built-ins.
 - **Lazy Evaluation**: Routes that do not access request bodies (such as `GET`, `HEAD`, and static routes) incur zero parsing overhead and zero allocations.
 - **Single-Consumption Guarantee**: Raw streams in Node.js can only be read once. RovixJS coordinates stream reading through `WeakMap`-backed promise coalescing, allowing multiple handlers, middleware, or validation layers to access the parsed body safely.
 - **Defensive Immutability & Prototype Safety**: All parsed dictionaries are built with null prototypes (`Object.create(null)`) and stripped of dangerous keys (`__proto__`, `constructor`, `prototype`).
@@ -46,6 +46,8 @@ RovixJS provides three complementary ways to access parsed request bodies:
 
 ### Style 1: Direct Async Context Methods (Recommended for Targeted Handlers)
 
+**File:** `src/direct-readers.ts`
+
 ```ts
 import { createApplication } from "@rovixjs-internal/node";
 
@@ -60,15 +62,15 @@ app.post("/api/users", async (ctx) => {
 // 2. Text Body
 app.post("/api/logs", async (ctx) => {
   const logMessage = await ctx.readText();
-  return ctx.empty(204);
+  return ctx.json({ bytes: Buffer.byteLength(logMessage, "utf8") });
 });
 
 // 3. URL-Encoded Form
 app.post("/api/login", async (ctx) => {
   const form = await ctx.readUrlEncoded();
   const username = form["username"];
-  const password = form["password"];
-  return ctx.json({ status: "authenticated" });
+  const hasPassword = typeof form["password"] === "string" && form["password"].length > 0;
+  return ctx.json({ status: hasPassword ? "authenticated" : "missing-password", username });
 });
 
 // 4. Multipart Uploads
@@ -83,6 +85,8 @@ app.post("/api/upload", async (ctx) => {
     username,
   });
 });
+
+export { app };
 ```
 
 ### Style 2: Automatic Content-Type Negotiation (`ctx.parseBody()`)
@@ -90,11 +94,17 @@ app.post("/api/upload", async (ctx) => {
 If an endpoint accepts multiple content types, `ctx.parseBody()` automatically inspects the `Content-Type` header and delegates to the appropriate parser:
 
 ```ts
+import { createApplication } from "@rovixjs-internal/node";
+
+const app = createApplication();
+
 app.post("/api/webhook", async (ctx) => {
   // Automatically parses JSON, Form, or Text based on Content-Type
   const payload = await ctx.parseBody();
   return ctx.json({ received: payload });
 });
+
+export { app };
 ```
 
 ### Style 3: Pre-Parsing Middleware (`bodyParser`)
@@ -102,20 +112,24 @@ app.post("/api/webhook", async (ctx) => {
 You can enable automatic body pre-parsing globally or per route:
 
 ```ts
+import { bodyParser, createApplication } from "@rovixjs-internal/node";
+
 // Globally via application options:
-const app = createApplication({
+const globalApp = createApplication({
   bodyParser: true, // or { limit: 2 * 1024 * 1024 }
 });
 
 // Or via middleware:
-import { bodyParser } from "@rovixjs-internal/node";
-app.use(bodyParser());
+const customApp = createApplication();
+customApp.use(bodyParser());
 
-app.post("/api/items", (ctx) => {
+customApp.post("/api/items", (ctx) => {
   // Synchronously available on ctx.body after middleware executes
   const item = ctx.body as { name: string; price: number };
   return ctx.json({ saved: item });
 });
+
+export { customApp, globalApp };
 ```
 
 ---
@@ -127,6 +141,7 @@ To prevent memory exhaustion and denial-of-service attacks, RovixJS enforces str
 - **Default Limits**:
   - `DEFAULT_MAX_BODY_BYTES = 1_048_576` (1 MB) for JSON, Text, and URL-encoded payloads.
   - `DEFAULT_MAX_MULTIPART_BYTES = 10_485_760` (10 MB) for Multipart file uploads.
+  - `DEFAULT_MAX_FILE_SIZE = 10_485_760` (10 MB), `DEFAULT_MAX_FIELDS_SIZE = 1_048_576` (1 MB), `DEFAULT_MAX_FIELDS = 1000`, `DEFAULT_MAX_FILES = 10`.
 
 ### How Size Limits Are Enforced
 
@@ -136,9 +151,13 @@ To prevent memory exhaustion and denial-of-service attacks, RovixJS enforces str
 ### Customizing Limits
 
 ```ts
+import { bodyParser, createApplication } from "@rovixjs-internal/node";
+
+const app = createApplication();
+
 // Per-request options
 app.post("/api/large-import", async (ctx) => {
-  const data = await ctx.readJson({ maxBytes: 5 * 1024 * 1024 }); // 5 MB
+  const data = await ctx.readJson<readonly unknown[]>({ maxBytes: 5 * 1024 * 1024 }); // 5 MB
   return ctx.json({ count: data.length });
 });
 
@@ -146,13 +165,15 @@ app.post("/api/large-import", async (ctx) => {
 app.post("/api/uploads", { middleware: [bodyParser({ limit: 20 * 1024 * 1024 })] }, (ctx) =>
   ctx.json({ ok: true }),
 );
+
+export { app };
 ```
 
 ---
 
 ## 6. Multipart & File Uploads
 
-RovixJS includes a zero-dependency multipart parser compliant with RFC 7578 and RFC 2046:
+RovixJS includes a zero-dependency multipart parser compliant with RFC 7578 and RFC 2046 (`@rovixjs-internal/http`, re-exported by `@rovixjs-internal/router` and `@rovixjs-internal/node`):
 
 ```ts
 export interface MultipartFile {
@@ -170,29 +191,33 @@ export interface MultipartData {
 }
 ```
 
-### Path Traversal Defense
+### Path Traversal Defense (`sanitizeFilename`)
 
-File parts automatically sanitize filenames using `sanitizeFilename`:
+File parts automatically sanitize filenames using `sanitizeFilename(rawName)`:
 
 - Strips directory traversal (`../../etc/passwd` becomes `passwd`).
 - Strips Windows absolute device paths (`C:\Windows\calc.exe` becomes `calc.exe`).
 - Strips control characters and null bytes (`\0`).
 
-### Multipart Limits
+---
 
-```ts
-const data = await ctx.readMultipart({
-  maxFields: 100, // Maximum number of non-file fields (default 1000)
-  maxFieldsSize: 512 * 1024, // Total size of all text fields (default 1MB)
-  maxFileSize: 5 * 1024 * 1024, // Max size per file (default 10MB)
-  maxFiles: 5, // Maximum number of files (default 10)
-  maxTotalBytes: 15 * 1024 * 1024, // Overall multipart request limit (default 10MB)
-});
-```
+## 7. Function Reference (`@rovixjs-internal/http` / `@rovixjs-internal/node`)
+
+| Function                                              | Purpose                                                                      | Key Options / Returns                                                  |
+| :---------------------------------------------------- | :--------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| `readBodyBuffer(request, options?)`                   | Collects raw `Buffer` enforcing `maxBytes` during streaming                  | Throws `PayloadTooLargeError` (`413`) or `RequestTimeoutError` (`408`) |
+| `readJsonBody<T>(request, options?)`                  | Reads & parses JSON safely stripping `__proto__`/`constructor`/`prototype`   | `{ maxBytes?, allowEmpty?, strictMediaType? }`                         |
+| `readTextBody(request, options?)`                     | Decodes UTF-8 or header charset text payloads safely                         | `{ maxBytes?, encoding? }`                                             |
+| `readUrlEncodedBody<T>(request, options?)`            | Parses form payloads with prototype-safe keys & array accumulation           | `{ maxBytes?, maxKeys? }`                                              |
+| `readMultipartBody(request, options?)`                | Streams & splits multipart boundary parts into `{ fields, files }`           | `{ maxBytes?, maxTotalBytes?, maxFiles?, maxFileSize?, maxFields? }`   |
+| `parseRequestBody<T>(request, options?)`              | Content-Type dispatcher backed by `WeakMap` promise coalescing               | Returns cached/parsed value across repeated middleware calls           |
+| `bodyParser(options?)` / `createBodyParserMiddleware` | Pre-populates `ctx.body` before route handlers run                           | `{ limit?, maxBytes?, ...ParseBodyOptions }`                           |
+| `sanitizeFilename(filename)`                          | Strips paths, Windows prefixes, and control characters from upload filenames | Returns safe single basename string                                    |
+| `parseMediaType(headerValue)`                         | Extracts normalized type, charset, and boundary parameters                   | Returns `ParsedMediaType` (`type`, `parameters`, etc.)                 |
 
 ---
 
-## 7. Schema Validation Integration
+## 8. Schema Validation Integration
 
 RovixJS's `createValidationMiddleware` automatically integrates with request body parsing. If a `body` schema validator is configured and `ctx.body` has not been pre-parsed, the middleware automatically calls `ctx.parseBody()`:
 
@@ -222,18 +247,144 @@ app.post(
     ],
   },
   (ctx) => {
-    // Access validated, strongly typed body
     const validated = getValidatedData<{ body: { price: number; title: string } }>(ctx);
     return ctx.json({ created: true, product: validated.body }, 201);
   },
 );
+
+export { app };
 ```
 
 ---
 
-## 8. Error Handling & Status Codes
+## 9. Hands-on Practice
 
-All parsing failures generate RFC 7807 Problem Details (`application/problem+json`):
+### Exercise 1 (Beginner): Prototype-Pollution Defense Verification
+
+- **Objective**: Confirm `readJsonBody` strips `__proto__` and `constructor` keys from untrusted JSON.
+- **Requirements**: Send a JSON string `{"name":"Ada","__proto__":{"isAdmin":true}}` through `app.post("/safe", ...)` and verify `Object.prototype` remains unpolluted (`({} as { isAdmin?: unknown }).isAdmin === undefined`).
+
+### Exercise 2 (Intermediate): Strict Tight Payload Bounds (`413 Payload Too Large`)
+
+- **Objective**: Protect a webhook endpoint with a 128-byte cap.
+- **Requirements**: Configure `ctx.readText({ maxBytes: 128 })`, post a 50-byte body (`200 OK`) and a 300-byte body (`413` with code `"ROVIX_BODY_TOO_LARGE"`).
+
+<details>
+<summary>Solutions for Exercises 1 and 2</summary>
+
+**Solution 1 (`src/exercises/ex1-proto-safe.ts`):**
+
+```ts
+import { createApplication } from "@rovixjs-internal/node";
+
+const app = createApplication();
+app.post("/safe", async (ctx) => {
+  const payload = await ctx.readJson<Record<string, unknown>>();
+  return ctx.json({
+    keys: Object.keys(payload),
+    polluted: ({} as { isAdmin?: unknown }).isAdmin ?? false,
+  });
+});
+
+const addr = await app.listen(0, "127.0.0.1");
+const res = await fetch(`http://${addr.host}:${String(addr.port)}/safe`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: '{"name":"Ada","__proto__":{"isAdmin":true}}',
+});
+console.log(res.status, await res.json());
+await app.shutdown();
+```
+
+**Solution 2 (`src/exercises/ex2-body-limit.ts`):**
+
+```ts
+import { createApplication } from "@rovixjs-internal/node";
+
+const app = createApplication();
+app.post("/hook", async (ctx) => {
+  const text = await ctx.readText({ maxBytes: 128 });
+  return ctx.json({ length: text.length });
+});
+
+const addr = await app.listen(0, "127.0.0.1");
+const baseUrl = `http://${addr.host}:${String(addr.port)}`;
+
+const small = await fetch(`${baseUrl}/hook`, { method: "POST", body: "hello" });
+const large = await fetch(`${baseUrl}/hook`, { method: "POST", body: "x".repeat(300) });
+
+console.log("Small:", small.status, await small.json());
+console.log("Large:", large.status, await large.json());
+await app.shutdown();
+```
+
+</details>
+
+---
+
+## 10. Mini Project Tutorial: Streaming Upload and Webhook Intake Endpoint
+
+### 1. Project Objective
+
+Build a mini service supporting both strict JSON webhook ingestion (`maxBytes: 4096`) and multipart document uploads (`readMultipart({ maxFiles: 2, maxFileSize: 65536 })`) returning sanitized filenames and byte sizes without touching disk.
+
+**File:** `src/upload-intake.ts`
+
+```ts
+import { createApplication, sanitizeFilename } from "@rovixjs-internal/node";
+
+const app = createApplication();
+
+app.post("/intake/webhook", async (ctx) => {
+  const event = await ctx.readJson<{ eventType?: string; id?: string }>({ maxBytes: 4096 });
+  return ctx.json({
+    accepted: true,
+    eventType: event.eventType ?? "unknown",
+    id: event.id ?? null,
+  });
+});
+
+app.post("/intake/documents", async (ctx) => {
+  const form = await ctx.readMultipart({ maxFiles: 2, maxFileSize: 65_536 });
+  const files = form.files.map((file) => ({
+    field: file.name,
+    safeName: sanitizeFilename(file.filename),
+    size: file.size,
+    contentType: file.contentType,
+  }));
+
+  return ctx.json({ fields: form.fields, files }, 201);
+});
+
+const addr = await app.listen(0, "127.0.0.1");
+const baseUrl = `http://${addr.host}:${String(addr.port)}`;
+
+try {
+  const formData = new FormData();
+  formData.append("category", "invoice");
+  formData.append(
+    "doc",
+    new Blob(["invoice-contents"], { type: "text/plain" }),
+    "../../etc/invoice.txt",
+  );
+
+  const uploadRes = await fetch(`${baseUrl}/intake/documents`, {
+    method: "POST",
+    body: formData,
+  });
+  console.log("Upload result:", uploadRes.status, await uploadRes.json());
+} finally {
+  await app.shutdown();
+}
+```
+
+### Expected Result
+
+`"safeName"` evaluates cleanly to `"invoice.txt"` with `"size": 16` (`201 Created`), completely stripping `../../etc/`.
+
+---
+
+## 11. Error Handling, Troubleshooting & Security Recommendations
 
 | Condition              | Status Code                  | Error Code                         | Description                                 |
 | :--------------------- | :--------------------------- | :--------------------------------- | :------------------------------------------ |
@@ -248,11 +399,17 @@ All parsing failures generate RFC 7807 Problem Details (`application/problem+jso
 | Missing Content-Type   | `415 Unsupported Media Type` | `ROVIX_MISSING_CONTENT_TYPE`       | Non-empty request body without Content-Type |
 | Client abort / timeout | `408 Request Timeout`        | `ROVIX_REQUEST_ABORTED`            | Socket closed or aborted during streaming   |
 
+### Security Recommendations
+
+1. **Always Set Explicit Limits on Sensitive Endpoints**: Constrain `maxBytes` on auth/login/webhook routes.
+2. **Inspect Magic Bytes**: Do not trust client `Content-Type` headers alone for binary file validation.
+3. **Sanitize Filenames**: Always use `sanitizeFilename` or UUID storage keys.
+4. **Combine with Validation**: Pair body parsing with `createValidationMiddleware`.
+
 ---
 
-## 9. Security Recommendations
+## 12. Related Documentation
 
-1. **Always Set Explicit Limits on Sensitive Endpoints**: For public endpoints, constrain `maxBytes` to the smallest acceptable payload (e.g., 64 KB for login/auth endpoints).
-2. **Never Trust File Extensions or Content-Type from Clients**: Always inspect magic bytes or validate MIME types independently when handling file uploads.
-3. **Use Sanitized Filenames**: Never concatenate raw `file.filename` directly into filesystem paths. Always use `sanitizeFilename` or generate random UUID storage keys.
-4. **Validate Schemas Immediately After Parsing**: Combine body reading with schema validation (`createValidationMiddleware`) to enforce structure and field constraints before domain execution.
+- **Schema Validation**: [Validation Guide](../guides/validation.md)
+- **HTTP & RFC 7807 Errors**: [HTTP and Error Handling](../guides/http-and-error-handling.md)
+- **Security Hardening**: [Security Guide](../guides/security.md)

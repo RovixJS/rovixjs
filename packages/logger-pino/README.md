@@ -1,263 +1,100 @@
-# @rovixjs-internal/logger-pino
+# `@rovixjs-internal/logger-pino`
 
-Official Pino logging integration for RovixJS.
-
-Provides high-performance structured JSON logging, framework-aware error serialization, request-scoped child loggers with correlation IDs, deep secret redaction, and seamless integration with the RovixJS application lifecycle.
-
----
-
-## Features
-
-- **Pino Performance**: Leverages Pino's ultra-low overhead JSON streaming engine.
-- **Framework-Aware**: Out-of-the-box serialization for `RovixError`, `HttpError`, `ValidationError`, and application diagnostics.
-- **Request-Scoped Logging**: Automatic request ID generation/propagation, child loggers, and request completion metrics (method, URL, status code, duration).
-- **Strict Secret Redaction**: Automatic defense-in-depth sanitization of passwords, API keys, bearer tokens, cookies, database URLs, and connection strings in logs, error messages, and stack traces.
-- **Lifecycle Integration**: Directly implements `CoreLogger` to capture RovixJS application initialization, rollback, and shutdown events.
-- **Dependency Injection**: First-class support for `LOGGER_TOKEN` and `REQUEST_LOGGER_TOKEN` in RovixJS features and services.
-
----
-
-## Installation
-
-```bash
-pnpm add @rovixjs-internal/logger-pino
-# Pino peer dependency:
-pnpm add pino
-# Optional development prettifier:
-pnpm add -D pino-pretty
-```
+Official structured **Pino** logging integration for **RovixJS**: child loggers per request, W3C `traceId`/`spanId` correlation, framework error serializers, deep path secret redaction, and graceful log flushing on shutdown.
 
 ---
 
 ## Quick Start
 
-### Basic Standalone Usage
+**File:** `src/logger-quickstart.ts`
 
-```typescript
-import { createLogger } from "@rovixjs-internal/logger-pino";
+```ts
+import { Writable } from "node:stream";
+
+import { createLogger, getRequestLogger, requestLogger } from "@rovixjs-internal/logger-pino";
+import { createApplication } from "@rovixjs-internal/node";
+
+const entries: string[] = [];
+const destination = new Writable({
+  write(chunk: Buffer, _enc, cb) {
+    entries.push(chunk.toString("utf8").trim());
+    cb();
+  },
+});
 
 const logger = createLogger({
+  destination,
   level: "info",
+  name: "quickstart-api",
 });
 
-logger.info("Application starting...");
-logger.info({ port: 3000, env: "production" }, "Server listening");
-```
+const app = createApplication({ logger: logger.asCoreLogger() });
+app.use(requestLogger({ logger }));
 
----
-
-## Application Lifecycle Integration
-
-The `Logger` instance returned by `createLogger()` directly implements RovixJS's `CoreLogger`. Passing it to `createApplication` or `createNodeHttpApplication` captures all lifecycle state transitions, resource registrations, and rollback events automatically:
-
-```typescript
-import { createNodeHttpApplication } from "@rovixjs-internal/node";
-import { createRouter } from "@rovixjs-internal/router";
-import { createLogger, createLoggingFeature } from "@rovixjs-internal/logger-pino";
-
-const logger = createLogger({
-  level: process.env.NODE_ENV === "production" ? "info" : "debug",
+app.get("/users/:id", (ctx) => {
+  const reqLog = getRequestLogger(ctx);
+  reqLog.info({ userId: ctx.getParam("id"), authorization: "Bearer should-redact" }, "User read");
+  return ctx.json({ id: ctx.getParam("id") });
 });
 
-const router = createRouter((routes) => {
-  routes.get("/healthz", () => ({ statusCode: 200, body: "ok" }));
-});
-
-const app = createNodeHttpApplication({
-  configuration: { input: {}, validate: (v) => v },
-  handler: router.handle,
-  http: { host: "127.0.0.1", port: 3000 },
-  logger, // Automatically receives core lifecycle events
-  features: [
-    createLoggingFeature({ logger }), // Injects logger into DI & flushes on shutdown
-  ],
-});
-
-await app.initialize();
-// Logs: {"level":30,"event":"core.lifecycle.initialization.started","state":"initializing"}
-// Logs: {"level":30,"event":"core.lifecycle.initialization.ready","state":"ready"}
-
+const addr = await app.listen(0, "127.0.0.1");
+await fetch(`http://${addr.host}:${String(addr.port)}/users/42`);
 await app.shutdown();
-// Logs: {"level":30,"event":"core.lifecycle.shutdown.started","state":"shuttingDown"}
-// Logs: {"level":30,"event":"core.lifecycle.shutdown.stopped","state":"stopped"}
+await logger.flush();
+
+console.log("Captured log records:", entries.length);
+console.log("Last entry:", entries.at(-1));
 ```
 
 ---
 
-## Request Logging & Correlation IDs
+## Exported API Summary
 
-The `requestLogger` middleware generates or extracts request correlation IDs, attaches a request-scoped child logger to the context, and logs request completion with method, path, status code, and duration in milliseconds.
-
-```typescript
-import { createRouter } from "@rovixjs-internal/router";
-import { createLogger, requestLogger, getRequestLogger } from "@rovixjs-internal/logger-pino";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-
-const logger = createLogger();
-
-const router = createRouter<NodeHttpRequest>((routes) => {
-  // Apply request logging middleware to all routes
-  routes.use(requestLogger({ logger }));
-
-  routes.get("/users/:id", (context) => {
-    // Access request-scoped child logger (includes reqId binding)
-    const reqLogger = getRequestLogger(context);
-    reqLogger.info({ userId: context.params["id"] }, "Fetching user record");
-
-    return {
-      statusCode: 200,
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id: context.params["id"], name: "Ada Lovelace" }),
-    };
-  });
-});
-```
-
-### Request Logger Options
-
-```typescript
-requestLogger({
-  logger,                          // Root logger instance
-  headerName: "x-request-id",      // Header to read/emit (default: "x-request-id")
-  includeResponseHeaders: true,    // Attach correlation header to response (default: true)
-  generateRequestId: (req) => ..., // Optional custom ID generator
-  customLogLevel: (ctx, ms, err) => {
-    if (err) return "error";
-    return ms > 1000 ? "warn" : "info";
-  },
-  customSuccessMessage: (ctx, ms) => `Request finished in ${ms}ms`,
-  customProps: (ctx) => ({ tier: "enterprise" }),
-});
-```
+- **Logger Factory**: `createLogger(options?)` returning `Logger` (`trace`, `debug`, `info`, `warn`, `error`, `fatal`, `child()`, `flush()`, `asCoreLogger()`).
+- **Request Middleware & Accessors**: `requestLogger(options?)`, `getRequestLogger(ctx)`, `hasRequestLogger(ctx)`, `setRequestLogger(ctx, logger)`.
+- **DI Feature**: `createLoggingFeature(options?)` + tokens `LOGGER_TOKEN`, `REQUEST_LOGGER_TOKEN`, `getLoggerToken(name?)`.
+- **Redaction & Serializers**: `DEFAULT_CENSOR`, `DEFAULT_REDACT_PATHS`, `resolveRedaction`, `redactSecrets`, `createErrorSerializer`, `frameworkErrorSerializer`, `requestSerializer`, `responseSerializer`.
 
 ---
 
-## Error & Exception Serialization
+## Hands-on Practice
 
-RovixJS errors are serialized with rich structured diagnostics while keeping stack traces intact and redacting any sensitive data:
+1. **Beginner**: Call `redactSecrets("postgres://user:my-pass@host/db authorization=Bearer tok")` and confirm secrets become `"[REDACTED]"`.
+2. **Intermediate**: Register `createLoggingFeature({ options: { level: "debug" } })` in an application's `features` array, resolve `LOGGER_TOKEN`, and confirm `logger.flush()` executes cleanly during `app.shutdown()`.
 
-```typescript
-import { createLogger } from "@rovixjs-internal/logger-pino";
-import { HttpError } from "@rovixjs-internal/http";
+<details>
+<summary>Practice Solution</summary>
 
-const logger = createLogger();
+```ts
+import { createApplication } from "@rovixjs-internal/core";
+import { LOGGER_TOKEN, createLoggingFeature, redactSecrets } from "@rovixjs-internal/logger-pino";
 
-try {
-  throw new HttpError(404, "User not found", {
-    code: "USER_NOT_FOUND",
-    headers: { "x-reason": "missing" },
-  });
-} catch (error) {
-  logger.error(error, "Failed to resolve resource");
-}
-```
-
-Output:
-
-```json
-{
-  "level": 50,
-  "msg": "Failed to resolve resource",
-  "err": {
-    "type": "HttpError",
-    "message": "User not found",
-    "statusCode": 404,
-    "code": "USER_NOT_FOUND",
-    "stack": "HttpError: User not found\n    at ..."
-  }
-}
-```
-
-Nested error causes are serialized recursively (`err.cause`).
-
----
-
-## Security & Secret Redaction
-
-By default, `@rovixjs-internal/logger-pino` redacts sensitive fields from objects and sanitizes credentials found within strings (database connection URLs, bearer tokens, cookie headers, and query parameters).
-
-### Default Redacted Paths
-
-- `req.headers.authorization`, `req.headers.cookie`, `req.headers["set-cookie"]`
-- `headers.authorization`, `headers.cookie`, `headers["set-cookie"]`
-- `password`, `*.password`, `*.*.password`
-- `secret`, `*.secret`, `*.*.secret`
-- `token`, `accessToken`, `refreshToken`, `*.token`
-- `apiKey`, `api_key`, `*.apiKey`, `*.api_key`
-- `credential`, `credentials`, `*.credential`
-- `databaseUrl`, `datasourceUrl`, `connectionString`, `*.databaseUrl`
-
-### Custom Redaction
-
-Custom paths augment safe defaults and never remove base protections:
-
-```typescript
-const logger = createLogger({
-  redact: {
-    paths: ["payment.cardNumber", "ssn", "*.privateKey"],
-    censor: "[CONFIDENTIAL]", // default: "[REDACTED]"
-  },
-});
-```
-
-To delete redacted keys instead of masking them:
-
-```typescript
-const logger = createLogger({
-  redact: {
-    paths: ["secretField"],
-    remove: true,
-  },
-});
-```
-
----
-
-## Dependency Injection
-
-Register the logger as a provider in your RovixJS DI container using `createLoggingFeature`:
-
-```typescript
-import { createApplication, defineFeature } from "@rovixjs-internal/core";
-import {
-  createLogger,
-  createLoggingFeature,
-  LOGGER_TOKEN,
-  REQUEST_LOGGER_TOKEN,
-  type Logger,
-} from "@rovixjs-internal/logger-pino";
-
-class OrderService {
-  static readonly inject = [LOGGER_TOKEN] as const;
-  constructor(private readonly logger: Logger) {}
-
-  createOrder(order: unknown) {
-    this.logger.info({ order }, "Order created");
-  }
-}
+console.log(redactSecrets("Authorization: Bearer topsecret"));
 
 const app = createApplication({
   configuration: { input: {}, validate: (v) => v },
-  features: [
-    createLoggingFeature({
-      options: { level: "info" },
-    }),
-  ],
-  providers: [OrderService],
+  features: [createLoggingFeature({ options: { level: "debug", name: "worker" } })],
 });
+
+await app.initialize();
+app.container!.get(LOGGER_TOKEN).info("Worker initialized via DI");
+await app.shutdown();
 ```
+
+</details>
 
 ---
 
-## Production vs Development Configuration
+## Troubleshooting
 
-```typescript
-const isProduction = process.env.NODE_ENV === "production";
+| Symptom                                  | Cause                                                  | Solution                                                              |
+| :--------------------------------------- | :----------------------------------------------------- | :-------------------------------------------------------------------- |
+| `Error: No request-scoped logger found`  | Called `getRequestLogger(ctx)` without `requestLogger` | Mount `app.use(requestLogger({ logger }))` globally before routes.    |
+| Missing `traceId` on request log entries | `observability()` mounted after `requestLogger()`      | Pass `observability: observability()` to `createApplication` options. |
 
-const logger = createLogger({
-  level: isProduction ? "info" : "debug",
-  pretty: !isProduction, // Enables pino-pretty in development if installed
-});
-```
+---
 
-In production, structured JSON is streamed directly to stdout with minimal allocations. In development, logs can be colorized and human-formatted without introducing `pino-pretty` as a required production runtime dependency.
+## Full Guides
+
+- [Logging and Observability Guide](../../docs/guides/logging-and-observability.md)
+- [Observability Deep Dive](../../docs/architecture/observability.md)

@@ -1949,3 +1949,12 @@ Yes. RovixJS gives full parity to both styles. You can use `registerXRoutes(rout
 **Does `rovix doctor` expose secrets from `.env`?**
 
 No. `rovix doctor` only checks whether `.env.example` and `.env` exist; it never reads, prints, or transmits secret values or connection strings.
+
+---
+
+## Related Documentation
+
+- [Documentation Hub](../README.md)
+- [Getting Started with RovixJS](../guides/getting-started.md)
+- [Routing and Middleware](../guides/routing-and-middleware.md)
+- [Database Integration](../guides/database.md)

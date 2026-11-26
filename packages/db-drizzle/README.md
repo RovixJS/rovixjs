@@ -1,195 +1,139 @@
-# Drizzle ORM Adapter for RovixJS
+# `@rovixjs-internal/db-drizzle`
 
-`@rovixjs-internal/db-drizzle` provides official Drizzle ORM integration for RovixJS applications, featuring native database and query builder exposure without universal query facades, automatic lifecycle management, reverse topological resource cleanup, multi-database support, and full functional/class-based developer experience parity.
+Official **Drizzle ORM** adapter for **RovixJS**. Exposes your native Drizzle database instance directly without query wrappers while managing driver pool creation, ping health checks, credential redaction, and automatic pool closing during shutdown (`ADR-017`, `ADR-031`).
 
-## Responsibilities
+> [!NOTE]
+> **Optional Peer Prerequisite**: Production usage requires installing `drizzle-orm` and your SQL driver (`pg`, `mysql2`, or `better-sqlite3`).
 
-1. **Native Client Exposure**: Exposes the Drizzle database instance directly with full TypeScript autocomplete, schema inference, table definitions, relational queries (`db.query.*`), and native `transaction()` APIs.
-2. **Driver Agnostic**: Works with any supported Drizzle database driver, including PostgreSQL (`pg`, `postgres-js`, `@neondatabase/serverless`), MySQL (`mysql2`), and SQLite (`better-sqlite3`, `@libsql/client`).
-3. **Lifecycle Management**: Automatically detects and closes underlying connection pools (`pool.end()`, `client.close()`, or custom `close` handlers) on application shutdown under the configured shutdown deadline.
-4. **Multi-Database Support**: Supports independent named database instances (e.g. `default`, `analytics`, `reporting`) with distinct branded DI tokens and isolated pools.
-5. **Health Diagnostics**: Explicit health checking using lightweight queries (`SELECT 1`) or driver queries with latency measurements and credential redaction.
-6. **Optional Connection Resilience**: Supports `optional: true` for secondary/optional databases, preventing startup failure while raising actionable errors upon client access.
-7. **Zero Decorators**: Works seamlessly with functional features (`ctx.context.db`) and class constructors (`static readonly inject = [getDrizzleToken()]`).
+---
 
-## Quick Start
+## Quick Start (With `drizzle-orm` + `pg`)
 
-### 1. Installation
-
-Install Drizzle ORM and your preferred database driver (for example, `pg` and its type definitions for PostgreSQL):
-
-```sh
-pnpm add drizzle-orm pg
-pnpm add -D drizzle-kit @types/pg
-```
-
-### 2. Schema Definition
-
-Define your database schema (for example, in `src/db/schema.ts`):
+**File:** `src/drizzle-quickstart.example.ts`
 
 ```ts
-import { pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
-
-export const users = pgTable("users", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  email: text("email").notNull().unique(),
-  name: text("name"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
-export type User = typeof users.$inferSelect;
-export type NewUser = typeof users.$inferInsert;
-```
-
-### 3. Functional Application Example
-
-```ts
+import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import pg from "pg";
-import { createApplication, defineFeature } from "@rovixjs-internal/core";
-import { createDrizzleFeature, getDrizzleClient } from "@rovixjs-internal/db-drizzle";
-import * as schema from "./db/schema.js";
+import { createDrizzleFeature, getDrizzleToken } from "@rovixjs-internal/db-drizzle";
+import { createApplication } from "@rovixjs-internal/node";
 
-const { Pool } = pg;
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-});
+const DB_TOKEN = getDrizzleToken<ReturnType<typeof drizzle>>("default");
 
-const db = drizzle(pool, { schema });
-
-// Register the Drizzle feature
-const dbFeature = createDrizzleFeature({
-  db: { db, client: pool },
+const drizzleFeature = createDrizzleFeature({
   name: "default",
+  db: (opts) => {
+    const pool = new Pool({ connectionString: opts?.datasourceUrl });
+    const db = drizzle(pool);
+    return {
+      db,
+      close: () => pool.end(),
+    };
+  },
+  options: { datasourceUrl: process.env["DATABASE_URL"] },
 });
 
-type AppDb = typeof db;
+const app = createApplication({ bodyParser: true, features: [drizzleFeature] });
 
-interface UsersContext {
-  readonly db: AppDb;
+app.get("/health/db", async (ctx) => {
+  const db = app.container!.get(DB_TOKEN);
+  await db.execute("SELECT 1");
+  return ctx.json({ ok: true });
+});
+
+const addr = await app.listen(0, "127.0.0.1");
+console.log(`Listening on http://${addr.host}:${String(addr.port)}`);
+await app.shutdown();
+```
+
+---
+
+## Runnable Structural Demo (Zero External DB Required)
+
+**File:** `src/drizzle-structural.ts`
+
+```ts
+import { defineFeature, type FeatureHandlerContext } from "@rovixjs-internal/core";
+import {
+  createDrizzleFeature,
+  getDrizzleClient,
+  isDrizzleClientAvailable,
+  type DrizzleDatabaseLike,
+} from "@rovixjs-internal/db-drizzle";
+import { createApplication, type NodeHttpRequest, type RouteContext } from "@rovixjs-internal/node";
+
+interface MemoryDrizzle extends DrizzleDatabaseLike {
+  readonly records: Array<{ readonly title: string }>;
 }
 
-const usersFeature = defineFeature<UsersContext>({
-  name: "users",
-  context: (container) => ({
-    db: getDrizzleClient<AppDb>(container),
+let poolClosed = false;
+const memoryDb: MemoryDrizzle = {
+  records: [],
+  async execute() {
+    return { ok: 1 };
+  },
+};
+
+const dbFeature = createDrizzleFeature<MemoryDrizzle>({
+  name: "default",
+  db: () => ({
+    db: memoryDb,
+    close: () => {
+      poolClosed = true;
+    },
   }),
+});
+
+const notesFeature = defineFeature<{ readonly db: MemoryDrizzle }>({
+  name: "notes",
+  dependencies: [dbFeature],
+  context: (c) => ({ db: getDrizzleClient<MemoryDrizzle>(c, "default") }),
   routes: {
     routes: {
-      "GET /users": async (ctx) => {
-        const allUsers = await ctx.context.db.query.users.findMany();
-        return { statusCode: 200, body: JSON.stringify(allUsers) };
-      },
-      "POST /users": async (ctx) => {
-        const body = (ctx as { body: { email: string; name?: string } }).body;
-        const [created] = await ctx.context.db.insert(schema.users).values(body).returning();
-        return { statusCode: 201, body: JSON.stringify(created) };
+      "POST /notes": async (
+        ctx: FeatureHandlerContext<{ readonly db: MemoryDrizzle }, RouteContext<NodeHttpRequest>>,
+      ) => {
+        const body = await ctx.readJson<{ title?: unknown }>();
+        const title = typeof body?.title === "string" ? body.title : "Untitled";
+        ctx.context.db.records.push({ title });
+        return ctx.json({ saved: title, available: isDrizzleClientAvailable(ctx.context.db) }, 201);
       },
     },
   },
 });
 
-const app = createApplication({
-  configuration: { input: {}, validate: (x) => x },
-  features: [dbFeature, usersFeature],
+const app = createApplication({ bodyParser: true, features: [dbFeature, notesFeature] });
+const addr = await app.listen(0, "127.0.0.1");
+const res = await fetch(`http://${addr.host}:${String(addr.port)}/notes`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ title: "Drizzle lifecycle note" }),
 });
-
-await app.initialize();
+console.log(res.status, await res.json());
+await app.shutdown();
+console.log("Pool closed at shutdown:", poolClosed);
 ```
 
-### 4. Class-Based Controller & Service Example
+---
 
-```ts
-import { getDrizzleToken } from "@rovixjs-internal/db-drizzle";
-import { users, type User } from "./db/schema.js";
-import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import type * as schema from "./db/schema.js";
+## Exported API Summary
 
-type Database = NodePgDatabase<typeof schema>;
+- `createDrizzleAdapter(options)` — Initializes raw/factory Drizzle client and wraps underlying pool `.end()` / `.close()` cleanup.
+- `createDrizzleFeature(options)` _(alias `defineDrizzleFeature`)_ — Registers connection and native Drizzle tokens as a Core feature.
+- `getDrizzleToken<TDatabase>(name = "default")` / `getDrizzleConnectionToken<TDatabase>(name = "default")`.
+- `getDrizzleClient(container, tokenOrName?)` / `isDrizzleClientAvailable(db)` / `createUnavailableDrizzleClient(name, cause?)`.
 
-const DbToken = getDrizzleToken<Database>("default");
+---
 
-export class UsersRepository {
-  static readonly inject = [DbToken] as const;
-  constructor(private readonly db: Database) {}
+## Troubleshooting
 
-  async findAll(): Promise<readonly User[]> {
-    return this.db.select().from(users);
-  }
-}
+| Symptom                                           | Cause                                               | Solution                                                             |
+| :------------------------------------------------ | :-------------------------------------------------- | :------------------------------------------------------------------- |
+| Pool connections stay open after `app.shutdown()` | Returned bare `drizzle(pool)` without `close` hook  | Return `{ db, close: () => pool.end() }` descriptor from factory.    |
+| `ctx.readJson()` fails or returns unexpected body | Omitted `bodyParser: true` / missing `Content-Type` | Enable `bodyParser: true` and send `content-type: application/json`. |
 
-export class UsersController {
-  static readonly inject = [UsersRepository] as const;
-  constructor(private readonly repo: UsersRepository) {}
+---
 
-  async list() {
-    const data = await this.repo.findAll();
-    return { statusCode: 200, body: JSON.stringify(data) };
-  }
-}
-```
+## Full Guides
 
-### 5. Multi-Database Setup
-
-```ts
-import { createDrizzleFeature, getDrizzleToken } from "@rovixjs-internal/db-drizzle";
-
-const primaryFeature = createDrizzleFeature({
-  db: primaryDb,
-  name: "primary",
-});
-
-const analyticsFeature = createDrizzleFeature({
-  db: analyticsDb,
-  name: "analytics",
-  optional: true, // Application starts even if analytics database is down
-});
-
-export class AnalyticsService {
-  static readonly inject = [
-    getDrizzleToken<PrimaryDb>("primary"),
-    getDrizzleToken<AnalyticsDb>("analytics"),
-  ] as const;
-
-  constructor(
-    private readonly primary: PrimaryDb,
-    private readonly analytics: AnalyticsDb,
-  ) {}
-}
-```
-
-### 6. Transactions
-
-Drizzle transactions are natively supported:
-
-```ts
-await db.transaction(async (tx) => {
-  await tx.insert(users).values({ email: "alice@example.com", name: "Alice" });
-  await tx.insert(auditLogs).values({ action: "USER_CREATED" });
-});
-```
-
-### 7. Migrations with Drizzle Kit
-
-RovixJS embraces native Drizzle Kit conventions rather than synthetic migration wrappers:
-
-```ts
-// drizzle.config.ts
-import { defineConfig } from "drizzle-kit";
-
-export default defineConfig({
-  schema: "./src/db/schema.ts",
-  out: "./drizzle",
-  dialect: "postgresql",
-  dbCredentials: {
-    url: process.env.DATABASE_URL!,
-  },
-});
-```
-
-Generate and run migrations:
-
-```sh
-pnpm drizzle-kit generate
-pnpm drizzle-kit migrate
-```
+- [Database Integration Guide](../../docs/guides/database.md)
+- [Core Database Contracts](../database/README.md)

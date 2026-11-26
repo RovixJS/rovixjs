@@ -1,68 +1,109 @@
-# Node.js HTTP integration
+# `@rovixjs-internal/node`
 
-`@rovixjs-internal/node` supplies the first Phase 04 HTTP adapter using `node:http`. The workspace name is private and is not a proposed npm name or compatibility promise.
+Node.js HTTP server adapter and full-stack application entry point uniting `@rovixjs-internal/core`, `@rovixjs-internal/http`, and `@rovixjs-internal/router` (`ADR-027`, `ADR-033`).
 
-## Server adapter
+---
 
-`createNodeHttpServer()` creates a side-effect-free adapter. A socket opens only when `listen()` is called. Startup is asynchronous, duplicate starts are coalesced, port conflicts preserve their Node.js cause, graceful close stops accepting connections and waits for active responses, and an aborted close signal force-closes remaining HTTP connections.
+## Quick Start
+
+**File:** `src/node-quickstart.ts`
 
 ```ts
-import { createNodeHttpServer } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs-internal/node";
+
+const app = createApplication({ bodyParser: true });
+
+app.get("/health", (ctx) => ctx.json({ status: app.state }));
+app.post("/echo", async (ctx) => ctx.json({ echo: await ctx.readJson() }, 201));
+
+const address = await app.listen(0, "127.0.0.1");
+const baseUrl = `http://${address.host}:${String(address.port)}`;
+
+const res = await fetch(`${baseUrl}/echo`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ hello: "node" }),
+});
+console.log(res.status, await res.json());
+
+await app.shutdown();
+```
+
+---
+
+## Exported API Summary
+
+- **Application Factory**: `createNodeHttpApplication(options?)` and alias `createApplication(options?)` (`autoHead` defaults to `true`, `configuration` is optional, RFC 7807 `createHttpErrorHandler` attached by default).
+- **Low-Level Server Adapter**: `createNodeHttpServer({ handler, handleRequestError?, host?, port?, onError? })` exposing `.listen()`, `.close()`, `.nativeServer`, `.address`, `.state`.
+- **Re-Exports**: `createRouter`, `defineController`, `registerController`, all `HttpError` classes, `createHttpErrorHandler`, `HttpResponse` helpers, `parseQueryString`, and all streaming body parsing utilities from `@rovixjs-internal/http`.
+
+> [!NOTE]
+> **Fluent Routing vs. Custom `options.handler`**: Omit `options.handler` when registering routes via `app.get(...)`, `options.routes`, `app.controller(...)`, or `features[].routes` so `@rovixjs-internal/node` compiles them automatically alongside `bodyParser` and `observability`. If you provide a custom `options.handler`, requests dispatch directly to that callback instead.
+
+---
+
+## Independent Examples
+
+### Low-Level `createNodeHttpServer` Without Router
+
+**File:** `src/raw-node-server.ts`
+
+```ts
+import { HttpResponse, createNodeHttpServer } from "@rovixjs-internal/node";
 
 const server = createNodeHttpServer({
-  host: "127.0.0.1",
-  port: 0,
-  handler: (request) => ({
-    body: `${request.method} ${request.url}`,
-    statusCode: 200,
-  }),
+  handler: (req) => HttpResponse.json({ method: req.method, url: req.url }),
 });
 
-const address = await server.listen();
+const addr = await server.listen({ host: "127.0.0.1", port: 0 });
+const res = await fetch(`http://${addr.host}:${String(addr.port)}/ping`);
+console.log(res.status, await res.json());
 await server.close();
 ```
 
-Handlers receive the engine-neutral request fields plus `raw`, the Node.js `IncomingMessage` escape hatch. Handler failures are contained behind a safe 500 response by default. `handleRequestError` may provide a typed response and `onError` may observe failures; observer failures cannot change transport behavior.
+---
 
-## Core lifecycle integration
+## Hands-on Practice
 
-`createNodeHttpApplication()` composes the adapter with `createApplication()` rather than introducing another application lifecycle.
+1. **Beginner**: Boot `createApplication()` on port `0` (`127.0.0.1`), call `GET /health`, print `address`, and shut down cleanly.
+2. **Intermediate**: Chain `.use(...)`, `.group("/v1", ...)` and `.controller(...)` returning `app` and confirm `HEAD /v1/...` succeeds automatically (`autoHead: true` default).
 
-```ts
-import { createNodeHttpApplication } from "@rovixjs-internal/node";
-
-const application = createNodeHttpApplication({
-  configuration: {
-    input: { service: "example" },
-    validate: (value) => value,
-  },
-  handler: () => ({ body: "ok", statusCode: 200 }),
-  http: { host: "127.0.0.1", port: 3000 },
-});
-
-await application.initialize();
-await application.shutdown();
-```
-
-The application becomes `ready` only after the server listens. The server is registered as an owned Core resource, so startup failure rolls it back and shutdown closes it before earlier application resources.
-
-Routing does not require a Node-specific integration API. A compiled router supplies the existing handler contract:
+<details>
+<summary>Practice Solution</summary>
 
 ```ts
-import { createNodeHttpApplication } from "@rovixjs-internal/node";
-import { createRouter } from "@rovixjs-internal/router";
+import { createApplication } from "@rovixjs-internal/node";
 
-const router = createRouter((routes) => {
-  routes.get("/hello/:name", ({ params }) => ({
-    body: `Hello ${params["name"] ?? "world"}`,
-    statusCode: 200,
-  }));
-});
+const app = createApplication()
+  .use(async (_ctx, next) => {
+    const res = await next();
+    return { ...res, headers: { ...(res.headers ?? {}), "x-app": "practice" } };
+  })
+  .group("/v1", (v1) => {
+    v1.get("/ping", (ctx) => ctx.text("pong"));
+  });
 
-const application = createNodeHttpApplication({
-  configuration: { input: {}, validate: (value) => value },
-  handler: router.handle,
-});
+const addr = await app.listen(0, "127.0.0.1");
+const head = await fetch(`http://${addr.host}:${String(addr.port)}/v1/ping`, { method: "HEAD" });
+console.log("HEAD status:", head.status, "x-app:", head.headers.get("x-app"));
+await app.shutdown();
 ```
 
-Process signal handlers, workers, and multi-process coordination remain deferred.
+</details>
+
+---
+
+## Troubleshooting
+
+| Symptom                                  | Cause                                             | Solution                                                                 |
+| :--------------------------------------- | :------------------------------------------------ | :----------------------------------------------------------------------- |
+| App routes or `bodyParser` seem ignored  | Passed custom `options.handler` overriding router | Remove `options.handler` or wire middleware manually in custom router.   |
+| `LifecycleStateError` registering routes | Called `app.get(...)` after `app.listen()`        | Register all routes and middleware prior to `listen()` / `initialize()`. |
+
+---
+
+## Full Guides
+
+- [Getting Started](../../docs/guides/getting-started.md)
+- [Application and Lifecycle](../../docs/guides/application-and-lifecycle.md)
+- [Routing and Middleware](../../docs/guides/routing-and-middleware.md)
