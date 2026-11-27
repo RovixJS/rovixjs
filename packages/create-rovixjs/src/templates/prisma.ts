@@ -49,8 +49,11 @@ import type { PrismaClient } from "@prisma/client";
 
 export class UserService {
   static readonly inject = [getPrismaToken()] as const;
+  private readonly prisma: PrismaClient;
 
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(prisma: PrismaClient) {
+    this.prisma = prisma;
+  }
 
   async findAll() {
     return this.prisma.user.findMany();
@@ -164,7 +167,7 @@ export function registerHealthRoutes(routes: RouteRegistry<NodeHttpRequest>): vo
 `;
 
   const appTsContent = `import { createNodeHttpApplication, type NodeHttpRequest } from "${pkgScope}/node";
-import { createRouter } from "${pkgScope}/router";
+import type { RouteRegistry } from "${pkgScope}/router";
 import { securityPreset } from "${pkgScope}/security";
 import { createHttpErrorHandler } from "${pkgScope}/http";
 import { observability } from "${pkgScope}/observability";
@@ -179,35 +182,33 @@ export function createApp(config: AppConfig) {
     environment: config.isDevelopment ? "development" : "production",
   });
 
-  const router = createRouter<NodeHttpRequest>((routes) => {
-    routes.use(
-      securityPreset({
-        cors: {
-          credentials: true,
-          origin: config.corsOrigin,
-        },
-        rateLimit: {
-          maxRequests: 100,
-          windowMs: 60_000,
-        },
-      }),
-    );
-
-    registerHealthRoutes(routes);
-    registerUserRoutes(routes, () => application.container?.get(UserService));
-  });
-
   const application: ReturnType<typeof createNodeHttpApplication> = createNodeHttpApplication({
     bodyParser: true,
     configuration: { input: config, validate: (v: unknown): AppConfig => v as AppConfig },
     features: [databaseFeature, healthFeature, usersFeature],
-    handler: (req) => router.handle(req),
     http: {
       handleRequestError: errorHandler,
       host: config.host,
       port: config.port,
     },
     observability: observability(),
+    routes: (routes: RouteRegistry<NodeHttpRequest>) => {
+      routes.use(
+        securityPreset({
+          cors: {
+            credentials: true,
+            origin: config.corsOrigin,
+          },
+          rateLimit: {
+            maxRequests: 100,
+            windowMs: 60_000,
+          },
+        }),
+      );
+
+      registerHealthRoutes(routes);
+      registerUserRoutes(routes, () => application.container?.get(UserService));
+    },
   });
 
   return application;

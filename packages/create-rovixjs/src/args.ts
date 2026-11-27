@@ -48,12 +48,16 @@ export async function parseCliArguments(argv: readonly string[]): Promise<CliOpt
   // Load from plan file if specified
   if (typeof values.plan === "string" && values.plan.trim().length > 0) {
     const planText = await readFile(values.plan, "utf8");
-    const parsedPlan = JSON.parse(planText) as ProjectPlan;
+    type RawProjectPlan = Omit<ProjectPlan, "initializeGit"> & {
+      readonly initializeGit?: boolean | undefined;
+      readonly initGit?: boolean | undefined;
+    };
+    const parsedPlan = JSON.parse(planText) as RawProjectPlan;
     return {
       database: parsedPlan.database,
       dialect: parsedPlan.dialect,
       dryRun: values["dry-run"] ?? parsedPlan.dryRun,
-      git: parsedPlan.initializeGit,
+      git: parsedPlan.initializeGit ?? parsedPlan.initGit,
       install: parsedPlan.installDependencies,
       packageManager: parsedPlan.packageManager,
       packageScope: parsedPlan.packageScope,
@@ -155,6 +159,7 @@ Options:
   -d, --database <orm>          Database ORM: 'prisma' | 'drizzle' | 'mongoose'
       --dialect <dialect>       SQL dialect: 'postgresql' | 'mysql' | 'sqlite'
   -p, --package-manager <pm>    Package manager: 'pnpm' | 'npm' | 'yarn'
+      --package-scope <scope>   Package import scope: '@rovixjs' | '@rovixjs-internal'
       --install                 Install dependencies automatically (default)
       --skip-install            Skip dependency installation
       --git                     Initialize git repository (default)

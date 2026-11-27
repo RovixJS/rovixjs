@@ -8,12 +8,10 @@ import type {
 export interface PrismaClientLike {
   $connect(): Promise<void>;
   $disconnect(): Promise<void>;
-  $executeRawUnsafe?:
-    ((query: string, ...values: readonly unknown[]) => Promise<number>) | undefined;
-  $queryRawUnsafe?:
-    ((query: string, ...values: readonly unknown[]) => Promise<unknown>) | undefined;
-  $runCommandRaw?: ((command: Record<string, unknown>) => Promise<unknown>) | undefined;
-  $transaction?: ((...args: readonly unknown[]) => Promise<unknown>) | undefined;
+  $executeRawUnsafe?(query: string, ...values: readonly unknown[]): Promise<number>;
+  $queryRawUnsafe?(query: string, ...values: readonly unknown[]): Promise<unknown>;
+  $runCommandRaw?(command: Record<string, unknown>): Promise<unknown>;
+  $transaction?(...args: readonly unknown[]): Promise<unknown>;
 }
 
 export type PrismaClientConstructor<TClient extends PrismaClientLike = PrismaClientLike> = new (

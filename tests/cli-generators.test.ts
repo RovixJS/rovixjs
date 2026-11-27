@@ -478,6 +478,7 @@ describe("@rovixjs/cli feature generators", () => {
       // 2. Write valid tsconfig.json linking to monorepo dist
       const tsconfig = {
         compilerOptions: {
+          erasableSyntaxOnly: true,
           exactOptionalPropertyTypes: true,
           module: "NodeNext",
           moduleResolution: "NodeNext",

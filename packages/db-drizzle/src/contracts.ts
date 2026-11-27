@@ -7,8 +7,8 @@ import type {
 
 export interface DrizzleDatabaseLike {
   readonly $client?: unknown;
-  readonly execute?: ((query: unknown) => Promise<unknown>) | undefined;
-  readonly transaction?: ((...args: readonly unknown[]) => Promise<unknown>) | undefined;
+  execute?(query: unknown): Promise<unknown>;
+  transaction?(...args: readonly unknown[]): Promise<unknown>;
 }
 
 export interface DrizzleConnectionOptions extends DatabaseConnectionOptions {

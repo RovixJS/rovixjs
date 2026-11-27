@@ -126,7 +126,11 @@ import * as schema from "../../database/schema.js";
 export class UserService {
   static readonly inject = [getDrizzleToken()] as const;
 
-  constructor(private readonly db: MySql2Database<typeof schema>) {}
+  private readonly db: MySql2Database<typeof schema>;
+
+  constructor(db: MySql2Database<typeof schema>) {
+    this.db = db;
+  }
 
   async findAll() {
     return this.db.select().from(schema.users);
@@ -156,7 +160,11 @@ import * as schema from "../../database/schema.js";
 export class UserService {
   static readonly inject = [getDrizzleToken()] as const;
 
-  constructor(private readonly db: BetterSQLite3Database<typeof schema>) {}
+  private readonly db: BetterSQLite3Database<typeof schema>;
+
+  constructor(db: BetterSQLite3Database<typeof schema>) {
+    this.db = db;
+  }
 
   async findAll() {
     return this.db.select().from(schema.users);
@@ -187,7 +195,11 @@ import * as schema from "../../database/schema.js";
 export class UserService {
   static readonly inject = [getDrizzleToken()] as const;
 
-  constructor(private readonly db: NodePgDatabase<typeof schema>) {}
+  private readonly db: NodePgDatabase<typeof schema>;
+
+  constructor(db: NodePgDatabase<typeof schema>) {
+    this.db = db;
+  }
 
   async findAll() {
     return this.db.select().from(schema.users);
@@ -307,7 +319,7 @@ export function registerHealthRoutes(routes: RouteRegistry<NodeHttpRequest>): vo
 `;
 
   const appTsContent = `import { createNodeHttpApplication, type NodeHttpRequest } from "${pkgScope}/node";
-import { createRouter } from "${pkgScope}/router";
+import type { RouteRegistry } from "${pkgScope}/router";
 import { securityPreset } from "${pkgScope}/security";
 import { createHttpErrorHandler } from "${pkgScope}/http";
 import { observability } from "${pkgScope}/observability";
@@ -322,35 +334,33 @@ export function createApp(config: AppConfig) {
     environment: config.isDevelopment ? "development" : "production",
   });
 
-  const router = createRouter<NodeHttpRequest>((routes) => {
-    routes.use(
-      securityPreset({
-        cors: {
-          credentials: true,
-          origin: config.corsOrigin,
-        },
-        rateLimit: {
-          maxRequests: 100,
-          windowMs: 60_000,
-        },
-      }),
-    );
-
-    registerHealthRoutes(routes);
-    registerUserRoutes(routes, () => application.container?.get(UserService));
-  });
-
   const application: ReturnType<typeof createNodeHttpApplication> = createNodeHttpApplication({
     bodyParser: true,
     configuration: { input: config, validate: (v: unknown): AppConfig => v as AppConfig },
     features: [databaseFeature, healthFeature, usersFeature],
-    handler: (req) => router.handle(req),
     http: {
       handleRequestError: errorHandler,
       host: config.host,
       port: config.port,
     },
     observability: observability(),
+    routes: (routes: RouteRegistry<NodeHttpRequest>) => {
+      routes.use(
+        securityPreset({
+          cors: {
+            credentials: true,
+            origin: config.corsOrigin,
+          },
+          rateLimit: {
+            maxRequests: 100,
+            windowMs: 60_000,
+          },
+        }),
+      );
+
+      registerHealthRoutes(routes);
+      registerUserRoutes(routes, () => application.container?.get(UserService));
+    },
   });
 
   return application;

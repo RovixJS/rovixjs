@@ -127,6 +127,8 @@ describe("create-rovixjs template rendering", () => {
 
     const appFile = files.find((f) => f.path === "src/app.ts");
     expect(appFile?.content).toContain("(v: unknown): AppConfig => v as AppConfig");
+    expect(appFile?.content).toContain("routes:");
+    expect(appFile?.content).not.toContain("handler: (req) => router.handle(req)");
   });
 
   it("renders drizzle database starter correctly", () => {
@@ -177,6 +179,8 @@ describe("create-rovixjs template rendering", () => {
 
     const appFile = files.find((f) => f.path === "src/app.ts");
     expect(appFile?.content).toContain("(v: unknown): AppConfig => v as AppConfig");
+    expect(appFile?.content).toContain("routes:");
+    expect(appFile?.content).not.toContain("handler: (req) => router.handle(req)");
   });
 
   it("renders drizzle with mysql dialect correctly", () => {
@@ -276,6 +280,8 @@ describe("create-rovixjs template rendering", () => {
 
     const appFile = files.find((f) => f.path === "src/app.ts");
     expect(appFile?.content).toContain("(v: unknown): AppConfig => v as AppConfig");
+    expect(appFile?.content).toContain("routes:");
+    expect(appFile?.content).not.toContain("handler: (req) => router.handle(req)");
   });
 
   it("renders public package namespace when packageScope is @rovixjs", () => {
@@ -420,6 +426,7 @@ declare module "pg" {
           compilerOptions: Record<string, unknown>;
         };
 
+        tsconfig.compilerOptions["erasableSyntaxOnly"] = true;
         tsconfig.compilerOptions["paths"] = {
           "@rovixjs-internal/core": [join(monorepoRoot, "packages/core/dist/index.d.ts")],
           "@rovixjs-internal/http": [join(monorepoRoot, "packages/http/dist/index.d.ts")],

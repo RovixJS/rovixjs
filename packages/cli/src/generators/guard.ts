@@ -69,7 +69,11 @@ export interface ${pascalName}GuardOptions {
  * Replace the placeholder token extraction with your verified identity provider.
  */
 export class ${pascalName}Guard {
-  constructor(private readonly options: ${pascalName}GuardOptions = {}) {}
+  private readonly options: ${pascalName}GuardOptions;
+
+  constructor(options: ${pascalName}GuardOptions = {}) {
+    this.options = options;
+  }
 
   readonly handle: HttpMiddleware<RouteContext<NodeHttpRequest>, HttpResponse> = async (
     context,

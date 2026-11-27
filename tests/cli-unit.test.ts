@@ -6,10 +6,11 @@ import {
   compileProjectPlan,
   detectPackageManager,
   parseCliArguments,
+  printHelp,
   resolveProjectPath,
   validateProjectName,
 } from "create-rovixjs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 describe("create-rovixjs unit tests", () => {
   describe("validateProjectName", () => {
@@ -151,8 +152,35 @@ describe("create-rovixjs unit tests", () => {
         expect(options.install).toBe(false);
         expect(options.git).toBe(false);
         expect(options.yes).toBe(true);
+
+        await writeFile(
+          tempPlanPath,
+          JSON.stringify({
+            database: "none",
+            initGit: false,
+            installDependencies: false,
+            packageManager: "pnpm",
+            projectName: "legacy-plan-app",
+            starter: "minimal",
+            targetDirectory: join(tmpdir(), "legacy-plan-app"),
+          }),
+          "utf8",
+        );
+        const legacyOptions = await parseCliArguments(["--plan", tempPlanPath]);
+        expect(legacyOptions.git).toBe(false);
       } finally {
         await rm(tempPlanPath, { force: true });
+      }
+    });
+
+    it("documents --package-scope in --help output", () => {
+      const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+      try {
+        printHelp();
+        const helpText = logSpy.mock.calls.map((c) => String(c[0])).join("\n");
+        expect(helpText).toContain("--package-scope");
+      } finally {
+        logSpy.mockRestore();
       }
     });
 
