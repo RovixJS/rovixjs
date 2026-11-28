@@ -11,6 +11,16 @@
     "@rovixjs-internal/core": "workspace:*",
     "@rovixjs-internal/http": "workspace:*",
     "@rovixjs-internal/node": "workspace:*",
-    "@rovixjs-internal/router": "workspace:*"
+    "@rovixjs-internal/router": "workspace:*",
+    "@rovixjs-internal/security": "workspace:*",
+    "@rovixjs-internal/validation": "workspace:*",
+    "@rovixjs-internal/database": "workspace:*",
+    "@rovixjs-internal/db-prisma": "workspace:*",
+    "@rovixjs-internal/db-drizzle": "workspace:*",
+    "@rovixjs-internal/db-mongoose": "workspace:*",
+    "@rovixjs-internal/logger-pino": "workspace:*",
+    "@rovixjs-internal/observability": "workspace:*",
+    "@rovixjs-internal/cli": "workspace:*",
+    "create-rovixjs": "workspace:*"
   }
 }

@@ -5,6 +5,16 @@
     { "path": "./packages/core" },
     { "path": "./packages/http" },
     { "path": "./packages/router" },
-    { "path": "./packages/node" }
+    { "path": "./packages/node" },
+    { "path": "./packages/validation" },
+    { "path": "./packages/security" },
+    { "path": "./packages/database" },
+    { "path": "./packages/db-prisma" },
+    { "path": "./packages/db-drizzle" },
+    { "path": "./packages/db-mongoose" },
+    { "path": "./packages/create-rovixjs" },
+    { "path": "./packages/cli" },
+    { "path": "./packages/logger-pino" },
+    { "path": "./packages/observability" }
   ]
 }

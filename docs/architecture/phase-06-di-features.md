@@ -6,6 +6,9 @@ Authority: `ROVIXJS_MASTER_SPEC.md` (`DI-001` through `DI-008`, `FEATURE-001` th
 Target Phase: Phase 06  
 Notice: Design proposal conditionally approved. Updated to address final review requirements before implementation.
 
+> [!IMPORTANT]
+> **Documentation Classification — `Historical` (`Superseded` in draft snippets)**: This specification records the Phase 06 design proposal and is preserved for architectural history. The implemented DI and feature system (`ADR-029`) is **`Current`** and documented in [Dependency Injection and Features](../guides/dependency-injection-and-features.md) and [`packages/core/README.md`](../../packages/core/README.md). Pre-implementation snippet APIs in this document such as `ctx.readJsonBody()` are **`Superseded`** (current handlers use `await ctx.readJson()` on standard routes or `await readJsonBody(ctx.request)` from `@rovixjs-internal/http` / `@rovixjs-internal/router` / `@rovixjs-internal/node`).
+
 ---
 
 ## 1. Executive Summary & Design Vision

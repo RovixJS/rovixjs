@@ -4,7 +4,20 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const workspaceRoot = process.cwd();
-const packageDirectories = ["core", "http", "node", "router"] as const;
+const packageDirectories = [
+  "core",
+  "http",
+  "node",
+  "router",
+  "security",
+  "validation",
+  "database",
+  "db-prisma",
+  "db-drizzle",
+  "db-mongoose",
+  "create-rovixjs",
+  "cli",
+] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -45,7 +58,7 @@ describe("Phase 02 workspace metadata", () => {
           types: "./dist/index.d.ts",
         },
       },
-      name: `@rovixjs-internal/${name}`,
+      name: name === "create-rovixjs" ? "create-rovixjs" : `@rovixjs-internal/${name}`,
       private: true,
       sideEffects: false,
       type: "module",

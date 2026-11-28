@@ -1,10 +1,10 @@
 # Architecture Decision Records
 
-Status: Canonical decision index through Phase 05
+Status: Canonical decision index through Phase 10 (Website Integration Readiness)
 
 Created: 2026-11-09
 
-Last verified: 2026-11-11
+Last verified: 2026-11-15
 
 Authority: proposals require explicit project-owner acceptance
 
@@ -23,7 +23,7 @@ This file indexes both the original Phase 01 decision records below and the late
 | ADR-007 | Feature visibility boundaries                             | Accepted (ADR-029)                                          | [Record](#adr-007-feature-visibility-boundaries)                             |
 | ADR-008 | Immutable validated configuration                         | Proposed                                                    | [Record](#adr-008-immutable-validated-configuration)                         |
 | ADR-009 | Compile routing and middleware before serving             | Route precedence accepted; remainder proposed               | [Record](#adr-009-compile-routing-and-middleware-before-serving)             |
-| ADR-010 | Centralized safe error boundary                           | Accepted in principle; shape proposed                       | [Record](#adr-010-centralized-safe-error-boundary)                           |
+| ADR-010 | Centralized safe error boundary                           | Accepted (ADR-030)                                          | [Record](#adr-010-centralized-safe-error-boundary)                           |
 | ADR-011 | pnpm workspace and minimal orchestration                  | Proposed; provisionally implemented                         | [Record](#adr-011-pnpm-workspace-and-minimal-orchestration)                  |
 | ADR-012 | tsc-authoritative, selective esbuild toolchain            | Proposed; provisionally implemented where applicable        | [Record](#adr-012-tsc-authoritative-selective-esbuild-toolchain)             |
 | ADR-013 | ESM-primary distribution                                  | ESM proposed/implemented privately; CommonJS level pending  | [Record](#adr-013-esm-primary-distribution)                                  |
@@ -43,22 +43,29 @@ This file indexes both the original Phase 01 decision records below and the late
 | ADR-027 | Phase 04 Node.js HTTP lifecycle integration               | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-027-phase-04-node-http-lifecycle.md)                    |
 | ADR-028 | Phase 05 manual routing and middleware engine             | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-028-phase-05-routing-middleware.md)                     |
 | ADR-029 | Phase 06 DI and feature system                            | Accepted                                                    | [ADR file](./adr/adr-029-phase-06-di-feature-system.md)                      |
+| ADR-030 | Phase 07 security, validation, and error hardening        | Accepted                                                    | [ADR file](./adr/adr-030-phase-07-security-validation-errors.md)             |
+| ADR-031 | Phase 08 database integration architecture                | Accepted (ADR-031, Phases 08.0–08.4)                        | [ADR file](./adr/adr-031-phase-08-database-integration-architecture.md)      |
+| ADR-032 | Phase 09 CLI architecture and project generator           | Accepted (ADR-032, Phases 09.1–09.4)                        | [ADR file](./adr/adr-032-phase-09-cli-architecture.md)                       |
+| ADR-033 | Phase 06 Controller and Application API Foundation        | Accepted                                                    | [ADR file](./adr/adr-033-phase-06-controller-application-api.md)             |
+| ADR-034 | Phase 07 Request Body & Data Parsing Foundation           | Accepted                                                    | [ADR file](./adr/adr-034-phase-07-request-body-parsing.md)                   |
+| ADR-035 | Phase 08 Observability, Distributed Tracing & Metrics     | Accepted                                                    | [ADR file](./adr/adr-035-phase-08-observability.md)                          |
+| ADR-036 | Phase 09 CLI & Starter Modernization & Integration        | Accepted                                                    | [ADR file](./adr/adr-036-phase-09-cli-starter-generator-modernization.md)    |
 
 ## Active owner gates
 
-| ID          | Status   | Decision required                                                          | Related record            |
-| ----------- | -------- | -------------------------------------------------------------------------- | ------------------------- |
-| `ROUTE-010` | Pending  | Final file-based routing and public manual-routing syntax                  | ADR-005, ADR-009, ADR-028 |
-| `OPEN-001`  | Pending  | Minimum supported Node.js version and support duration                     | ADR-012/013               |
-| `OPEN-002`  | Pending  | ESM-only or tested dual ESM/CommonJS publication                           | ADR-013                   |
-| `OPEN-003`  | Pending  | Default HTTP engine and whether another official adapter ships before 1.0  | ADR-003/004               |
-| `OPEN-004`  | Pending  | Production route-manifest syntax and schema                                | ADR-005/009/028           |
-| `OPEN-005`  | Accepted | Concise non-decorator dependency metadata syntax via ADR-029               | ADR-006, ADR-029          |
-| `OPEN-006`  | Pending  | npm identity, license, governance, release authority, and security contact | ADR-020                   |
-| `OPEN-007`  | Pending  | Initial auth, queue, cache, session, and deployment targets                | Master specification      |
-| `OPEN-008`  | Pending  | Numeric performance budgets and stable benchmark environment               | ADR-018                   |
-| `OPEN-009`  | Pending  | CLI defaults for package manager, database, tests, and starter features    | ADR-015                   |
-| `OPEN-010`  | Pending  | Supported OS and additional-runtime compatibility matrix                   | ADR-012/013/014           |
+| ID          | Status               | Decision required                                                          | Related record            |
+| ----------- | -------------------- | -------------------------------------------------------------------------- | ------------------------- |
+| `ROUTE-010` | Pending              | Final file-based routing and public manual-routing syntax                  | ADR-005, ADR-009, ADR-028 |
+| `OPEN-001`  | Pending              | Minimum supported Node.js version and support duration                     | ADR-012/013               |
+| `OPEN-002`  | Pending              | ESM-only or tested dual ESM/CommonJS publication                           | ADR-013                   |
+| `OPEN-003`  | Pending              | Default HTTP engine and whether another official adapter ships before 1.0  | ADR-003/004               |
+| `OPEN-004`  | Pending              | Production route-manifest syntax and schema                                | ADR-005/009/028           |
+| `OPEN-005`  | Accepted             | Concise non-decorator dependency metadata syntax via ADR-029               | ADR-006, ADR-029          |
+| `OPEN-006`  | Pending              | npm identity, license, governance, release authority, and security contact | ADR-020                   |
+| `OPEN-007`  | Pending              | Initial auth, queue, cache, session, and deployment targets                | Master specification      |
+| `OPEN-008`  | Pending              | Numeric performance budgets and stable benchmark environment               | ADR-018                   |
+| `OPEN-009`  | Accepted via ADR-032 | CLI defaults for package manager, database, tests, and starter features    | ADR-015, ADR-032          |
+| `OPEN-010`  | Pending              | Supported OS and additional-runtime compatibility matrix                   | ADR-012/013/014           |
 
 `ROUTE-010` and `OPEN-004` are hard gates for the deferred Phase 05 file discovery and production manifest work. No agent may infer or finalize them from the private router prototype. Other proposed and partially accepted entries above likewise require owner approval before their unresolved portion becomes architecture.
 
@@ -403,3 +410,25 @@ These records document the HTTP foundation without selecting a default engine or
 This record documents the private manual routing/middleware prototype without approving file syntax, manifests, automatic method policy, or public API stability:
 
 - [ADR-028: Phase 05 manual routing and middleware engine](./adr/adr-028-phase-05-routing-middleware.md)
+
+## Phase 06 ADR
+
+- [ADR-029: Phase 06 DI and feature system](./adr/adr-029-phase-06-di-feature-system.md)
+
+## Phase 07 ADR
+
+- [ADR-030: Phase 07 security, validation, and error hardening](./adr/adr-030-phase-07-security-validation-errors.md)
+
+## Phase 08 ADR
+
+- [ADR-031: Phase 08 database integration architecture](./adr/adr-031-phase-08-database-integration-architecture.md)
+- [ADR-035: Phase 08 observability, distributed tracing, and metrics foundation](./adr/adr-035-phase-08-observability.md)
+
+## Phase 09 ADR
+
+- [ADR-032: Phase 09 CLI architecture and project generator](./adr/adr-032-phase-09-cli-architecture.md)
+
+## Additional Accepted ADRs
+
+- [ADR-033: Phase 06 controller and application API foundation](./adr/adr-033-phase-06-controller-application-api.md)
+- [ADR-034: Phase 07 request body and data parsing foundation](./adr/adr-034-phase-07-request-body-parsing.md)

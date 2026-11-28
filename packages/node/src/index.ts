@@ -7,20 +7,29 @@ import {
 } from "node:http";
 
 import {
-  createApplication,
+  createApplication as createCoreApplication,
+  LifecycleStateError,
   type ApplicationInitializationContext,
-  type ApplicationOptions,
+  type ApplicationOverride,
+  type ConfigurationDefinition,
   type ConfigurationSnapshot,
   type CoreApplication,
+  type CoreLogger,
+  type FeatureDefinition,
+  type ProviderDefinition,
 } from "@rovixjs-internal/core";
 import {
+  bodyParser,
+  createHttpErrorHandler,
   HttpResponseError,
   HttpServerShutdownError,
   HttpServerStartupError,
   HttpServerStateError,
   resolveHttpServerConfiguration,
+  type BodyParserOptions,
   type HttpErrorHandler,
   type HttpHandler,
+  type HttpMiddleware,
   type HttpRequest,
   type HttpRequestHeaderValue,
   type HttpResponse,
@@ -31,6 +40,22 @@ import {
   type HttpServerConfigurationInput,
   type HttpServerState,
 } from "@rovixjs-internal/http";
+import {
+  createRouter,
+  registerController,
+  type ClassConstructor,
+  type ControllerDefinition,
+  type ControllerOptions,
+  type ExtractRouteParams,
+  type HttpRouter,
+  type RouteContext,
+  type RouteGroupOptions,
+  type RouteHandler,
+  type RouteMiddleware,
+  type RouteRegistrationOptions,
+  type RouteRegistry,
+  type RouterOptions,
+} from "@rovixjs-internal/router";
 
 export interface NodeHttpRequest extends HttpRequest {
   readonly raw: IncomingMessage;
@@ -41,28 +66,170 @@ export type NodeHttpHandler = HttpHandler<NodeHttpRequest>;
 export type NodeHttpErrorHandler = HttpErrorHandler<NodeHttpRequest>;
 
 export interface NodeHttpServerOptions extends HttpServerConfigurationInput {
-  readonly handleRequestError?: NodeHttpErrorHandler;
+  readonly handleRequestError?: NodeHttpErrorHandler | undefined;
   readonly handler: NodeHttpHandler;
-  readonly onError?: (cause: unknown) => void;
+  readonly onError?: ((cause: unknown) => void) | undefined;
 }
 
 export interface NodeHttpServerAdapter extends HttpServerAdapter {
   readonly nativeServer: Server;
+  listen(override?: HttpServerConfigurationInput): Promise<HttpServerAddress>;
 }
 
 export interface NodeHttpApplicationHttpOptions extends HttpServerConfigurationInput {
-  readonly handleRequestError?: NodeHttpErrorHandler;
-  readonly onError?: (cause: unknown) => void;
+  readonly handleRequestError?: NodeHttpErrorHandler | undefined;
+  readonly onError?: ((cause: unknown) => void) | undefined;
 }
 
-export interface NodeHttpApplicationOptions<T> extends ApplicationOptions<T> {
-  readonly handler: NodeHttpHandler;
-  readonly http?: NodeHttpApplicationHttpOptions;
+export interface NodeHttpApplicationOptions<T = unknown> {
+  readonly bodyParser?: boolean | BodyParserOptions | undefined;
+  readonly configuration?: ConfigurationDefinition<T> | undefined;
+  readonly features?: readonly FeatureDefinition[] | undefined;
+  readonly handler?: NodeHttpHandler | undefined;
+  readonly http?: NodeHttpApplicationHttpOptions | undefined;
+  readonly initialize?:
+    ((context: ApplicationInitializationContext<T>) => Promise<void> | void) | undefined;
+  readonly logger?: CoreLogger | undefined;
+  readonly observability?: HttpMiddleware<RouteContext<NodeHttpRequest>> | undefined;
+  readonly overrides?: readonly ApplicationOverride[] | undefined;
+  readonly providers?: readonly (ClassConstructor | ProviderDefinition)[] | undefined;
+  readonly rollbackTimeoutMs?: number | undefined;
+  readonly router?: RouterOptions<NodeHttpRequest> | undefined;
+  readonly routes?: ((routes: RouteRegistry<NodeHttpRequest>) => void) | undefined;
+  readonly shutdownTimeoutMs?: number | undefined;
 }
 
-export interface NodeHttpApplication<T> extends CoreApplication<T> {
+export interface NodeHttpApplication<T = unknown> extends CoreApplication<T> {
   readonly address: HttpServerAddress | undefined;
+  readonly router: HttpRouter<NodeHttpRequest>;
   readonly server: NodeHttpServerAdapter;
+
+  close(signal?: AbortSignal): Promise<void>;
+  handle(request: NodeHttpRequest): Promise<HttpResponse>;
+  listen(port?: number, host?: string): Promise<HttpServerAddress>;
+
+  use(
+    ...middleware: readonly (
+      RouteMiddleware<NodeHttpRequest> | HttpMiddleware<RouteContext<NodeHttpRequest>>
+    )[]
+  ): this;
+
+  all<TPath extends string = string>(
+    path: TPath,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+  all<TPath extends string = string>(
+    path: TPath,
+    options: RouteRegistrationOptions<NodeHttpRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+
+  controller(
+    controller:
+      | ControllerDefinition<NodeHttpRequest>
+      | ClassConstructor
+      | object
+      | ((routes: RouteRegistry<NodeHttpRequest>) => void),
+    options?: ControllerOptions<NodeHttpRequest>,
+  ): this;
+
+  delete<TPath extends string = string>(
+    path: TPath,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+  delete<TPath extends string = string>(
+    path: TPath,
+    options: RouteRegistrationOptions<NodeHttpRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+
+  get<TPath extends string = string>(
+    path: TPath,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+  get<TPath extends string = string>(
+    path: TPath,
+    options: RouteRegistrationOptions<NodeHttpRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+
+  group(prefix: string, configure: (routes: RouteRegistry<NodeHttpRequest>) => void): this;
+  group(
+    prefix: string,
+    options: RouteGroupOptions<NodeHttpRequest>,
+    configure: (routes: RouteRegistry<NodeHttpRequest>) => void,
+  ): this;
+
+  head<TPath extends string = string>(
+    path: TPath,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+  head<TPath extends string = string>(
+    path: TPath,
+    options: RouteRegistrationOptions<NodeHttpRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+
+  on<TPath extends string = string>(
+    methods: string | readonly string[],
+    path: TPath,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+  on<TPath extends string = string>(
+    methods: string | readonly string[],
+    path: TPath,
+    options: RouteRegistrationOptions<NodeHttpRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+
+  options<TPath extends string = string>(
+    path: TPath,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+  options<TPath extends string = string>(
+    path: TPath,
+    options: RouteRegistrationOptions<NodeHttpRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+
+  patch<TPath extends string = string>(
+    path: TPath,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+  patch<TPath extends string = string>(
+    path: TPath,
+    options: RouteRegistrationOptions<NodeHttpRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+
+  post<TPath extends string = string>(
+    path: TPath,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+  post<TPath extends string = string>(
+    path: TPath,
+    options: RouteRegistrationOptions<NodeHttpRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+
+  put<TPath extends string = string>(
+    path: TPath,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+  put<TPath extends string = string>(
+    path: TPath,
+    options: RouteRegistrationOptions<NodeHttpRequest, ExtractRouteParams<TPath>>,
+    handler: RouteHandler<NodeHttpRequest, ExtractRouteParams<TPath>>,
+  ): this;
+
+  registerController(
+    controller:
+      | ControllerDefinition<NodeHttpRequest>
+      | ClassConstructor
+      | object
+      | ((routes: RouteRegistry<NodeHttpRequest>) => void),
+    options?: ControllerOptions<NodeHttpRequest>,
+  ): this;
 }
 
 const internalServerErrorResponse: HttpResponse = Object.freeze({
@@ -76,7 +243,8 @@ function copyRequestHeaders(
 ): Readonly<Record<string, HttpRequestHeaderValue>> {
   const headers = Object.create(null) as Record<string, HttpRequestHeaderValue>;
 
-  for (const [name, value] of Object.entries(source)) {
+  for (const name in source) {
+    const value = source[name];
     headers[name] =
       typeof value === "string" || value === undefined ? value : Object.freeze(value.slice());
   }
@@ -104,15 +272,23 @@ function writeResponse(response: ServerResponse, result: HttpResponse): void {
 
   response.statusCode = result.statusCode;
 
-  for (const [name, value] of Object.entries(result.headers ?? {})) {
-    setResponseHeader(response, name, value);
+  const headers = result.headers;
+  if (headers !== undefined) {
+    for (const name in headers) {
+      if (Object.hasOwn(headers, name)) {
+        const value = headers[name];
+        if (value !== undefined) {
+          setResponseHeader(response, name, value);
+        }
+      }
+    }
   }
 
   response.end(result.body);
 }
 
 class NodeHttpServerImplementation implements NodeHttpServerAdapter {
-  readonly #configuration: HttpServerConfiguration;
+  #configuration: HttpServerConfiguration;
   readonly #handleRequestError: NodeHttpErrorHandler | undefined;
   readonly #handler: NodeHttpHandler;
   readonly #onError: ((cause: unknown) => void) | undefined;
@@ -153,13 +329,20 @@ class NodeHttpServerImplementation implements NodeHttpServerAdapter {
     return this.#state;
   }
 
-  listen(): Promise<HttpServerAddress> {
+  listen(override?: HttpServerConfigurationInput): Promise<HttpServerAddress> {
     if (this.#listenPromise !== undefined) {
       return this.#listenPromise;
     }
 
     if (this.#state !== "idle") {
       return Promise.reject(new HttpServerStateError("start", this.#state));
+    }
+
+    if (override !== undefined) {
+      this.#configuration = resolveHttpServerConfiguration({
+        host: override.host ?? this.#configuration.host,
+        port: override.port ?? this.#configuration.port,
+      });
     }
 
     this.#state = "starting";
@@ -341,7 +524,15 @@ class NodeHttpServerImplementation implements NodeHttpServerAdapter {
             : await this.#handleRequestError(cause, httpRequest);
       }
 
-      writeResponse(response, result);
+      if (request.method === "HEAD") {
+        const headers = result.headers;
+        writeResponse(response, {
+          statusCode: result.statusCode,
+          ...(headers !== undefined ? { headers } : {}),
+        });
+      } else {
+        writeResponse(response, result);
+      }
     } catch (cause) {
       this.#notifyError(cause);
 
@@ -369,40 +560,153 @@ export function createNodeHttpServer(options: NodeHttpServerOptions): NodeHttpSe
   return new NodeHttpServerImplementation(options);
 }
 
-function coreApplicationOptions<T>(
-  options: NodeHttpApplicationOptions<T>,
-  server: NodeHttpServerAdapter,
-): ApplicationOptions<T> {
-  return {
-    configuration: options.configuration,
+const defaultConfigurationDefinition: ConfigurationDefinition<unknown> = Object.freeze({
+  input: Object.freeze(Object.create(null) as Record<string, unknown>),
+  validate: (value: unknown) => value,
+});
+
+export function createNodeHttpApplication<T = unknown>(
+  options: NodeHttpApplicationOptions<T> = {},
+): NodeHttpApplication<T> {
+  let pendingListenOverride: HttpServerConfigurationInput | undefined;
+  let compiledRouter: HttpRouter<NodeHttpRequest> | undefined;
+
+  const routeActions: ((routes: RouteRegistry<NodeHttpRequest>, container?: unknown) => void)[] =
+    [];
+  const globalMiddleware: (
+    RouteMiddleware<NodeHttpRequest> | HttpMiddleware<RouteContext<NodeHttpRequest>>
+  )[] = [];
+
+  if (options.routes !== undefined) {
+    const customRoutes = options.routes;
+    routeActions.push((routes) => {
+      customRoutes(routes);
+    });
+  }
+
+  const defaultErrorHandler = createHttpErrorHandler({
+    environment:
+      typeof process !== "undefined" && process.env["NODE_ENV"] === "production"
+        ? "production"
+        : "development",
+  });
+
+  const compileAppRouter = (container?: unknown): HttpRouter<NodeHttpRequest> => {
+    if (compiledRouter !== undefined) {
+      return compiledRouter;
+    }
+
+    compiledRouter = createRouter<NodeHttpRequest>(
+      (routes) => {
+        if (typeof options.observability === "function") {
+          routes.use(options.observability);
+        }
+
+        if (options.bodyParser === true || typeof options.bodyParser === "object") {
+          routes.use(
+            bodyParser(typeof options.bodyParser === "object" ? options.bodyParser : undefined),
+          );
+        }
+
+        for (const mw of globalMiddleware) {
+          routes.use(mw);
+        }
+
+        for (const action of routeActions) {
+          action(routes, container);
+        }
+
+        if (application.routes.length > 0) {
+          for (const fRoute of application.routes) {
+            const mws = fRoute.middleware as readonly RouteMiddleware<NodeHttpRequest>[];
+            routes.on(
+              fRoute.method,
+              fRoute.path,
+              { middleware: mws },
+              fRoute.handler as RouteHandler<NodeHttpRequest>,
+            );
+          }
+        }
+      },
+      {
+        autoHead: options.router?.autoHead ?? true,
+        ...options.router,
+        container: container ?? application.container,
+        logger: options.logger,
+      },
+    );
+
+    return compiledRouter;
+  };
+
+  const dispatchHandler: NodeHttpHandler = async (request) => {
+    if (options.handler !== undefined) {
+      return options.handler(request);
+    }
+    const router = compileAppRouter(application.container);
+    return router.handle(request);
+  };
+
+  const server = createNodeHttpServer({
+    ...options.http,
+    handleRequestError: options.http?.handleRequestError ?? defaultErrorHandler,
+    handler: dispatchHandler,
+  });
+
+  const resolvedConfiguration = (options.configuration ??
+    defaultConfigurationDefinition) as ConfigurationDefinition<T>;
+
+  const application = createCoreApplication<T>({
+    configuration: resolvedConfiguration,
+    ...(options.features === undefined ? {} : { features: options.features }),
     initialize: async (context: ApplicationInitializationContext<T>) => {
+      compileAppRouter(context.container);
       await options.initialize?.(context);
       context.registerResource({
         dispose: (signal) => server.close(signal),
         name: "http:node-server",
       });
-      await server.listen();
+      await server.listen(pendingListenOverride);
     },
     ...(options.logger === undefined ? {} : { logger: options.logger }),
+    ...(options.overrides === undefined ? {} : { overrides: options.overrides }),
+    ...(options.providers === undefined ? {} : { providers: options.providers }),
     ...(options.rollbackTimeoutMs === undefined
       ? {}
       : { rollbackTimeoutMs: options.rollbackTimeoutMs }),
     ...(options.shutdownTimeoutMs === undefined
       ? {}
       : { shutdownTimeoutMs: options.shutdownTimeoutMs }),
-  };
-}
-
-export function createNodeHttpApplication<T>(
-  options: NodeHttpApplicationOptions<T>,
-): NodeHttpApplication<T> {
-  const server = createNodeHttpServer({
-    ...options.http,
-    handler: options.handler,
   });
-  const application = createApplication(coreApplicationOptions(options, server));
 
-  return Object.freeze({
+  const assertNotStarted = (action: string): void => {
+    if (application.state !== "created") {
+      throw new LifecycleStateError(action, application.state);
+    }
+  };
+
+  const registerMethod = (
+    method: string,
+    path: string,
+    optionsOrHandler: unknown,
+    handler?: unknown,
+  ): void => {
+    assertNotStarted("register routes");
+    routeActions.push((routes) => {
+      if (typeof optionsOrHandler === "function") {
+        routes.on(method, path, optionsOrHandler as RouteHandler<NodeHttpRequest>);
+      } else if (typeof handler === "function") {
+        routes.on(
+          method,
+          path,
+          optionsOrHandler as RouteRegistrationOptions<NodeHttpRequest>,
+          handler as RouteHandler<NodeHttpRequest>,
+        );
+      }
+    });
+  };
+
+  const appInstance: NodeHttpApplication<T> = Object.freeze({
     get address(): HttpServerAddress | undefined {
       return server.address;
     },
@@ -418,11 +722,272 @@ export function createNodeHttpApplication<T>(
     get routes(): CoreApplication<T>["routes"] {
       return application.routes;
     },
+    get router(): HttpRouter<NodeHttpRequest> {
+      return compileAppRouter(application.container);
+    },
+    server,
     get state(): CoreApplication<T>["state"] {
       return application.state;
     },
+
     initialize: () => application.initialize(),
-    server,
     shutdown: () => application.shutdown(),
+
+    async close(signal?: AbortSignal): Promise<void> {
+      await application.shutdown();
+      if (signal?.aborted) {
+        await server.close(signal);
+      }
+    },
+
+    async handle(request: NodeHttpRequest): Promise<HttpResponse> {
+      return dispatchHandler(request);
+    },
+
+    async listen(port?: number, host?: string): Promise<HttpServerAddress> {
+      const override: HttpServerConfigurationInput = {
+        ...(host !== undefined ? { host } : {}),
+        ...(port !== undefined ? { port } : {}),
+      };
+      if (application.state === "created") {
+        pendingListenOverride = override;
+        await application.initialize();
+      }
+      return server.listen(override);
+    },
+
+    use(
+      ...middleware: readonly (
+        RouteMiddleware<NodeHttpRequest> | HttpMiddleware<RouteContext<NodeHttpRequest>>
+      )[]
+    ): NodeHttpApplication<T> {
+      assertNotStarted("register middleware");
+      globalMiddleware.push(...middleware);
+      return appInstance;
+    },
+
+    all(path: string, optionsOrHandler: unknown, handler?: unknown): NodeHttpApplication<T> {
+      assertNotStarted("register routes");
+      routeActions.push((routes) => {
+        if (typeof optionsOrHandler === "function") {
+          routes.all(path, optionsOrHandler as RouteHandler<NodeHttpRequest>);
+        } else if (typeof handler === "function") {
+          routes.all(
+            path,
+            optionsOrHandler as RouteRegistrationOptions<NodeHttpRequest>,
+            handler as RouteHandler<NodeHttpRequest>,
+          );
+        }
+      });
+      return appInstance;
+    },
+
+    controller(controller: unknown, options?: unknown): NodeHttpApplication<T> {
+      return appInstance.registerController(
+        controller as ControllerDefinition<NodeHttpRequest>,
+        options as ControllerOptions<NodeHttpRequest> | undefined,
+      );
+    },
+
+    delete(path: string, optionsOrHandler: unknown, handler?: unknown): NodeHttpApplication<T> {
+      registerMethod("DELETE", path, optionsOrHandler, handler);
+      return appInstance;
+    },
+
+    get(path: string, optionsOrHandler: unknown, handler?: unknown): NodeHttpApplication<T> {
+      registerMethod("GET", path, optionsOrHandler, handler);
+      return appInstance;
+    },
+
+    group(
+      prefix: string,
+      optionsOrConfigure: unknown,
+      configure?: unknown,
+    ): NodeHttpApplication<T> {
+      assertNotStarted("register route groups");
+      routeActions.push((routes) => {
+        if (typeof optionsOrConfigure === "function") {
+          routes.group(
+            prefix,
+            optionsOrConfigure as (routes: RouteRegistry<NodeHttpRequest>) => void,
+          );
+        } else if (typeof configure === "function") {
+          routes.group(
+            prefix,
+            optionsOrConfigure as RouteGroupOptions<NodeHttpRequest>,
+            configure as (routes: RouteRegistry<NodeHttpRequest>) => void,
+          );
+        }
+      });
+      return appInstance;
+    },
+
+    head(path: string, optionsOrHandler: unknown, handler?: unknown): NodeHttpApplication<T> {
+      registerMethod("HEAD", path, optionsOrHandler, handler);
+      return appInstance;
+    },
+
+    on(
+      methods: string | readonly string[],
+      path: string,
+      optionsOrHandler: unknown,
+      handler?: unknown,
+    ): NodeHttpApplication<T> {
+      assertNotStarted("register routes");
+      routeActions.push((routes) => {
+        if (typeof optionsOrHandler === "function") {
+          routes.on(methods, path, optionsOrHandler as RouteHandler<NodeHttpRequest>);
+        } else if (typeof handler === "function") {
+          routes.on(
+            methods,
+            path,
+            optionsOrHandler as RouteRegistrationOptions<NodeHttpRequest>,
+            handler as RouteHandler<NodeHttpRequest>,
+          );
+        }
+      });
+      return appInstance;
+    },
+
+    options(path: string, optionsOrHandler: unknown, handler?: unknown): NodeHttpApplication<T> {
+      registerMethod("OPTIONS", path, optionsOrHandler, handler);
+      return appInstance;
+    },
+
+    patch(path: string, optionsOrHandler: unknown, handler?: unknown): NodeHttpApplication<T> {
+      registerMethod("PATCH", path, optionsOrHandler, handler);
+      return appInstance;
+    },
+
+    post(path: string, optionsOrHandler: unknown, handler?: unknown): NodeHttpApplication<T> {
+      registerMethod("POST", path, optionsOrHandler, handler);
+      return appInstance;
+    },
+
+    put(path: string, optionsOrHandler: unknown, handler?: unknown): NodeHttpApplication<T> {
+      registerMethod("PUT", path, optionsOrHandler, handler);
+      return appInstance;
+    },
+
+    registerController(controller: unknown, options?: unknown): NodeHttpApplication<T> {
+      assertNotStarted("register controllers");
+      routeActions.push((routes, container) => {
+        const opts = (options ?? {}) as ControllerOptions<NodeHttpRequest>;
+        registerController(routes, controller as ControllerDefinition<NodeHttpRequest>, {
+          ...opts,
+          container: opts.container ?? container,
+        });
+      });
+      return appInstance;
+    },
   });
+
+  return appInstance;
 }
+
+export const createApplication = createNodeHttpApplication;
+
+export {
+  createRouter,
+  defineController,
+  registerController,
+  type ClassConstructor,
+  type ControllerActionDefinition,
+  type ControllerActionMap,
+  type ControllerActionOptions,
+  type ControllerDefinition,
+  type ControllerOptions,
+  type ExtractParamNames,
+  type ExtractRouteParams,
+  type HandlerContext,
+  type HttpRouter,
+  type RouteContext,
+  type RouteGroupOptions,
+  type RouteHandler,
+  type RouteInfo,
+  type RouteMatch,
+  type RouteMetadata,
+  type RouteMiddleware,
+  type RouteParameters,
+  type RouteParameterValue,
+  type RouteRegistrationOptions,
+  type RouteRegistry,
+  type RouterOptions,
+} from "@rovixjs-internal/router";
+
+export {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  HttpError,
+  InternalServerError,
+  MethodNotAllowedError,
+  NotFoundError,
+  PayloadTooLargeError,
+  RequestTimeoutError,
+  ServiceUnavailableError,
+  TooManyRequestsError,
+  UnauthorizedError,
+  UnprocessableEntityError,
+  UnsupportedMediaTypeError,
+  createHttpErrorHandler,
+  getStatusTitle,
+  type CreateHttpErrorHandlerOptions,
+  type ErrorLogEvent,
+  type HttpErrorOptions,
+  type ProblemDetails,
+} from "@rovixjs-internal/http";
+
+export {
+  empty,
+  emptyResponse,
+  html,
+  htmlResponse,
+  HttpResponse,
+  json,
+  jsonResponse,
+  parseQueryString,
+  redirect,
+  redirectResponse,
+  text,
+  textResponse,
+  type HttpResponseInit,
+} from "@rovixjs-internal/http";
+
+export {
+  DEFAULT_MAX_BODY_BYTES,
+  DEFAULT_MAX_FIELDS,
+  DEFAULT_MAX_FIELDS_SIZE,
+  DEFAULT_MAX_FILE_SIZE,
+  DEFAULT_MAX_FILES,
+  DEFAULT_MAX_MULTIPART_BYTES,
+  bodyParser,
+  createBodyParserMiddleware,
+  getCachedBody,
+  isJsonMediaType,
+  isMultipartMediaType,
+  isTextMediaType,
+  isUrlEncodedMediaType,
+  parseMediaType,
+  parseMultipartBuffer,
+  parseRequestBody,
+  readBodyBuffer,
+  readJsonBody,
+  readMultipartBody,
+  readTextBody,
+  readUrlEncodedBody,
+  sanitizeFilename,
+  setCachedBody,
+  validateMultipartBoundary,
+  type BodyParserOptions,
+  type BodyReaderOptions,
+  type JsonBodyOptions,
+  type MultipartBodyOptions,
+  type MultipartData,
+  type MultipartFile,
+  type MultipartOptions,
+  type ParseBodyOptions,
+  type ParsedMediaType,
+  type TextBodyOptions,
+  type UrlEncodedBodyOptions,
+} from "@rovixjs-internal/http";

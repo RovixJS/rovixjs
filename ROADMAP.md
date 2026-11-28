@@ -24,11 +24,11 @@ Related requirements: ROADMAP-001 through ROADMAP-013
 | 04 - HTTP integration | Completed foundation delivery | Phase 03 lifecycle and HTTP contracts; default-engine selection remains separately pending |
 | 05 - Routing and middleware | Completed manual-engine delivery | Phase 04 handler contract; file syntax and manifest schema are deferred owner-gated follow-ups |
 | 06 - DI and feature system | Completed | Phase 03-05 foundation; delivered hybrid constructor DI, functional context, scopes, feature boundaries, and route compilation (ADR-029) |
-| 07 - Security, validation, and error hardening | Pending | Stable request pipeline, schemas, and DI/features |
-| 08 - Database and other integrations | Pending | Lifecycle, configuration, DI/features, security/validation, and adapter tests |
-| 09 - CLI and generator | Pending | Stable package APIs and complete vertical slices |
-| 10 - Testing, benchmarking, and optimization | Pending | Representative framework and generated applications |
-| 11 - Documentation and official website | Pending | Stable APIs, examples, CLI outputs, and versioning model |
+| 07 - Security, validation, and error hardening | Completed | Stable request pipeline, schemas, and DI/features (ADR-030) |
+| 08 - Database and other integrations | Completed | Lifecycle, configuration, DI/features, security/validation, Prisma/Drizzle/Mongoose adapters (ADR-031), and Observability, Tracing & Metrics Foundation (ADR-035) |
+| 09 - CLI and generator | Completed | Two-tier CLI architecture, create-rovixjs, @rovixjs/cli, generators, doctor, E2E matrix (ADR-032), and starter/route generator modernization (ADR-036) |
+| 10 - Testing, benchmarking, and optimization | Completed | 9-category benchmark suite, telemetry, hot-path optimizations, and regression suite |
+| 11 - Documentation and official website | In progress | Website compatibility audit completed; integration contracts and website readiness established |
 | 12 - VS Code extension | Deferred | Stable CLI protocol, manifests, diagnostics, and route/feature conventions |
 | 13 - Release preparation and npm publishing | Deferred | Release gates, governance decisions, and explicit owner authorization |
 
@@ -206,6 +206,15 @@ Stable request pipeline, router metadata, feature/DI, and config.
 - Independent review findings are triaged.
 - Infrastructure DDoS boundary is documented.
 
+### Current state
+
+Completed through Phase 07.1. Implemented under `ADR-030` and verified in `docs/development/phase-07-security-validation-errors.md` and `docs/development/phase-07-1-security-integration-audit.md`. Delivers:
+- RFC 7807 Problem Details and typed `HttpError` hierarchy with correlation IDs, safe production redaction, response header attachment (`HttpError.withHeaders`), and centralized HTTP error handler in `packages/http`.
+- Input validation contracts and Standard Schema v1 (`~standard`) duck-typing, custom validation functions, and type-safe validation middleware with WeakMap-backed non-destructive storage in `packages/validation`.
+- Security foundation in `packages/security`: secure headers (CSP, HSTS, X-Content-Type-Options, etc.), CORS (allowlists, regex, function, preflight 204 caching, credentials invariant), CSRF (Double Submit Cookie with constant-time verification and multi-byte safety), proxy trust resolution (CIDR subnet matching, IPv4-mapped IPv6 normalization, hop counting, loopback), streaming body limit enforcement (413 Payload Too Large) with prototype pollution defense (`Object.create(null)` sanitization), request timeouts (408), sliding-window rate limiting with distributed store contracts and standard rate-limit headers (lower-bounded `Retry-After`), and `securityPreset` one-line composition.
+- Threat model, DDoS boundary, and security integration audit documented in `docs/architecture/phase-07-security-validation-errors.md` and `docs/architecture/phase-07-1-security-integration-audit.md`.
+- End-to-end integration verified across 12 socket scenarios covering functional and class-based programming styles.
+
 ## Phase 08: Database and Other Integrations
 
 ### Dependencies
@@ -224,6 +233,67 @@ Lifecycle, config, DI/features, validation/security, and adapter test framework.
 - Every shipped optional integration has docs, typed config, lifecycle behavior, conformance/integration tests, and no accidental core dependency.
 - Unimplemented inventory stays documented, not scaffolded as fake.
 
+### Current state
+
+Phase 08.0 architecture design completed under `ADR-031` and recorded in `docs/architecture/phase-08-database-integration-design.md`.
+
+Phase 08.1 database core contracts and infrastructure implemented in `packages/database` (`@rovixjs-internal/database`) and documented in `docs/development/phase-08-1-database-core-contracts.md`. Delivers:
+- Strongly typed, generic adapter contracts (`DatabaseAdapter`, `DatabaseConnection`, `DatabaseConnectionOptions`, `DatabaseHealthStatus`, `DatabaseHealthCheck`, `DatabaseTransactionContext`, `DatabaseTransactional`) preserving native ORM/ODM client types without universal query facades.
+- Branded typed tokens (`getDatabaseToken`, `getDatabaseConnectionToken`) with collision-free multi-instance registration.
+- Core six-state lifecycle integration with reverse topological resource disposal under deadline, startup failure rollback, and resilient optional connection support (`optional: true`).
+- Multi-connection registration via `createDatabaseFeature` (and `defineDatabaseFeature`) and isolated `DatabaseRegistry` preventing duplicate connection names.
+- Explicit health-check diagnostics with millisecond latency measurement and credential secret redaction (`redactDatabaseSecrets`, `redactDatabaseUrl`, `redactDatabaseError`).
+- Full DX parity across functional features (`ctx.context.db`) and class controllers/services (`static readonly inject = [getDatabaseToken()]`).
+
+Phase 08.2 Prisma database adapter implemented in `packages/db-prisma` (`@rovixjs-internal/db-prisma`) and documented in `docs/development/phase-08-2-prisma-adapter.md`. Delivers:
+- Strongly typed Prisma adapter (`createPrismaAdapter`) exposing native `PrismaClient` directly without universal query facades or type stripping.
+- Support for pre-instantiated clients, class constructors, and factory functions with full TypeScript autocomplete.
+- Branded tokens via `getPrismaToken<TClient>(name)` and `getPrismaConnectionToken<TClient>(name)` interoperable with core database tokens.
+- Automatic `$connect()` and reverse-order `$disconnect()` tied to RovixJS Core lifecycle and `ResourceManager`.
+- Resilient optional failures: `optional: true` permits startup to succeed; property access throws actionable `DatabaseConnectionError`; thenable proxy traps prevent premature unhandled rejections.
+- Interactive and sequential transaction execution support via native `$transaction`.
+- Diagnostic health check ping (`$queryRawUnsafe("SELECT 1")` or MongoDB `$runCommandRaw({ ping: 1 })`) and automated credential secret redaction.
+- Functional (`getPrismaClient(container)`) and class (`static readonly inject = [getPrismaToken()]`) DX parity.
+
+Phase 08.3 Drizzle ORM adapter implemented in `packages/db-drizzle` (`@rovixjs-internal/db-drizzle`) and documented in `docs/development/phase-08-3-drizzle-adapter.md`. Delivers:
+- Strongly typed, driver-agnostic Drizzle adapter (`createDrizzleAdapter`) accommodating PostgreSQL (`pg`, `postgres-js`, Neon), MySQL (`mysql2`), and SQLite (`better-sqlite3`).
+- Exposes native Drizzle database instance and schema query builders directly without universal query facades or type stripping (reaffirming ADR-017).
+- Support for pre-instantiated database instances, descriptors (`{ db, client, close }`), and synchronous/asynchronous factory functions.
+- Automated driver pool cleanup detection (`end`, `close`, `destroy`, or explicit `close` callback) with `raceWithSignal` timeout/cancellation handling.
+- Branded tokens via `getDrizzleToken<TDatabase>(name)` and `getDrizzleConnectionToken<TDatabase>(name)` interoperable with core database tokens.
+- Automatic initialization and reverse-order pool teardown tied to RovixJS Core lifecycle and `ResourceManager`.
+- Resilient optional failures: `optional: true` permits startup to succeed; property and query access throw actionable `DatabaseConnectionError`; thenable proxy traps prevent premature unhandled rejections.
+- Interactive transaction support via native `db.transaction`.
+- Diagnostic health check ping (`db.execute("SELECT 1")` or raw driver query fallback) with millisecond latency measurement and automated credential secret redaction.
+- Functional (`getDrizzleClient(container)`) and class (`static readonly inject = [getDrizzleToken()]`) DX parity.
+
+Phase 08.4 Mongoose adapter (MongoDB) implemented in `packages/db-mongoose` (`@rovixjs-internal/db-mongoose`) and documented in `docs/development/phase-08-4-mongoose-adapter.md`. Delivers:
+- Strongly typed Mongoose adapter (`createMongooseAdapter`) exposing native Mongoose `Connection`, `Model`, schemas, and `ClientSession` directly into the DI container and route contexts without universal query facades or relational/SQL abstractions (reaffirming ADR-017).
+- Application isolation: strictly uses `mongoose.createConnection()` instead of the global default connection singleton, preventing cross-tenant and cross-test state pollution.
+- Support for MongoDB connection URI strings, pre-instantiated `Connection` instances, descriptors (`{ connection, close, manageConnection }`), and synchronous/asynchronous factory functions.
+- Respects external connection ownership via `manageConnection: false`; external connections are not closed on application shutdown unless explicitly requested.
+- Model registration & overwrite prevention: compiles models per-connection and safely reuses existing models in `connection.models[name]` to prevent `OverwriteModelError`.
+- Branded tokens via `getMongooseToken(name)`, `getMongooseConnectionToken(name)`, and connection-scoped model tokens `getMongooseModelToken(model, conn)`.
+- Automatic initialization and reverse-order teardown tied to RovixJS Core lifecycle and `ResourceManager`, with emergency `destroy()` fallback.
+- Resilient optional failures: `optional: true` permits startup to succeed; property and method access throw actionable `DatabaseConnectionError`; thenable proxy traps prevent premature unhandled rejections during promise resolution.
+- Native multi-document transaction support via `connection.startSession()` and `session.withTransaction()`, with documented replica set requirement.
+- Diagnostic health check ping (`connection.db.command({ ping: 1 })` or `admin().ping()`) with millisecond latency measurement and automated credential secret redaction.
+- Functional (`getMongooseClient(container)`, `getMongooseModel(container, "User")`) and class (`static readonly inject = [getMongooseToken(), getMongooseModelToken("User")]`) DX parity.
+
+Phase 08 Observability, Distributed Tracing & Metrics Foundation implemented in `packages/observability` (`@rovixjs-internal/observability`) under `ADR-035` and documented in `docs/development/phase-08-observability.md` and `docs/architecture/observability.md`. Delivers:
+- Zero runtime third-party dependency observability foundation honoring RovixJS core invariants.
+- W3C Trace Context recommendation (`traceparent`, `tracestate`) parser, validator, and serializer (`parseTraceParent`, `parseTraceState`, `serializeTraceParent`).
+- OpenTelemetry-compatible tracing model: `Tracer`, `Span`, span hierarchy with parent-child relationships, sampling (`AlwaysOn`, `AlwaysOff`, `ParentBased`, `TraceIdRatioBased`), span processors (`SimpleSpanProcessor`, `BatchSpanProcessor`), and span exporters (`InMemorySpanExporter`, `ConsoleSpanExporter`).
+- Metrics foundation with `Counter`, `UpDownCounter` (Gauge), and `Histogram` (with default latency buckets: 5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s, 5s, 10s).
+- High-cardinality protection: route pattern normalization (e.g. `/users/:id`), bounded label values, and bounded unique series per metric.
+- Built-in Prometheus exposition text formatter (`formatPrometheus`) and standard `/metrics` endpoint handler (`createPrometheusMetricsHandler`).
+- Deep Pino structured logger correlation: automatically attaches `traceId` and `spanId` to request-scoped child loggers and log serializers without logger coupling.
+- HTTP lifecycle integration via `observability()` middleware and `attachObservability`, guaranteeing span and metric completion on errors, 404s, 500s, and request cancellation.
+- Strict security and privacy boundaries: stripping query parameter values on known sensitive keys, masking credentials, sanitizing URLs and headers, and redacting database secrets in error causes.
+- Functional and class controller DX parity: access via `ctx.trace`, `ctx.span`, `ctx.metrics`, or dependency injection via `OBSERVABILITY_TOKEN`, `TRACER_TOKEN`, `METRICS_TOKEN`.
+
+Next phase: Phase 09 (CLI and Project Generator Modernization with full Observability, Body Parsing, and Route Generators).
+
 ## Phase 09: CLI and Project Generator
 
 ### Dependencies
@@ -232,15 +302,32 @@ Stable package APIs and at least one complete minimal/database/security vertical
 
 ### Scope
 
-- Implement validated project plan, interactive/non-interactive creation, transactional staging, package install, environment files, feature selection, full Prisma/Drizzle generation, and verification.
+- Implement validated project plan, interactive/non-interactive creation, transactional staging, package install, environment files, feature selection, full Prisma/Drizzle/Mongoose generation, and verification.
 - Provide versioned JSON protocol for future extension.
-- Add doctor and generators only when their behavior is complete.
+- Add developer CLI commands (`rovix generate feature|route|service|middleware`, `rovix doctor`) adhering to RovixJS feature architecture.
+
+### Subphase Sequencing
+
+- **Phase 09.1 (Architecture & Design)**: Complete CLI architecture, two-tier package design (`create-rovixjs` + `@rovixjs/cli`), prompt flow, parent-filesystem transactional staging, deterministic existing-directory policy, differentiated database template architecture, standardized package-manager invocation, and ADR-032. (Completed)
+- **Phase 09.2 (`create-rovixjs` Scaffolder)**: Implement dependency-light `create-rovixjs` initializer, parent-filesystem transactional staging with atomic directory rename, deterministic directory policy, composable templates (Minimal Starter + Database Starters for Prisma, Drizzle, Mongoose), package-manager detection and execution (npm, pnpm, yarn), and Git initialization. (Completed)
+- **Phase 09.3 (Developer CLI & Generator)**: Implement `@rovixjs/cli` (`rovix`), structured feature and code generators (controller, service, repository, middleware, guard, validator, feature) in both functional and class styles with live `tsc` verification, and `doctor` diagnostic tool with credential secret redaction. (Completed)
+- **Phase 09.4 (E2E Matrix Verification & Audit)**: Matrix testing across package managers, databases, operating systems, full audit remediation, live HTTP socket validation, and production readiness audit. (Completed)
+- **Phase 09.5 (Starter & Generator Modernization)**: Modernize starter templates (Minimal, Prisma, Drizzle, Mongoose) with Phase 06/07/08 capabilities (`bodyParser: true`, `observability: observability()`, `POST /api/greeting`, `POST /api/users`), implement `rovix generate route` (`rt`) command with dual-style (functional and class-based) scaffolding and live `tsc --noEmit` verification, expand `rovix doctor` diagnostic engine with observability and logging checks, and verify full 560-test suite across 39 files under ADR-036. (Completed)
 
 ### Exit gate
 
-- Supported TypeScript/JavaScript and database/feature/package-manager matrices generate, install, build, test, start, migrate, request, and stop.
+- Supported TypeScript and database/feature/package-manager matrices generate, install, build, test, start, migrate, request, and stop.
 - Failures are recoverable and no user file is silently overwritten.
 - Templates contain no fake implementation or secrets.
+
+### Current state
+
+Phase 09 is fully completed, stabilized, and verified across all subphases (09.1 through 09.5):
+- Phase 09.1 architecture design completed under `ADR-032` (`docs/architecture/phase-09-cli-project-generator-design.md`, `docs/architecture/adr/adr-032-phase-09-cli-architecture.md`).
+- Phase 09.2 (`create-rovixjs` standalone project initializer) implemented and verified with transactional staging, existing-directory safety, Minimal and Database starters (Prisma, Drizzle, Mongoose), and multi-package manager support.
+- Phase 09.3 (`@rovixjs/cli` developer tooling package with executable `rovix`) implemented and verified with dual-style code generators (8 primitives: controller, route, service, repository, middleware, guard, validator, feature in functional and class styles), live `tsc --noEmit` verification, and doctor diagnostics with credential secret redaction.
+- Phase 09.4 (Final Stabilization, E2E Matrix Verification & Release Readiness) completed with E2E matrix testing across package managers and database templates.
+- Phase 09.5 (CLI & Starter Template Modernization) completed under `ADR-036` (`docs/development/phase-09-cli-project-generator.md`, `docs/architecture/adr/adr-036-phase-09-cli-starter-generator-modernization.md`): all 4 starters updated with observability (`@rovixjs/observability`) and logging (`@rovixjs/logger-pino`), request body parsing (`bodyParser: true`), working `POST` endpoints, new `route` generator (`rovix generate route <name>`, alias `rt`), expanded doctor diagnostics, and verified 560 passing tests across 39 test suites. Next step is Phase 10 (Testing, Benchmarking and Optimization).
 
 ## Phase 10: Testing, Benchmarking and Optimization
 
@@ -262,6 +349,16 @@ Representative core, adapters, and generated applications.
 - Release-critical contracts/security paths have appropriate coverage.
 - Optimizations retain correctness and debugging quality.
 
+### Current state
+
+Completed. Delivered a dedicated, low-overhead 9-category benchmark infrastructure in `benchmarks/` with microsecond latency percentiles, memory sampling (RSS/heap), CPU utilization tracking, and machine-readable JSON exports. Profiled hot paths across `packages/node`, `packages/router`, `packages/core`, and `packages/validation`, identifying and eliminating short-lived tuple allocations, redundant regex evaluation, and unneeded intermediate context wrappers.
+
+Benchmark verification against native Node.js (`http.createServer`) records RovixJS achieving 4,141.24 RPS (4.81 ms latency) on static routes and 3,935.93 RPS (5.06 ms latency) on dynamic routes. Post-optimization profiling verifies router static matching throughput increased by +181.8% to 457,966 ops/s (2.0 µs); single-parameter matching increased by +135.7% to 222,266 ops/s; multi-parameter matching increased by +393.8% to 309,178 ops/s; and 50-route compilation increased by +407% to 2,323 ops/s. Complete architectural parity is verified between functional controllers (1.44M ops/s) and class-based controllers with DI resolution (1.46M ops/s).
+
+An automated performance regression suite is established in `tests/performance-regression.test.ts` (396 passing tests across 35 test files). Full benchmark analysis and optimization details are documented in `docs/development/phase-10-benchmarking.md` and `docs/development/phase-10-optimization-report.md`.
+
+Next phase: Phase 11 (Documentation and Official Website).
+
 ## Phase 11: Documentation and Official Website
 
 ### Dependencies
@@ -280,6 +377,20 @@ Stable APIs, CLI outputs, examples, and release/versioning model.
 - New-user usability review completed.
 - Accessibility and site performance budgets pass.
 - Versioned docs align with packages; website backend is operated/documented if delivered.
+
+### Current state
+
+Phase 11 (Documentation and Official Website) progress is documented in `docs/development/phase-11-website-progress.md` and the Phase 12 Documentation Content & Developer Experience Audit (`docs/development/phase-12-content-dx-audit.md`). The Website Compatibility Audit has been completed and verified in `docs/audits/WEBSITE_COMPATIBILITY_AUDIT.md`. It confirms that the existing RovixJS architecture (`@rovixjs-internal/node`, `@rovixjs-internal/router`, `@rovixjs-internal/security`) supports the official website using synchronous SSR (`renderToString`) and clean API routing without requiring architectural refactoring.
+
+The independent `rovixjs-website` repository now records a validated SSR documentation and brand experience with an expanded automated documentation code example verification harness:
+- 71 audited documentation code blocks across 14 server-rendered routes (including `/docs/crud-tutorial`);
+- 7 virtual TypeScript multi-file projects compiled with zero errors;
+- 9 isolated runtime execution fixtures verifying 87 deterministic assertions;
+- Complete Users CRUD tutorial with Drizzle ORM, Zod validation, constructor DI, and Vitest endpoint tests;
+- Real-world guides for auth/role guards, query pagination/filtering, and domain error translation;
+- 7/7 website test suites passing (100%) across unit security, fetch bridge, React hydration, live integration, real Chromium browser, theme switching, and documentation verification.
+
+Remaining Phase 11 gates: version switching and the new-user usability review remain outstanding, formal accessibility and site performance budgets are not recorded, the client build reports an oversized 733 kB minified entry chunk, and the independent website repository has no configured remote or deployment evidence. See `docs/development/phase-11-website-progress.md` and `docs/development/phase-12-content-dx-audit.md`.
 
 ## Phase 12: VS Code Extension
 

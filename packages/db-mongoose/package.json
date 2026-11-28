@@ -1,0 +1,39 @@
+{
+  "name": "@rovixjs-internal/db-mongoose",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Private RovixJS Mongoose database adapter, feature composition, model registration, and lifecycle integration",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "tsc -b tsconfig.json --clean",
+    "typecheck": "tsc -b tsconfig.json --pretty false"
+  },
+  "dependencies": {
+    "@rovixjs-internal/core": "workspace:*",
+    "@rovixjs-internal/database": "workspace:*"
+  },
+  "peerDependencies": {
+    "mongoose": ">=7.0.0 || >=8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "mongoose": {
+      "optional": true
+    }
+  }
+}

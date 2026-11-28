@@ -1,45 +1,126 @@
-# Routing and middleware
+# `@rovixjs-internal/router`
 
-`@rovixjs-internal/router` contains the transport-neutral Phase 05 manual router. The workspace name, version, and function signatures remain private provisional APIs rather than npm identity or compatibility promises.
+Precompiled, method-specific radix-trie HTTP router, typed `RouteContext`, route groups, middleware scoping, and controller bindings for **RovixJS**.
 
-## Routing
+- **Runtime dependency**: `@rovixjs-internal/http` (workspace link).
 
-`createRouter()` registers and compiles routes synchronously. Static segments win over `:parameter` segments, which win over terminal `*catchAll` segments regardless of registration order. Routes can declare one or many methods, nested groups, route metadata, and route middleware.
+---
+
+## Quick Start
+
+**File:** `src/router-quickstart.ts`
 
 ```ts
+import type { HttpRequest } from "@rovixjs-internal/http";
 import { createRouter } from "@rovixjs-internal/router";
 
-const router = createRouter((routes) => {
-  routes.use(async (context, next) => {
-    const response = await next();
-    return {
-      ...response,
-      headers: { ...response.headers, "x-path": context.pathname },
-    };
-  });
+const router = createRouter<HttpRequest>(
+  (routes) => {
+    routes.group("/api", (api) => {
+      api.get("/users/:id", (ctx) => {
+        return ctx.json({
+          id: ctx.getParam("id"),
+          includeRoles: ctx.getQuery("roles") === "true",
+        });
+      });
+    });
+  },
+  { methodNotAllowed: true },
+);
 
-  routes.get("/users/:id", { id: "users.read" }, ({ params, queryString }) => ({
-    body: JSON.stringify({ id: params["id"], queryString }),
-    headers: { "content-type": "application/json" },
-    statusCode: 200,
-  }));
-
-  routes.on(["GET", "POST"], "/health", () => ({ statusCode: 204 }));
+const res = await router.handle({
+  body: (async function* () {})(),
+  headers: {},
+  method: "GET",
+  signal: new AbortController().signal,
+  url: "/api/users/42?roles=true",
 });
+
+console.log(res.statusCode, res.body);
 ```
 
-`router.handle` is an ordinary engine-neutral `HttpHandler`, so it can be passed directly to any compatible adapter. `router.match()` provides immutable route information and null-prototype decoded parameters without dispatching.
+---
 
-## URL and method policy
+## Exported API Summary
 
-- Incoming HTTP methods match exactly; registering a method normalizes it to uppercase.
-- Route paths require a leading slash, collapse duplicate separators, and ignore a trailing slash by default. `trailingSlash: "strict"` is available.
-- The raw URL remains on `context.request.url`; `context.pathname` and the raw query text without `?` are exposed separately.
-- Parameters are decoded once. Malformed encoding, encoded separators/control characters, fragments, and unsafe absolute targets produce a safe 400 response.
-- Method misses and path misses use the same 404 path. There is no implicit HEAD fallback or automatic OPTIONS response.
+- **Router Factory**: `createRouter(configure, options?)` returning `HttpRouter` (`.match(method, url)`, `.findAllowedMethods(url)`, `.handle(request)`, `.routes`).
+- **RouteRegistry Methods**: `get`, `post`, `put`, `patch`, `delete`, `head`, `options`, `all`, `on`, `group`, `use`, `controller`, `registerController`.
+- **Controller API**: `defineController`, `registerController`, `CONTROLLER_DEFINITION_BRAND`.
+- **Context Class & Contract**: `DefaultHandlerContext` implementing `RouteContext` / `HandlerContext` (`params`, `query`, `queryString`, `headers`, `state`, `metadata`, `getParam`, `getQuery`, `getQueryAll`, `getHeader`, `json`, `text`, `html`, `empty`, `redirect`, `readJson`, `readText`, `readMultipart`, `readUrlEncoded`, `readBody`, `parseBody`).
+- **Errors & Constants**: `STANDARD_HTTP_METHODS`, `RouterError`, `RouteDefinitionError`, `RouteConflictError`, `RouteRequestTargetError`, plus body-parser re-exports from `@rovixjs-internal/http`.
 
-## Middleware
+---
 
-Application middleware wraps group middleware, which wraps route middleware and then the handler. Async unwind occurs in reverse order. Returning without `next()` short-circuits the chain; thrown or rejected failures bubble normally. Calling `next()` more than once or after middleware completion rejects with a stable middleware error.
+## Independent Examples
 
-File-route discovery and deterministic production manifests are not implemented. Final file-based/public manual routing syntax remains an owner decision in `ROUTE-010`; production route-manifest syntax and schema remain an owner decision in `OPEN-004`.
+### Inspecting Precedence Without Socket IO
+
+**File:** `src/router-match.ts`
+
+```ts
+import type { HttpRequest } from "@rovixjs-internal/http";
+import { createRouter } from "@rovixjs-internal/router";
+
+const router = createRouter<HttpRequest>((routes) => {
+  routes.get("/docs/*slug", (ctx) => ctx.text(ctx.getParam("slug") ?? ""));
+  routes.get("/docs/intro", (ctx) => ctx.text("intro"));
+});
+
+console.log(router.match("GET", "/docs/intro")?.route.path); // "/docs/intro"
+console.log(router.match("GET", "/docs/guides/auth")?.params["slug"]); // "guides/auth"
+```
+
+---
+
+## Hands-on Practice
+
+1. **Beginner**: Register `routes.group("/v1", ...)` containing `GET /items` and `POST /items`, and call `router.findAllowedMethods("/v1/items")` to verify `["GET", "POST"]`.
+2. **Intermediate**: Enable `{ autoOptions: true, methodNotAllowed: true }` and dispatch `OPTIONS /v1/items` and `DELETE /v1/items`, confirming `204` and `405` responses with `allow` headers.
+
+<details>
+<summary>Practice Solution</summary>
+
+```ts
+import type { HttpRequest } from "@rovixjs-internal/http";
+import { createRouter } from "@rovixjs-internal/router";
+
+const router = createRouter<HttpRequest>(
+  (routes) => {
+    routes.group("/v1", (v1) => {
+      v1.get("/items", (ctx) => ctx.json([]));
+      v1.post("/items", (ctx) => ctx.empty(201));
+    });
+  },
+  { autoOptions: true, methodNotAllowed: true },
+);
+
+console.log("Allowed:", router.findAllowedMethods("/v1/items"));
+const makeReq = (method: string): HttpRequest => ({
+  body: (async function* () {})(),
+  headers: {},
+  method,
+  signal: new AbortController().signal,
+  url: "/v1/items",
+});
+
+console.log("OPTIONS:", (await router.handle(makeReq("OPTIONS"))).statusCode);
+console.log("DELETE:", (await router.handle(makeReq("DELETE"))).statusCode);
+```
+
+</details>
+
+---
+
+## Troubleshooting
+
+| Symptom                                             | Cause                                            | Solution                                                     |
+| :-------------------------------------------------- | :----------------------------------------------- | :----------------------------------------------------------- |
+| `RouteConflictError` on `/users/:a` and `/users/:b` | Duplicate parameter depth under same HTTP method | Consolidate onto a single parameter name or distinct prefix. |
+| `DELETE` returns `404` instead of `405`             | `methodNotAllowed` defaults to `false`           | Pass `{ methodNotAllowed: true }` in `createRouter` options. |
+
+---
+
+## Full Guides
+
+- [Routing and Middleware Guide](../../docs/guides/routing-and-middleware.md)
+- [Node HTTP Adapter](../node/README.md)

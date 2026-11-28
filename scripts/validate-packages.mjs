@@ -6,8 +6,25 @@ import { fileURLToPath } from "node:url";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const workspaceRoot = resolve(scriptDirectory, "..");
-const packageDirectories = ["core", "http", "node", "router"];
-const packageNames = packageDirectories.map((name) => `@rovixjs-internal/${name}`);
+const packageDirectories = [
+  "core",
+  "http",
+  "node",
+  "router",
+  "security",
+  "validation",
+  "database",
+  "db-prisma",
+  "db-drizzle",
+  "db-mongoose",
+  "logger-pino",
+  "observability",
+  "create-rovixjs",
+  "cli",
+];
+const packageNames = packageDirectories.map((name) =>
+  name === "create-rovixjs" ? "create-rovixjs" : `@rovixjs-internal/${name}`,
+);
 const temporaryRoot = await mkdtemp(join(tmpdir(), "rovixjs-package-validation-"));
 const expectedTemporaryParent = resolve(tmpdir()) + sep;
 const resolvedTemporaryRoot = resolve(temporaryRoot);
@@ -87,15 +104,21 @@ try {
 
   const localPackageSpecifiers = Object.fromEntries(
     packageDirectories.map((packageDirectory) => {
-      const tarball = tarballs.find((candidate) =>
-        candidate.endsWith(`rovixjs-internal-${packageDirectory}-0.0.0.tgz`),
-      );
+      const tarballName =
+        packageDirectory === "create-rovixjs"
+          ? "create-rovixjs-0.0.0.tgz"
+          : `rovixjs-internal-${packageDirectory}-0.0.0.tgz`;
+      const packageName =
+        packageDirectory === "create-rovixjs"
+          ? "create-rovixjs"
+          : `@rovixjs-internal/${packageDirectory}`;
+      const tarball = tarballs.find((candidate) => candidate.endsWith(tarballName));
 
       if (tarball === undefined) {
         throw new Error(`Packed tarball for ${packageDirectory} was not found.`);
       }
 
-      return [`@rovixjs-internal/${packageDirectory}`, `file:${tarball.replaceAll("\\", "/")}`];
+      return [packageName, `file:${tarball.replaceAll("\\", "/")}`];
     }),
   );
 

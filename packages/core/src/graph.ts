@@ -166,6 +166,10 @@ export class CompiledProviderGraph implements ApplicationContainer {
   }
 
   get<T>(token: ProviderToken<T>): T {
+    if (this.#initialized && this.#singletonValues.has(token)) {
+      return this.#singletonValues.get(token) as T;
+    }
+
     if (!this.#initialized) {
       throw new ProviderMissingError(
         `Provider ${tokenName(token)} cannot be resolved before initialization completes.`,

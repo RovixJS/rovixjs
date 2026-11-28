@@ -122,4 +122,64 @@ describe("HTTP middleware composition", () => {
       failure: "inactive",
     });
   });
+
+  it("handles empty middleware array by directly invoking terminal handler", async () => {
+    let invoked = false;
+    const execute = composeMiddleware<string>([], (context) => {
+      invoked = true;
+      return { body: context, statusCode: 200 };
+    });
+
+    const response = await execute("direct");
+    expect(invoked).toBe(true);
+    expect(response).toEqual({ body: "direct", statusCode: 200 });
+  });
+
+  it("supports synchronous and asynchronous middleware returns in a pipeline", async () => {
+    const events: number[] = [];
+    const execute = composeMiddleware<number[]>(
+      [
+        (ctx, next) => {
+          ctx.push(1);
+          return next();
+        },
+        async (ctx, next) => {
+          ctx.push(2);
+          const res = await next();
+          ctx.push(4);
+          return res;
+        },
+      ],
+      (ctx) => {
+        ctx.push(3);
+        return { statusCode: 200 };
+      },
+    );
+
+    await expect(execute(events)).resolves.toEqual({ statusCode: 200 });
+    expect(events).toEqual([1, 2, 3, 4]);
+  });
+
+  it("allows middleware to catch downstream error and return recovery response", async () => {
+    const execute = composeMiddleware(
+      [
+        async (_ctx, next) => {
+          try {
+            return await next();
+          } catch (error) {
+            return {
+              body: error instanceof Error ? error.message : "recovered",
+              statusCode: 500,
+            };
+          }
+        },
+      ],
+      () => {
+        throw new Error("handler crashed");
+      },
+    );
+
+    const response = await execute(undefined);
+    expect(response).toEqual({ body: "handler crashed", statusCode: 500 });
+  });
 });
