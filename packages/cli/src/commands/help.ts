@@ -8,8 +8,10 @@ ${colors.bold("Usage:")}
   rovix <command> [options]
 
 ${colors.bold("Available Commands:")}
-  generate, g <type> <name>   Generate a new controller, service, repository, middleware, guard, validator, or feature
+  generate, g <type> <name>   Generate a new controller, route, service, repository, middleware, guard, validator, or feature
   doctor                      Inspect project configuration and dependencies
+  inspect                     Statically scan workspace routes, features, DI tokens, and diagnostics
+  protocol                    Display CLI protocol version and capabilities
   help                        Show help for rovix commands
   version                     Display installed CLI version
 

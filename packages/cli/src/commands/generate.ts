@@ -1,8 +1,11 @@
 import { resolve } from "node:path";
 
 import { runGenerator } from "../generators/index.js";
+import { CLI_PROTOCOL_VERSION, formatGenerateJsonResult } from "../protocol.js";
 import { colors } from "../utils/formatting.js";
 import { resolveProjectContext } from "../utils/project-context.js";
+
+import { getCliVersion } from "./version.js";
 
 import type { GenerateOptions, GeneratorType, ProgrammingStyle } from "../types.js";
 
@@ -46,6 +49,7 @@ ${colors.bold("Options:")}
   --cwd <path>                     Target project directory (default: current working directory)
   --overwrite                      Overwrite destination files if they exist
   --dry-run                        Preview file generation without writing to disk
+  --json                           Output generation result in JSON format
   --package-scope <scope>          Force @rovixjs or @rovixjs-internal scope
   --help, -h                       Display this help message
 
@@ -81,7 +85,30 @@ export async function handleGenerateCommand(argv: readonly string[]): Promise<nu
   let cwd: string | undefined;
   let overwrite = false;
   let dryRun = false;
+  let jsonOutput = args.includes("--json");
   let packageScope: "@rovixjs" | "@rovixjs-internal" | undefined;
+
+  const emitJsonError = async (message: string): Promise<number> => {
+    const cliVersion = await getCliVersion();
+    console.log(
+      JSON.stringify(
+        {
+          cliVersion,
+          command: "generate",
+          dryRun,
+          error: message,
+          files: [],
+          protocolVersion: CLI_PROTOCOL_VERSION,
+          skippedFiles: [],
+          success: false,
+          writtenFiles: [],
+        },
+        null,
+        2,
+      ),
+    );
+    return 1;
+  };
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -92,9 +119,9 @@ export async function handleGenerateCommand(argv: readonly string[]): Promise<nu
       if (next === "functional" || next === "class") {
         style = next;
       } else {
-        console.error(
-          colors.red(`Error: Invalid style "${next ?? ""}". Must be "functional" or "class".`),
-        );
+        const message = `Invalid style "${next ?? ""}". Must be "functional" or "class".`;
+        if (jsonOutput) return emitJsonError(message);
+        console.error(colors.red(`Error: ${message}`));
         return 1;
       }
     } else if (arg.startsWith("--style=")) {
@@ -102,9 +129,9 @@ export async function handleGenerateCommand(argv: readonly string[]): Promise<nu
       if (val === "functional" || val === "class") {
         style = val;
       } else {
-        console.error(
-          colors.red(`Error: Invalid style "${val}". Must be "functional" or "class".`),
-        );
+        const message = `Invalid style "${val}". Must be "functional" or "class".`;
+        if (jsonOutput) return emitJsonError(message);
+        console.error(colors.red(`Error: ${message}`));
         return 1;
       }
     } else if (arg === "--directory" || arg === "-d") {
@@ -119,16 +146,16 @@ export async function handleGenerateCommand(argv: readonly string[]): Promise<nu
       overwrite = true;
     } else if (arg === "--dry-run") {
       dryRun = true;
+    } else if (arg === "--json") {
+      jsonOutput = true;
     } else if (arg === "--package-scope") {
       const val = args[++i];
       if (val === "@rovixjs" || val === "@rovixjs-internal") {
         packageScope = val;
       } else {
-        console.error(
-          colors.red(
-            `Error: Invalid package scope "${val ?? ""}". Must be @rovixjs or @rovixjs-internal.`,
-          ),
-        );
+        const message = `Invalid package scope "${val ?? ""}". Must be @rovixjs or @rovixjs-internal.`;
+        if (jsonOutput) return emitJsonError(message);
+        console.error(colors.red(`Error: ${message}`));
         return 1;
       }
     } else if (arg.startsWith("--package-scope=")) {
@@ -136,11 +163,9 @@ export async function handleGenerateCommand(argv: readonly string[]): Promise<nu
       if (val === "@rovixjs" || val === "@rovixjs-internal") {
         packageScope = val;
       } else {
-        console.error(
-          colors.red(
-            `Error: Invalid package scope "${val}". Must be @rovixjs or @rovixjs-internal.`,
-          ),
-        );
+        const message = `Invalid package scope "${val}". Must be @rovixjs or @rovixjs-internal.`;
+        if (jsonOutput) return emitJsonError(message);
+        console.error(colors.red(`Error: ${message}`));
         return 1;
       }
     } else if (!arg.startsWith("-")) {
@@ -153,18 +178,18 @@ export async function handleGenerateCommand(argv: readonly string[]): Promise<nu
   }
 
   if (!rawType || !rawName) {
-    console.error(colors.red("Error: Missing required arguments: <type> and <name> are required."));
+    const message = "Missing required arguments: <type> and <name> are required.";
+    if (jsonOutput) return emitJsonError(message);
+    console.error(colors.red(`Error: ${message}`));
     printGenerateHelp();
     return 1;
   }
 
   const generatorType = TYPE_ALIASES[rawType.toLowerCase()];
   if (!generatorType) {
-    console.error(
-      colors.red(
-        `Error: Unknown generator type "${rawType}". Supported: ${Object.keys(TYPE_ALIASES).join(", ")}.`,
-      ),
-    );
+    const message = `Unknown generator type "${rawType}". Supported: ${Object.keys(TYPE_ALIASES).join(", ")}.`;
+    if (jsonOutput) return emitJsonError(message);
+    console.error(colors.red(`Error: ${message}`));
     return 1;
   }
 
@@ -186,6 +211,12 @@ export async function handleGenerateCommand(argv: readonly string[]): Promise<nu
 
   try {
     const result = await runGenerator(options);
+
+    if (jsonOutput) {
+      const payload = await formatGenerateJsonResult(options, result);
+      console.log(JSON.stringify(payload, null, 2));
+      return result.success ? 0 : 1;
+    }
 
     if (!result.success) {
       console.error(colors.red(`\nGeneration failed: ${result.error ?? "Unknown error"}\n`));
@@ -212,6 +243,9 @@ export async function handleGenerateCommand(argv: readonly string[]): Promise<nu
     return 0;
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
+    if (jsonOutput) {
+      return emitJsonError(message);
+    }
     console.error(colors.red(`\nError: ${message}\n`));
     return 1;
   }

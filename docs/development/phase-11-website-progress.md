@@ -41,20 +41,20 @@ git diff --check
 
 Results:
 
-| Gate                                  | Result                                               |
-| ------------------------------------- | ---------------------------------------------------- |
-| Strict TypeScript (`tsc --noEmit`)    | Passed                                               |
-| Production client build               | Passed; 78 modules transformed                       |
-| Production SSR build                  | Passed; 30 modules transformed                       |
-| Security/path traversal suite         | 11/11 passed                                         |
-| Request/response bridge suite         | 7/7 passed                                           |
-| React hydration suite                 | 5/5 passed                                           |
-| Live integration/performance suite    | 71/71 passed                                         |
-| Real Chromium behavior suite          | 31/31 passed                                         |
-| Real Chromium theme behavior suite    | 13/13 passed                                         |
-| Documentation Example Verification    | 7/7 suites passed (6/6 TS projects, 8/8 fixtures, 67 assertions) |
-| Website suite aggregate               | 7/7 suites passed (100% pass rate)                   |
-| Whitespace/conflict check             | Passed                                               |
+| Gate                               | Result                                                           |
+| ---------------------------------- | ---------------------------------------------------------------- |
+| Strict TypeScript (`tsc --noEmit`) | Passed                                                           |
+| Production client build            | Passed; 78 modules transformed                                   |
+| Production SSR build               | Passed; 30 modules transformed                                   |
+| Security/path traversal suite      | 11/11 passed                                                     |
+| Request/response bridge suite      | 7/7 passed                                                       |
+| React hydration suite              | 5/5 passed                                                       |
+| Live integration/performance suite | 71/71 passed                                                     |
+| Real Chromium behavior suite       | 31/31 passed                                                     |
+| Real Chromium theme behavior suite | 13/13 passed                                                     |
+| Documentation Example Verification | 7/7 suites passed (6/6 TS projects, 8/8 fixtures, 67 assertions) |
+| Website suite aggregate            | 7/7 suites passed (100% pass rate)                               |
+| Whitespace/conflict check          | Passed                                                           |
 
 The live integration sample measured 50 consecutive local SSR requests at p50 10.08 ms and p95 15.47 ms on the verification host. The documentation verification suite completes in ~7.8-8.4 seconds with zero external network requests.
 

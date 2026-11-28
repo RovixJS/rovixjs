@@ -1,6 +1,8 @@
 import { handleDoctorCommand } from "./commands/doctor.js";
 import { handleGenerateCommand } from "./commands/generate.js";
 import { printMainHelp } from "./commands/help.js";
+import { handleInspectCommand } from "./commands/inspect.js";
+import { handleProtocolCommand } from "./commands/protocol.js";
 import { printCliVersion } from "./commands/version.js";
 import { colors } from "./utils/formatting.js";
 
@@ -23,6 +25,14 @@ export async function runCli(argv: readonly string[] = process.argv.slice(2)): P
 
   if (command === "doctor") {
     return handleDoctorCommand(rest);
+  }
+
+  if (command === "inspect") {
+    return handleInspectCommand(rest);
+  }
+
+  if (command === "protocol") {
+    return handleProtocolCommand(rest);
   }
 
   console.error(colors.red(`Error: Unknown command "${command}".\n`));

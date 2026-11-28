@@ -28,8 +28,8 @@ Related requirements: ROADMAP-001 through ROADMAP-013
 | 08 - Database and other integrations | Completed | Lifecycle, configuration, DI/features, security/validation, Prisma/Drizzle/Mongoose adapters (ADR-031), and Observability, Tracing & Metrics Foundation (ADR-035) |
 | 09 - CLI and generator | Completed | Two-tier CLI architecture, create-rovixjs, @rovixjs/cli, generators, doctor, E2E matrix (ADR-032), and starter/route generator modernization (ADR-036) |
 | 10 - Testing, benchmarking, and optimization | Completed | 9-category benchmark suite, telemetry, hot-path optimizations, and regression suite |
-| 11 - Documentation and official website | In progress | Website compatibility audit completed; integration contracts and website readiness established |
-| 12 - VS Code extension | Deferred | Stable CLI protocol, manifests, diagnostics, and route/feature conventions |
+| 11 - Documentation and official website | Completed (framework docs; website release gates remain in `rovixjs-website`) | Documentation content & DX audit completed; website repo tracks deployment/budget/versioning gates |
+| 12 - VS Code extension | Completed (CLI protocol & core extension; `.vsix` packaging deferred to Phase 13) | Versioned CLI JSON protocol (`v1.0.0`), static workspace inspector (`rovix inspect`), and `apps/vscode-extension` (`ADR-037`) |
 | 13 - Release preparation and npm publishing | Deferred | Release gates, governance decisions, and explicit owner authorization |
 
 ## Dependency view
@@ -409,6 +409,13 @@ Stable CLI JSON protocol, manifest schemas, diagnostics, docs metadata, and rout
 - Extension never executes project code silently.
 - CLI/version incompatibility is diagnosed.
 - Performance remains acceptable in large workspaces.
+
+### Current state
+
+Completed for the versioned CLI JSON protocol and VS Code extension foundation (`ADR-037`, `docs/development/phase-12-vscode-extension.md`):
+- `@rovixjs-internal/cli` exposes versioned JSON protocol `v1.0.0` (`rovix protocol --json`, `rovix generate --json`, `rovix doctor --json`, and static non-executing `rovix inspect --json` with bounded file limits and secret redaction).
+- `apps/vscode-extension` delivers the extension manifest (`engines.vscode: ^1.90.0`, `untrustedWorkspaces.supported: "limited"`), TypeScript/JavaScript snippets, Routes and Features/DI tree views, Project Health diagnostics view, Workspace Trust enforcement, CLI protocol compatibility diagnosis, safe CLI code generation (`rovix.generate`), related-file and DI token navigation, framework-aware completions, and debounced large-workspace file watching.
+- Verified in `tests/cli-protocol-inspect.test.ts` and `tests/vscode-extension.test.ts` against mock VS Code host doubles and real `rovix` subprocesses. Packaging into `.vsix` and real VS Code Extension Host marketplace release checks remain deferred to Phase 13 alongside public npm scope/release decisions (`OPEN-006`). Dedicated Language Server work (`EXT-004`) remains deferred until `ROUTE-010` and `OPEN-004` stabilize.
 
 ## Phase 13: Release Preparation and npm Publishing
 

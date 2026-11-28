@@ -1,4 +1,4 @@
-export type CliCommand = "generate" | "doctor" | "help" | "version";
+export type CliCommand = "generate" | "doctor" | "inspect" | "protocol" | "help" | "version";
 
 export type GeneratorType =
   | "controller"
@@ -65,4 +65,101 @@ export interface ProjectContext {
   readonly packageJsonPath: string;
   readonly packageScope: "@rovixjs" | "@rovixjs-internal";
   readonly projectRoot: string;
+}
+
+export interface CliProtocolCapabilities {
+  readonly doctorJson: boolean;
+  readonly generateDryRun: boolean;
+  readonly generateJson: boolean;
+  readonly staticInspect: boolean;
+  readonly workspaceTrustSafe: boolean;
+}
+
+export interface CliProtocolHandshake {
+  readonly capabilities: CliProtocolCapabilities;
+  readonly cliVersion: string;
+  readonly command: "protocol";
+  readonly commands: readonly CliCommand[];
+  readonly generators: readonly GeneratorType[];
+  readonly protocolVersion: string;
+  readonly styles: readonly ProgrammingStyle[];
+  readonly supportedProtocolVersions: readonly string[];
+}
+
+export type InspectedRouteSourceKind = "router" | "app" | "feature" | "route-class";
+
+export interface InspectedRoute {
+  readonly column: number;
+  readonly file: string;
+  readonly fullPath: string;
+  readonly handlerName?: string | undefined;
+  readonly line: number;
+  readonly method: string;
+  readonly path: string;
+  readonly sourceKind: InspectedRouteSourceKind;
+}
+
+export interface InspectedFeature {
+  readonly dependencies: readonly string[];
+  readonly exports: readonly string[];
+  readonly file: string;
+  readonly global: boolean;
+  readonly line: number;
+  readonly name: string;
+  readonly variableName: string;
+}
+
+export interface InspectedToken {
+  readonly file: string;
+  readonly line: number;
+  readonly tokenName: string;
+  readonly variableName: string;
+}
+
+export type InspectedComponentKind = GeneratorType;
+
+export interface InspectedComponent {
+  readonly file: string;
+  readonly injectTokens: readonly string[];
+  readonly kind: InspectedComponentKind;
+  readonly line: number;
+  readonly name: string;
+  readonly style: ProgrammingStyle;
+}
+
+export type InspectDiagnosticSeverity = "error" | "warn" | "info";
+
+export interface InspectDiagnostic {
+  readonly code: string;
+  readonly column: number;
+  readonly file: string;
+  readonly line: number;
+  readonly message: string;
+  readonly remediation?: string | undefined;
+  readonly severity: InspectDiagnosticSeverity;
+}
+
+export interface InspectOptions {
+  readonly cwd?: string | undefined;
+  readonly includeTests?: boolean | undefined;
+  readonly maxFiles?: number | undefined;
+}
+
+export interface InspectReport {
+  readonly cliVersion: string;
+  readonly command: "inspect";
+  readonly components: readonly InspectedComponent[];
+  readonly diagnostics: readonly InspectDiagnostic[];
+  readonly elapsedMs: number;
+  readonly features: readonly InspectedFeature[];
+  readonly hasTypeScript: boolean;
+  readonly packageScope: "@rovixjs" | "@rovixjs-internal";
+  readonly projectRoot: string;
+  readonly protocolVersion: string;
+  readonly routes: readonly InspectedRoute[];
+  readonly rovixPackages: readonly string[];
+  readonly scannedFiles: number;
+  readonly skippedFiles: number;
+  readonly tokens: readonly InspectedToken[];
+  readonly truncated: boolean;
 }

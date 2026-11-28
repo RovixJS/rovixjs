@@ -50,6 +50,7 @@ This file indexes both the original Phase 01 decision records below and the late
 | ADR-034 | Phase 07 Request Body & Data Parsing Foundation           | Accepted                                                    | [ADR file](./adr/adr-034-phase-07-request-body-parsing.md)                   |
 | ADR-035 | Phase 08 Observability, Distributed Tracing & Metrics     | Accepted                                                    | [ADR file](./adr/adr-035-phase-08-observability.md)                          |
 | ADR-036 | Phase 09 CLI & Starter Modernization & Integration        | Accepted                                                    | [ADR file](./adr/adr-036-phase-09-cli-starter-generator-modernization.md)    |
+| ADR-037 | Phase 12 VS Code Extension and CLI JSON Protocol          | Proposed                                                    | [ADR file](./adr/adr-037-phase-12-vscode-extension-cli-protocol.md)          |
 
 ## Active owner gates
 
@@ -432,3 +433,7 @@ This record documents the private manual routing/middleware prototype without ap
 
 - [ADR-033: Phase 06 controller and application API foundation](./adr/adr-033-phase-06-controller-application-api.md)
 - [ADR-034: Phase 07 request body and data parsing foundation](./adr/adr-034-phase-07-request-body-parsing.md)
+
+## Phase 12 provisional ADR
+
+- [ADR-037: Phase 12 VS Code extension and versioned CLI JSON protocol](./adr/adr-037-phase-12-vscode-extension-cli-protocol.md)
