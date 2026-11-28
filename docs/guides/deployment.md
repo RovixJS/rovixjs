@@ -196,8 +196,8 @@ Before shipping builds or container images:
 
 ```sh
 pnpm build                    # Compile TypeScript ESM build targets to dist/
-npx rovix doctor              # Verify package integrity, TS strictness, and env redaction
-NODE_ENV=production node dist/entrypoint.js
+pnpm exec rovix doctor        # Verify package integrity, TS strictness, and env redaction
+NODE_ENV=production node dist/src/entrypoint.js
 ```
 
 ### 4.2 Horizontal Scaling Notes
