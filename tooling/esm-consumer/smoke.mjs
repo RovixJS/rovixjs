@@ -11,6 +11,7 @@ const packageNames = [
   "@rovixjs-internal/db-mongoose",
   "@rovixjs-internal/logger-pino",
   "@rovixjs-internal/observability",
+  "@rovixjs-internal/testing",
   "@rovixjs-internal/cli",
   "create-rovixjs",
 ];
@@ -61,6 +62,15 @@ if (responseBody !== "http|consumer=esm") {
 }
 
 await application.shutdown();
+
+const { createTestApplication } = await import("@rovixjs-internal/testing");
+const testApp = createTestApplication();
+testApp.get("/testing-smoke", (ctx) => ctx.json({ ok: true }));
+const injected = await testApp.inject("/testing-smoke");
+if (injected.statusCode !== 200 || injected.json().ok !== true) {
+  throw new Error("Testing package socket-free injection failed in workspace consumer.");
+}
+await testApp.shutdown();
 
 for (const packageName of packageNames) {
   await import(packageName);

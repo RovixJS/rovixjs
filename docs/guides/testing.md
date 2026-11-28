@@ -466,7 +466,23 @@ console.log("All Task API unit and HTTP tests passed.");
 
 ---
 
-## 7. Common Mistakes and Troubleshooting
+## 7. Official Testing Package (`@rovixjs-internal/testing`)
+
+For reusable test harnesses, socket-free request injection across full feature/DI applications, typed override helpers, leak/cleanup verification, and adapter conformance suites, use `@rovixjs-internal/testing`:
+
+- `createTestApplication(options)` & `withTestApplication(options, fn)` — Boots an isolated RovixJS application (Core DI, features, controllers, `bodyParser`, `observability`, RFC 7807 error boundary) without binding a TCP port until `.listen()` is called.
+- `withTestServer(app, fn)` — Runs an existing `createApplication()` instance on ephemeral port `0` (`127.0.0.1`) and guarantees `shutdown()` + clean state assertions in `finally`.
+- `injectRequest(target, options)` & `createTestClient(target)` — Dispatches `createTestRequest` inputs into handlers, routers, or applications and wraps responses with `.json()`, `.text()`, `.bytes()`, `.problem()`, and `.headerText()`.
+- `createFakeClock()` & `createTestLogger()` — Deterministic injectable clock and in-memory `CoreLogger` capture without global monkey-patching.
+- `overrideValue()`, `overrideClass()`, `overrideFactory()`, `disableFeature()`, `replaceFeature()` — Type-safe DI and feature overrides.
+- `createResourceTracker()`, `createLeakDetector()`, & assertion helpers (`assertHttpStatus`, `assertJsonResponse`, `assertProblemDetails`, `assertRouteRegistered`, `assertCleanShutdown`).
+- `getHttpAdapterContractCases()` & `getDatabaseAdapterContractCases()` — Runner-agnostic conformance suites for HTTP and Database adapters.
+
+See the [`@rovixjs-internal/testing` README](../../packages/testing/README.md) for complete examples.
+
+---
+
+## 8. Common Mistakes and Troubleshooting
 
 | Symptom                                             | Likely Cause                                                        | Solution                                                                                      |
 | :-------------------------------------------------- | :------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------- |
@@ -476,7 +492,7 @@ console.log("All Task API unit and HTTP tests passed.");
 
 ---
 
-## 8. Related Documentation
+## 9. Related Documentation
 
 - **Framework Test Philosophy**: [Architecture Testing Spec](../architecture/testing.md)
 - **Dependency Overrides**: [Dependency Injection and Features](./dependency-injection-and-features.md)

@@ -17,6 +17,7 @@
       "@rovixjs-internal/cli": ["./packages/cli/src/index.ts"],
       "@rovixjs-internal/logger-pino": ["./packages/logger-pino/src/index.ts"],
       "@rovixjs-internal/observability": ["./packages/observability/src/index.ts"],
+      "@rovixjs-internal/testing": ["./packages/testing/src/index.ts"],
       "create-rovixjs": ["./packages/create-rovixjs/src/index.ts"],
       "rovixjs-vscode-extension": ["./apps/vscode-extension/src/index.ts"]
     },

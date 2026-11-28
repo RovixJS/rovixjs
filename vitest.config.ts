@@ -35,6 +35,7 @@ export default defineConfig({
         import.meta.dirname,
         "packages/observability/src/index.ts",
       ),
+      "@rovixjs-internal/testing": resolve(import.meta.dirname, "packages/testing/src/index.ts"),
       "@rovixjs-internal/cli": resolve(import.meta.dirname, "packages/cli/src/index.ts"),
       "create-rovixjs": resolve(import.meta.dirname, "packages/create-rovixjs/src/index.ts"),
       "rovixjs-vscode-extension": resolve(

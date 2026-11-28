@@ -292,6 +292,24 @@ importers:
         specifier: workspace:*
         version: link:../http
 
+  packages/testing:
+    dependencies:
+      '@rovixjs-internal/core':
+        specifier: workspace:*
+        version: link:../core
+      '@rovixjs-internal/database':
+        specifier: workspace:*
+        version: link:../database
+      '@rovixjs-internal/http':
+        specifier: workspace:*
+        version: link:../http
+      '@rovixjs-internal/node':
+        specifier: workspace:*
+        version: link:../node
+      '@rovixjs-internal/router':
+        specifier: workspace:*
+        version: link:../router
+
   packages/validation:
     dependencies:
       '@rovixjs-internal/http':
@@ -336,6 +354,9 @@ importers:
       '@rovixjs-internal/security':
         specifier: workspace:*
         version: link:../../packages/security
+      '@rovixjs-internal/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
       '@rovixjs-internal/validation':
         specifier: workspace:*
         version: link:../../packages/validation

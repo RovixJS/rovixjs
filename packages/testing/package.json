@@ -1,0 +1,34 @@
+{
+  "name": "@rovixjs-internal/testing",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Official RovixJS testing harnesses, request injection, test fakes, isolation assertions, and adapter conformance suites",
+  "type": "module",
+  "sideEffects": false,
+  "dependencies": {
+    "@rovixjs-internal/core": "workspace:*",
+    "@rovixjs-internal/database": "workspace:*",
+    "@rovixjs-internal/http": "workspace:*",
+    "@rovixjs-internal/node": "workspace:*",
+    "@rovixjs-internal/router": "workspace:*"
+  },
+  "files": [
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "tsc -b tsconfig.json --clean",
+    "typecheck": "tsc -b tsconfig.json --pretty false"
+  }
+}

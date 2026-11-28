@@ -61,6 +61,7 @@ Every package maintains its own standalone README with Quick Start, exported API
 | `@rovixjs-internal/db-mongoose`   | Isolated `createConnection()` & model registration (`ADR-017`)       | [Mongoose Adapter README](../packages/db-mongoose/README.md) |
 | `@rovixjs-internal/logger-pino`   | Pino child loggers, request IDs, error serialization, redaction      | [Logger Pino README](../packages/logger-pino/README.md)      |
 | `@rovixjs-internal/observability` | W3C trace context, spans, metrics registry, Prometheus export        | [Observability README](../packages/observability/README.md)  |
+| `@rovixjs-internal/testing`       | Test app harness, request injection, fakes, conformance suites       | [Testing README](../packages/testing/README.md)              |
 | `create-rovixjs`                  | Zero-dependency interactive & CI project starter generator           | [Starter CLI README](../packages/create-rovixjs/README.md)   |
 | `@rovixjs-internal/cli`           | Code generators (`rovix generate`) & `rovix doctor` diagnostics      | [CLI README](../packages/cli/README.md)                      |
 

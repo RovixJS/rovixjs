@@ -15,6 +15,7 @@ const packageDirectories = [
   "db-prisma",
   "db-drizzle",
   "db-mongoose",
+  "testing",
   "create-rovixjs",
   "cli",
 ] as const;

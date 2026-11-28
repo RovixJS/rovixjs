@@ -357,6 +357,8 @@ Benchmark verification against native Node.js (`http.createServer`) records Rovi
 
 An automated performance regression suite is established in `tests/performance-regression.test.ts` (396 passing tests across 35 test files). Full benchmark analysis and optimization details are documented in `docs/development/phase-10-benchmarking.md` and `docs/development/phase-10-optimization-report.md`.
 
+The official testing package `packages/testing` (`@rovixjs-internal/testing`) is also implemented and verified for `PKG-027` and `TEST-001` (with implementation evidence recorded for `TEST-003` and `TEST-006`), providing `createTestApplication`, `withTestApplication`, `withTestServer`, socket-free `injectRequest`, dual-mode `createTestClient`, `createFakeClock`, `createTestLogger`, typed DI overrides, `createResourceTracker`, `createLeakDetector`, assertion helpers, and runner-agnostic HTTP/Database adapter conformance suites (`docs/development/phase-10-testing-package.md`). Existing `PROPOSED`/`PENDING` specification statuses (`TEST-003`, `TEST-006`, `TEST-010`) retain their approval status pending owner review.
+
 Next phase: Phase 11 (Documentation and Official Website).
 
 ## Phase 11: Documentation and Official Website

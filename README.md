@@ -7,7 +7,7 @@ When design trade-offs arise, RovixJS follows a strict value hierarchy (`VISION-
 $$\text{Performance} \succ \text{Security} \succ \text{Developer Experience} \succ \text{Scalability} \succ \text{Maintainability} \succ \text{Reliability}$$
 
 > [!NOTE]
-> **Workspace & Release Status**: Phases 01–10 are implemented and verified across 14 private workspace packages under `@rovixjs-internal/*` (plus `create-rovixjs`). Public npm publication remains a deferred Phase 13 release gate; use `@rovixjs-internal/*` imports inside this monorepo. See [Project Status](./PROJECT_STATUS.md).
+> **Workspace & Release Status**: Phases 01–12 and `packages/testing` (`PKG-027` / `TEST-001`) are implemented and verified across 15 private workspace packages under `@rovixjs-internal/*` (plus `create-rovixjs`). Public npm publication remains a deferred Phase 13 release gate; use `@rovixjs-internal/*` imports inside this monorepo. See [Project Status](./PROJECT_STATUS.md).
 
 ---
 
@@ -68,6 +68,7 @@ New to RovixJS? Start with the [Getting Started Guide](./docs/guides/getting-sta
 | `packages/db-mongoose`    | `@rovixjs-internal/db-mongoose`   | Mongoose `createConnection()` adapter & model registration     | [README](./packages/db-mongoose/README.md)    |
 | `packages/logger-pino`    | `@rovixjs-internal/logger-pino`   | Pino child loggers, request correlation, deep secret redaction | [README](./packages/logger-pino/README.md)    |
 | `packages/observability`  | `@rovixjs-internal/observability` | W3C tracing, AsyncLocalStorage spans, Prometheus metrics       | [README](./packages/observability/README.md)  |
+| `packages/testing`        | `@rovixjs-internal/testing`       | Test app harness, request injection, fakes, conformance suites | [README](./packages/testing/README.md)        |
 | `packages/create-rovixjs` | `create-rovixjs`                  | Zero-dependency interactive & CI starter generator CLI         | [README](./packages/create-rovixjs/README.md) |
 | `packages/cli`            | `@rovixjs-internal/cli`           | Code generators (`rovix generate`) and `rovix doctor`          | [README](./packages/cli/README.md)            |
 
