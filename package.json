@@ -21,6 +21,8 @@
     "validate": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test && pnpm validate:packages && pnpm validate:workspace",
     "validate:packages": "node scripts/validate-packages.mjs",
     "validate:workspace": "pnpm --recursive list --depth -1",
+    "verify:docs": "node scripts/verify-docs-examples.mjs",
+    "pack:website": "node scripts/pack-for-website.mjs",
     "changeset": "changeset",
     "changeset:status": "changeset status",
     "version-packages": "changeset version"

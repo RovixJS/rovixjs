@@ -1,0 +1,34 @@
+{
+  "currentVersion": "0.0.0-dev",
+  "channel": "workspace-prerelease",
+  "packageScope": "@rovixjs-internal",
+  "nodeBaseline": ">=20.18.0",
+  "ciVerifiedNodeVersions": ["22.14.0", "24.20.0"],
+  "versions": [
+    {
+      "id": "0.0.0-dev",
+      "label": "0.0.0-dev (Workspace Preview)",
+      "status": "active",
+      "branch": "dev",
+      "packageScope": "@rovixjs-internal",
+      "docsPath": "/docs"
+    }
+  ],
+  "packages": [
+    "@rovixjs-internal/core",
+    "@rovixjs-internal/http",
+    "@rovixjs-internal/router",
+    "@rovixjs-internal/node",
+    "@rovixjs-internal/validation",
+    "@rovixjs-internal/security",
+    "@rovixjs-internal/database",
+    "@rovixjs-internal/db-prisma",
+    "@rovixjs-internal/db-drizzle",
+    "@rovixjs-internal/db-mongoose",
+    "@rovixjs-internal/logger-pino",
+    "@rovixjs-internal/observability",
+    "@rovixjs-internal/testing",
+    "@rovixjs-internal/cli",
+    "create-rovixjs"
+  ]
+}

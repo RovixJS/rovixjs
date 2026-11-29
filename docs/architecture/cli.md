@@ -452,24 +452,24 @@ export interface AppConfig {
   readonly corsOrigin: string;
   readonly environment: string;
   readonly isDevelopment: boolean;
-  readonly databaseUrl?: string;
-  readonly mongoUri?: string;
+  readonly databaseUrl?: string | undefined;
+  readonly mongoUri?: string | undefined;
 }
 
 export function loadConfiguration(): AppConfig {
-  const port = Number(process.env.PORT ?? "3000");
-  const host = process.env.HOST ?? "127.0.0.1";
-  const corsOrigin = process.env.CORS_ORIGIN ?? "http://localhost:3000";
-  const environment = process.env.NODE_ENV ?? "development";
+  const port = Number(process.env["PORT"] ?? "3000");
+  const host = process.env["HOST"] ?? "127.0.0.1";
+  const corsOrigin = process.env["CORS_ORIGIN"] ?? "http://localhost:3000";
+  const environment = process.env["NODE_ENV"] ?? "development";
   const isDevelopment = environment === "development";
 
   return Object.freeze({
     corsOrigin,
-    databaseUrl: process.env.DATABASE_URL,
+    databaseUrl: process.env["DATABASE_URL"],
     environment,
     host,
     isDevelopment,
-    mongoUri: process.env.MONGODB_URI,
+    mongoUri: process.env["MONGODB_URI"],
     port: Number.isNaN(port) ? 3000 : port,
   });
 }
@@ -480,14 +480,14 @@ export function loadConfiguration(): AppConfig {
 ##### `src/app.ts`
 
 ```ts
+import { createHttpErrorHandler, type HttpRequest } from "@rovixjs-internal/http";
 import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs-internal/node";
+import { observability } from "@rovixjs-internal/observability";
 import type { RouteRegistry } from "@rovixjs-internal/router";
 import { securityPreset } from "@rovixjs-internal/security";
-import { createHttpErrorHandler } from "@rovixjs-internal/http";
-import { observability } from "@rovixjs-internal/observability";
-import { healthFeature, registerHealthRoutes } from "./features/health/health.feature.js";
-import { greetingFeature, registerGreetingRoutes } from "./features/greeting/greeting.feature.js";
 import type { AppConfig } from "./config.js";
+import { greetingFeature, registerGreetingRoutes } from "./features/greeting/greeting.feature.js";
+import { healthFeature, registerHealthRoutes } from "./features/health/health.feature.js";
 
 export function createApp(config: AppConfig) {
   const errorHandler = createHttpErrorHandler({
@@ -503,7 +503,7 @@ export function createApp(config: AppConfig) {
       host: config.host,
       port: config.port,
     },
-    observability: observability(),
+    observability: observability<{ readonly request: HttpRequest }>(),
     routes: (routes: RouteRegistry<NodeHttpRequest>) => {
       // 1. Centralized security preset (CORS, security headers, rate limiting)
       routes.use(
@@ -786,7 +786,7 @@ export default defineConfig({
   out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "postgresql://postgres:postgres@localhost:5432/mydb",
+    url: process.env["DATABASE_URL"] ?? "postgresql://postgres:postgres@localhost:5432/mydb",
   },
 });
 ```
@@ -817,7 +817,8 @@ import { Pool } from "pg";
 import * as schema from "./schema.js";
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL ?? "postgresql://postgres:postgres@localhost:5432/mydb",
+  connectionString:
+    process.env["DATABASE_URL"] ?? "postgresql://postgres:postgres@localhost:5432/mydb",
 });
 
 export const db = drizzle(pool, { schema });
@@ -841,8 +842,11 @@ import * as schema from "../../database/schema.js";
 
 export class UserService {
   static readonly inject = [getDrizzleToken()] as const;
+  private readonly db: NodePgDatabase<typeof schema>;
 
-  constructor(private readonly db: NodePgDatabase<typeof schema>) {}
+  constructor(db: NodePgDatabase<typeof schema>) {
+    this.db = db;
+  }
 
   async findAll() {
     return this.db.select().from(schema.users);
@@ -852,11 +856,11 @@ export class UserService {
     const [user] = await this.db
       .select()
       .from(schema.users)
-      .where(eq(schema.users.id, id));
+      .where(eq(schema.users["id"], id));
     return user ?? null;
   }
 
-  async create(data: { email: string; name?: string }) {
+  async create(data: { email: string; name?: string | undefined }) {
     const [user] = await this.db.insert(schema.users).values(data).returning();
     return user;
   }
@@ -918,7 +922,10 @@ export function registerUserRoutes(
         statusCode: 400,
       };
     }
-    const created = await userService.create({ email: payload.email, name: payload.name });
+    const created = await userService.create({
+      email: payload.email,
+      ...(payload.name !== undefined ? { name: payload.name } : {}),
+    });
     return {
       body: JSON.stringify(created),
       headers: { "content-type": "application/json" },
@@ -974,11 +981,11 @@ export function registerHealthRoutes(routes: RouteRegistry<NodeHttpRequest>): vo
 ##### `src/app.ts`
 
 ```ts
+import { createHttpErrorHandler, type HttpRequest } from "@rovixjs-internal/http";
 import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs-internal/node";
+import { observability } from "@rovixjs-internal/observability";
 import { createRouter } from "@rovixjs-internal/router";
 import { securityPreset } from "@rovixjs-internal/security";
-import { createHttpErrorHandler } from "@rovixjs-internal/http";
-import { observability } from "@rovixjs-internal/observability";
 import { databaseFeature } from "./database/connection.js";
 import { healthFeature, registerHealthRoutes } from "./features/health/health.feature.js";
 import { usersFeature, registerUserRoutes } from "./features/users/users.feature.js";
@@ -1018,7 +1025,7 @@ export function createApp(config: AppConfig) {
       host: config.host,
       port: config.port,
     },
-    observability: observability(),
+    observability: observability<{ readonly request: HttpRequest }>(),
   });
 
   return application;
@@ -1325,6 +1332,7 @@ export function createRequestLoggerMiddleware(): HttpMiddleware<
   HttpResponse
 > {
   return async (context, next) => {
+    void context;
     // Pre-handler logic
     const start = Date.now();
 
@@ -1422,21 +1430,21 @@ export function validateCreateUser(value: unknown): CreateUserInput {
 
   const record = value as Record<string, unknown>;
 
-  if (record.email !== undefined && typeof record.email !== "string") {
+  if (record["email"] !== undefined && typeof record["email"] !== "string") {
     throw new ValidationError([
       { message: "Field 'email' must be a string.", path: ["email"] },
     ]);
   }
 
-  if (record.name !== undefined && typeof record.name !== "string") {
+  if (record["name"] !== undefined && typeof record["name"] !== "string") {
     throw new ValidationError([
       { message: "Field 'name' must be a string.", path: ["name"] },
     ]);
   }
 
   return {
-    email: record.email as string | undefined,
-    name: record.name as string | undefined,
+    email: record["email"] as string | undefined,
+    name: record["name"] as string | undefined,
   };
 }
 ```
@@ -1518,14 +1526,14 @@ export class CreateUserValidator implements ValidationSchema<unknown, CreateUser
 
     const record = value as Record<string, unknown>;
 
-    if (typeof record.email !== "string" || !record.email.includes("@")) {
+    if (typeof record["email"] !== "string" || !record["email"].includes("@")) {
       return {
         issues: [{ message: "Field 'email' must be a valid email address.", path: ["email"] }],
         success: false,
       };
     }
 
-    if (record.name !== undefined && typeof record.name !== "string") {
+    if (record["name"] !== undefined && typeof record["name"] !== "string") {
       return {
         issues: [{ message: "Field 'name' must be a string.", path: ["name"] }],
         success: false,
@@ -1534,8 +1542,8 @@ export class CreateUserValidator implements ValidationSchema<unknown, CreateUser
 
     return {
       data: {
-        email: record.email.trim(),
-        name: record.name,
+        email: record["email"].trim(),
+        name: record["name"],
       },
       success: true,
     };
@@ -1592,8 +1600,11 @@ import { UsersRepository, type UserEntity } from "./users.repository.js";
 
 export class UsersService {
   static readonly inject = [UsersRepository] as const;
+  private readonly repository: UsersRepository;
 
-  constructor(private readonly repository: UsersRepository) {}
+  constructor(repository: UsersRepository) {
+    this.repository = repository;
+  }
 
   async findAll(): Promise<readonly UserEntity[]> {
     return this.repository.findAll();
@@ -1626,8 +1637,11 @@ import { UsersService } from "./users.service.js";
 
 export class UsersController {
   static readonly inject = [UsersService] as const;
+  private readonly usersService: UsersService;
 
-  constructor(private readonly usersService: UsersService) {}
+  constructor(usersService: UsersService) {
+    this.usersService = usersService;
+  }
 
   async list(context: RouteContext<NodeHttpRequest>): Promise<HttpResponse> {
     const users = await this.usersService.findAll();
@@ -1695,11 +1709,11 @@ export const usersFeature = defineFeature({
 #### Step 7: Mount the Feature and Middleware in `src/app.ts`
 
 ```ts
+import { createHttpErrorHandler, type HttpRequest } from "@rovixjs-internal/http";
 import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs-internal/node";
+import { observability } from "@rovixjs-internal/observability";
 import type { RouteRegistry } from "@rovixjs-internal/router";
 import { securityPreset } from "@rovixjs-internal/security";
-import { createHttpErrorHandler } from "@rovixjs-internal/http";
-import { observability } from "@rovixjs-internal/observability";
 import { createRequestLoggerMiddleware } from "./middleware/request-logger.middleware.js";
 import { healthFeature, registerHealthRoutes } from "./features/health/health.feature.js";
 import { greetingFeature, registerGreetingRoutes } from "./features/greeting/greeting.feature.js";
@@ -1720,7 +1734,7 @@ export function createApp(config: AppConfig) {
       host: config.host,
       port: config.port,
     },
-    observability: observability(),
+    observability: observability<{ readonly request: HttpRequest }>(),
     routes: (routes: RouteRegistry<NodeHttpRequest>) => {
       routes.use(createRequestLoggerMiddleware());
       routes.use(

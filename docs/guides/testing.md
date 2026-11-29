@@ -478,6 +478,82 @@ For reusable test harnesses, socket-free request injection across full feature/D
 - `createResourceTracker()`, `createLeakDetector()`, & assertion helpers (`assertHttpStatus`, `assertJsonResponse`, `assertProblemDetails`, `assertRouteRegistered`, `assertCleanShutdown`).
 - `getHttpAdapterContractCases()` & `getDatabaseAdapterContractCases()` — Runner-agnostic conformance suites for HTTP and Database adapters.
 
+**File:** `tests/testing-package.example.ts`
+
+```ts
+import assert from "node:assert/strict";
+
+import {
+  createToken,
+  defineFeature,
+  defineProvider,
+  type ProviderDefinition,
+} from "@rovixjs-internal/core";
+import type { NodeHttpRequest, RouteContext } from "@rovixjs-internal/node";
+import {
+  assertJsonResponse,
+  createFakeClock,
+  createLeakDetector,
+  createTestLogger,
+  overrideValue,
+  withTestApplication,
+} from "@rovixjs-internal/testing";
+
+const CLOCK_TOKEN = createToken<{ now(): string }>("Clock");
+
+class AuditController {
+  static readonly inject = [CLOCK_TOKEN] as const;
+  private readonly clock: { now(): string };
+
+  constructor(clock: { now(): string }) {
+    this.clock = clock;
+  }
+
+  status(ctx: RouteContext<NodeHttpRequest>) {
+    return ctx.json({ ok: true, at: this.clock.now() });
+  }
+}
+
+const auditFeature = defineFeature({
+  name: "audit",
+  providers: [
+    defineProvider({
+      provide: CLOCK_TOKEN,
+      useValue: { now: () => new Date().toISOString() },
+    }) as ProviderDefinition,
+    defineProvider({
+      provide: AuditController,
+      useClass: AuditController as never,
+      inject: [CLOCK_TOKEN],
+    }) as ProviderDefinition,
+  ],
+  routes: {
+    controller: AuditController as never,
+    prefix: "/audit",
+    routes: { "GET /status": "status" },
+  },
+});
+
+const leakDetector = createLeakDetector();
+const clock = createFakeClock(Date.UTC(2026, 10, 28, 12, 0, 0));
+const logger = createTestLogger();
+
+await withTestApplication(
+  {
+    features: [auditFeature],
+    logger,
+    overrides: [overrideValue(CLOCK_TOKEN, { now: () => clock.isoString() })],
+  },
+  async ({ client }) => {
+    const res = await client.get("/audit/status");
+    assertJsonResponse(res, 200, { ok: true, at: "2026-11-28T12:00:00.000Z" });
+  },
+);
+
+assert.ok(logger.entries.length > 0);
+leakDetector.assertNoLeaks();
+```
+
 See the [`@rovixjs-internal/testing` README](../../packages/testing/README.md) for complete examples.
 
 ---

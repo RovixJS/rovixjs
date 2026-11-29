@@ -28,7 +28,7 @@ Related requirements: ROADMAP-001 through ROADMAP-013
 | 08 - Database and other integrations | Completed | Lifecycle, configuration, DI/features, security/validation, Prisma/Drizzle/Mongoose adapters (ADR-031), and Observability, Tracing & Metrics Foundation (ADR-035) |
 | 09 - CLI and generator | Completed | Two-tier CLI architecture, create-rovixjs, @rovixjs/cli, generators, doctor, E2E matrix (ADR-032), and starter/route generator modernization (ADR-036) |
 | 10 - Testing, benchmarking, and optimization | Completed | 9-category benchmark suite, telemetry, hot-path optimizations, and regression suite |
-| 11 - Documentation and official website | Completed (framework docs; website release gates remain in `rovixjs-website`) | Documentation content & DX audit completed; website repo tracks deployment/budget/versioning gates |
+| 11 - Documentation and official website | Completed (framework docs & automated example/SSR/SEO verification; website deployment gates remain in `rovixjs-website`) | Framework doc example verification (`pnpm verify:docs`), versioning manifest, website contract alignment, and SSR/SEO/deployment test suite completed (`PHASE_11_COMPLETION_AUDIT.md`); external `rovixjs-website` tracks live deployment & client chunk splitting |
 | 12 - VS Code extension | Completed (CLI protocol & core extension; `.vsix` packaging deferred to Phase 13) | Versioned CLI JSON protocol (`v1.0.0`), static workspace inspector (`rovix inspect`), and `apps/vscode-extension` (`ADR-037`) |
 | 13 - Release preparation and npm publishing | Deferred | Release gates, governance decisions, and explicit owner authorization |
 
@@ -392,7 +392,9 @@ The independent `rovixjs-website` repository now records a validated SSR documen
 - Real-world guides for auth/role guards, query pagination/filtering, and domain error translation;
 - 7/7 website test suites passing (100%) across unit security, fetch bridge, React hydration, live integration, real Chromium browser, theme switching, and documentation verification.
 
-Remaining Phase 11 gates: version switching and the new-user usability review remain outstanding, formal accessibility and site performance budgets are not recorded, the client build reports an oversized 733 kB minified entry chunk, and the independent website repository has no configured remote or deployment evidence. See `docs/development/phase-11-website-progress.md` and `docs/development/phase-12-content-dx-audit.md`.
+In the framework monorepo (`rovixjs`), Phase 11 continuation (`PHASE_11_COMPLETION_AUDIT.md`) delivers an automated documentation-example compilation/execution/CLI-parity verification suite (`pnpm verify:docs`, `tests/docs-examples.test.ts`, `.github/workflows/ci.yml`), documentation versioning metadata (`docs/VERSIONING.md`, `docs/versions.json`), synchronized website contracts (`docs/website/`), a 15-package website tarball packer (`scripts/pack-for-website.mjs`), and an automated synchronous SSR, CSP nonce, SEO/AI-search (`/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt`), graceful deployment, and bundle-size verification suite (`tests/phase11-ssr-seo-deployment.test.ts`).
+
+Remaining external `rovixjs-website` gates: the companion `rovixjs-website` repository separately tracks its own client bundle splitting, remote configuration/deployment, and updating its `.packages/` directory to consume `@rovixjs-internal/testing` (`packages/testing`). See `docs/development/phase-11-website-progress.md`, `docs/development/phase-12-content-dx-audit.md`, and `PHASE_11_COMPLETION_AUDIT.md`.
 
 ## Phase 12: VS Code Extension
 

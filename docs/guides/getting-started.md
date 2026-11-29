@@ -88,9 +88,33 @@ curl -s "http://127.0.0.1:3000/users/42?role=admin"
 
 ### Expected Output
 
-```json
+```text
 {"framework":"RovixJS","message":"Hello from your first RovixJS endpoint!"}
 {"userId":"42","role":"admin"}
+```
+
+### Pure JavaScript (Node.js ESM `.mjs`) Quick Start
+
+RovixJS builds cleanly for plain Node.js ESM JavaScript without a TypeScript compiler step (`VISION-006`):
+
+**File:** `src/quick-start.mjs`
+
+```js
+import assert from "node:assert/strict";
+import { createApplication } from "@rovixjs-internal/node";
+
+const app = createApplication({ bodyParser: true });
+
+app.get("/hello", (ctx) => ctx.json({ runtime: "javascript-esm", ok: true }));
+
+const addr = await app.listen(0, "127.0.0.1");
+try {
+  const res = await fetch(`http://${addr.host}:${String(addr.port)}/hello`);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { runtime: "javascript-esm", ok: true });
+} finally {
+  await app.shutdown();
+}
 ```
 
 ---

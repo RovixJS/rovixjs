@@ -5,7 +5,7 @@ Welcome to the official framework documentation and structured developer learnin
 Every guide here follows the [RovixJS Documentation Learning Standard](./development/documentation-standards.md): **Learn → Understand → Explore API → Practice → Build → Verify**. Rather than merely summarizing signatures, each topic pairs accurate TypeScript contracts with independent function/class examples, progressive exercises, and a cohesive mini-project.
 
 > [!NOTE]
-> **Workspace Package Naming**: Within this monorepo, framework packages are currently private workspace packages scoped under `@rovixjs-internal/*` (plus unscoped `create-rovixjs`), and code examples use those exact workspace imports so they typecheck and run directly inside the repository. When the framework publishes to npm, consumer projects will target the `@rovixjs/*` scope (see [Project Status](../PROJECT_STATUS.md)).
+> **Workspace Package Naming & Version (`0.0.0-dev`)**: Within this monorepo, framework packages are currently private workspace packages scoped under `@rovixjs-internal/*` (plus unscoped `create-rovixjs`), and code examples use those exact workspace imports so they typecheck and run directly inside the repository. See [Documentation Versioning & Compatibility](./VERSIONING.md) and [Project Status](../PROJECT_STATUS.md).
 
 ---
 
@@ -117,6 +117,7 @@ RovixJS enforces `ADR-017`: no artificial repository facade or proprietary query
 ## Architecture Governance & History
 
 - [Agent & Engineering Rules](../AGENTS.md)
+- [Documentation Versioning & Compatibility](./VERSIONING.md)
 - [Architecture Overview](./architecture/ARCHITECTURE.md)
 - [Architecture Decision Records Index](./architecture/DECISIONS.md)
 - [Project Status](../PROJECT_STATUS.md) and [Roadmap](../ROADMAP.md)

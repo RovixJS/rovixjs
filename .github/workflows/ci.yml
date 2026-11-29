@@ -58,5 +58,8 @@ jobs:
       - name: Validate packed package exports
         run: pnpm validate:packages
 
+      - name: Verify documentation examples and links
+        run: pnpm verify:docs
+
       - name: Validate workspace resolution
         run: pnpm validate:workspace

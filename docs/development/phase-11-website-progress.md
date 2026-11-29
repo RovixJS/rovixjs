@@ -84,3 +84,19 @@ Phase 11 remains in progress for the following factual reasons:
 ## Next task
 
 Establish measured accessibility and site performance budgets, and implement client bundle code-splitting to bring the 689.93 kB client entry chunk within standard budgets. Remote configuration for the independent repository is also needed before production deployment.
+
+---
+
+## Framework-Side Phase 11 Continuation (2026-11-29)
+
+In `C:\Users\TONMOY\Documents\rovixjs`, the framework-side Phase 11 continuation delivered:
+
+1. **Automated Documentation Example Verification System (`tooling/docs-verification/index.mjs`, `scripts/verify-docs-examples.mjs`, `tests/docs-examples.test.ts`)**:
+   - Discovers and classifies all 298 fenced code blocks across 35 active framework documentation files (`README.md`, `docs/README.md`, `docs/VERSIONING.md`, 12 `docs/guides/*.md`, 3 `docs/architecture/*.md`, 2 `docs/website/*.md`, and all 15 `packages/*/README.md`) with zero silent skips (`unclassified: 0`).
+   - Strictly compiles 125 TypeScript units under `tsconfig.base.json` (`strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `erasableSyntaxOnly`, `NodeNext`), executes 107 runtime examples (including functional, class-controller DI, JavaScript `.mjs`, and `@rovixjs-internal/testing` examples) in isolated temp sandboxes, verifies 253 relative links/heading anchors and fence language tags, validates 11 JSON blocks and 38 AST signature/fragment blocks, and verifies 23 live `create-rovixjs` + `rovix generate` + `rovix doctor` CLI parity checks.
+2. **Documentation Versioning & Compatibility (`docs/VERSIONING.md`, `docs/versions.json`)**:
+   - Establishes explicit `0.0.0-dev` workspace pre-release labeling, Node.js runtime matrix (`>= 20.18.0`, CI `22.14.0` / `24.20.0`), and all 15 workspace packages without claiming premature `v1.0.0` or public npm scope (`OPEN-006`).
+3. **Website Contract Alignment, SSR/SEO/Deployment Verification & 15-Package Packer (`docs/website/*`, `scripts/pack-for-website.mjs`, `tests/phase11-ssr-seo-deployment.test.ts`)**:
+   - Aligned `WEBSITE_INTEGRATION_GUIDE.md` and `WEBSITE_API_CONTRACT.md` with actual implemented framework exports (`HttpResponse.html`/`json`/`text`, `securityHeaders`, `rateLimit`, `router.handle`, `createNodeHttpServer`), added `scripts/pack-for-website.mjs` covering all 15 packages, and added live HTTP tests for synchronous SSR, per-request CSP nonces, traversal-safe static assets, dual HTML/RFC 7807 error boundaries, `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt`, health probes, graceful zero-leak shutdown, and `dist` artifact size bounds.
+
+See [PHASE_11_COMPLETION_AUDIT.md](../../PHASE_11_COMPLETION_AUDIT.md) for full verification commands and results.

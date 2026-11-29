@@ -34,6 +34,40 @@ Providers declared inside a `defineFeature(...)` module are **private to that fe
 1. Listed in the feature's `exports: [...]` array AND imported via `dependencies: [peerFeature]`, OR
 2. The exporting feature sets `global: true`.
 
+### 2.4 Plain JavaScript (`static inject`) Parity
+
+In plain `.mjs` JavaScript, declare `static inject = [...]` on a class or pass `inject: [...]` to `defineProvider` to achieve identical constructor DI without decorators or TypeScript-only syntax:
+
+**File:** `src/di-javascript.mjs`
+
+```js
+import assert from "node:assert/strict";
+import { createApplication, createToken, defineProvider } from "@rovixjs-internal/core";
+
+const PREFIX_TOKEN = createToken("Prefix");
+
+class GreetingService {
+  static inject = [PREFIX_TOKEN];
+
+  constructor(prefix) {
+    this.prefix = prefix;
+  }
+
+  format(name) {
+    return `${this.prefix}, ${name}!`;
+  }
+}
+
+const app = createApplication({
+  configuration: { input: {}, validate: (v) => v },
+  providers: [defineProvider({ provide: PREFIX_TOKEN, useValue: "Hello" }), GreetingService],
+});
+
+await app.initialize();
+assert.equal(app.container?.get(GreetingService).format("RovixJS"), "Hello, RovixJS!");
+await app.shutdown();
+```
+
 ---
 
 ## 3. Quick Start
