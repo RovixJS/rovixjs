@@ -308,7 +308,7 @@ pnpm exec rovix protocol --json
 
 - **Zero Code Execution:** Reads source files statically; ignores `node_modules`, `dist`, `.git`, `coverage`, `.artifacts`, and symbolic links.
 - **Discovered Metadata:** Extracts functional routes (`routes.get`, `routes.group`, `app.post`), `defineController` action maps, `defineFeature` definitions, `class XRoute` declarations, `createToken(...)` DI tokens, and `static readonly inject` dependencies.
-- **Versioned Handshake (`v1.0.0`):** `rovix protocol --json` emits `protocolVersion`, `supportedProtocolVersions`, `cliVersion`, `commands`, `generators`, `styles`, and `capabilities` for safe integration with the RovixJS VS Code extension (`apps/vscode-extension`).
+- **Versioned Handshake (`v1.0.0`):** `rovix protocol --json` emits `protocolVersion`, `supportedProtocolVersions`, `cliVersion`, `commands`, `generators`, `styles`, and `capabilities` for safe integration with the standalone RovixJS VS Code extension ([RovixJS/rovixjs-vscode](https://github.com/RovixJS/rovixjs-vscode)).
 
 ---
 

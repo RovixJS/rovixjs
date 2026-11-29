@@ -82,6 +82,7 @@ Explore the structured learning system in the **[Documentation Hub](./docs/READM
 - **Core Concepts**: [Application & Lifecycle](./docs/guides/application-and-lifecycle.md) · [Configuration](./docs/guides/configuration.md) · [DI & Features](./docs/guides/dependency-injection-and-features.md)
 - **Web & Security**: [HTTP & Error Handling](./docs/guides/http-and-error-handling.md) · [Routing & Middleware](./docs/guides/routing-and-middleware.md) · [Request Body Parsing](./docs/architecture/body-parsing.md) · [Validation](./docs/guides/validation.md) · [Security](./docs/guides/security.md)
 - **Data & Operations**: [Database Integration](./docs/guides/database.md) · [Logging & Observability](./docs/guides/logging-and-observability.md) · [Testing](./docs/guides/testing.md) · [Deployment](./docs/guides/deployment.md)
+- **Ecosystem**: [Official Website](https://rovixjs.dev) · [RovixJS VS Code Extension](https://github.com/RovixJS/rovixjs-vscode)
 - **Standards & Governance**: [Documentation Standard](./docs/development/documentation-standards.md) · [Documentation Audit](./docs/development/documentation-audit.md) · [AGENTS.md](./AGENTS.md) · [DECISIONS.md](./docs/architecture/DECISIONS.md) · [PROJECT_STATUS.md](./PROJECT_STATUS.md)
 
 ---

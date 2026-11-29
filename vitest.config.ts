@@ -38,10 +38,6 @@ export default defineConfig({
       "@rovixjs-internal/testing": resolve(import.meta.dirname, "packages/testing/src/index.ts"),
       "@rovixjs-internal/cli": resolve(import.meta.dirname, "packages/cli/src/index.ts"),
       "create-rovixjs": resolve(import.meta.dirname, "packages/create-rovixjs/src/index.ts"),
-      "rovixjs-vscode-extension": resolve(
-        import.meta.dirname,
-        "apps/vscode-extension/src/index.ts",
-      ),
     },
   },
   test: {

@@ -1,7 +1,7 @@
 # Phase 12: VS Code Extension & CLI JSON Protocol — Delivery Report
 
 - **Date:** 2026-11-29
-- **Status:** Completed (Core Extension & CLI Protocol; `.vsix` packaging deferred to Phase 13)
+- **Status:** Completed (Core Extension & CLI Protocol; extension extracted to standalone repository https://github.com/RovixJS/rovixjs-vscode; `.vsix` packaging deferred to Phase 13)
 - **Related ADR:** `docs/architecture/adr/adr-037-phase-12-vscode-extension-cli-protocol.md`
 - **Requirements:** `ROADMAP-012`, `PKG-029`, `EXT-001`, `EXT-002`, `EXT-003`, `EXT-004`, `CLI-006`
 

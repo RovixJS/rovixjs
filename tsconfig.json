@@ -16,7 +16,6 @@
     { "path": "./packages/cli" },
     { "path": "./packages/logger-pino" },
     { "path": "./packages/observability" },
-    { "path": "./packages/testing" },
-    { "path": "./apps/vscode-extension" }
+    { "path": "./packages/testing" }
   ]
 }
