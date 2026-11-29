@@ -19,11 +19,11 @@
       "    routes: (routes) => {",
       "      routes.use(securityPreset());",
       "      $0",
-      "    },",
+      "    }",
       "  });",
-      "}",
+      "}"
     ],
-    "description": "Create a RovixJS Node HTTP application",
+    "description": "Create a RovixJS Node HTTP application"
   },
   "RovixJS Feature": {
     "prefix": "rovix-feature",
@@ -35,16 +35,16 @@
       "export const ${1:featureName}Feature = defineFeature({",
       "  name: \"${2:feature-name}\",",
       "  providers: [$3],",
-      "  exports: [$4],",
+      "  exports: [$4]",
       "});",
       "",
       "export function register${5:FeatureName}Routes(routes: RouteRegistry<NodeHttpRequest>): void {",
       "  routes.get(\"/api/${2:feature-name}\", (ctx) => {",
       "    return ctx.json({ ok: true });",
       "  });",
-      "}",
+      "}"
     ],
-    "description": "Define a RovixJS domain feature with route registration",
+    "description": "Define a RovixJS domain feature with route registration"
   },
   "RovixJS Functional Route": {
     "prefix": "rovix-route-fn",
@@ -52,9 +52,9 @@
       "routes.${1|get,post,put,patch,delete|}(\"/${2:api/resource}\", async (ctx) => {",
       "  $0",
       "  return ctx.json({ ok: true });",
-      "});",
+      "});"
     ],
-    "description": "Register a functional RovixJS route",
+    "description": "Register a functional RovixJS route"
   },
   "RovixJS Class Route": {
     "prefix": "rovix-route-class",
@@ -67,7 +67,7 @@
       "  static readonly prefix = \"/api/${2:resource}\";",
       "  static readonly routes = {",
       "    \"GET /\": \"list\",",
-      "    \"GET /:id\": \"getById\",",
+      "    \"GET /:id\": \"getById\"",
       "  } as const;",
       "",
       "  async list(ctx: RouteContext<NodeHttpRequest>): Promise<HttpResponse> {",
@@ -78,18 +78,18 @@
       "  async getById(ctx: RouteContext<NodeHttpRequest>): Promise<HttpResponse> {",
       "    return ctx.json({ id: ctx.params[\"id\"] });",
       "  }",
-      "}",
+      "}"
     ],
-    "description": "Create a RovixJS class-based route declaration",
+    "description": "Create a RovixJS class-based route declaration"
   },
   "RovixJS DI Token": {
     "prefix": "rovix-token",
     "body": [
       "import { createToken } from \"@rovixjs/core\";",
       "",
-      "export const ${1:SERVICE_TOKEN} = createToken<${2:ServiceType}>(\"${3:ServiceName}\");",
+      "export const ${1:SERVICE_TOKEN} = createToken<${2:ServiceType}>(\"${3:ServiceName}\");"
     ],
-    "description": "Create a branded RovixJS dependency injection token",
+    "description": "Create a branded RovixJS dependency injection token"
   },
   "RovixJS Service with Constructor DI": {
     "prefix": "rovix-service-di",
@@ -104,9 +104,9 @@
       "  }",
       "",
       "  $0",
-      "}",
+      "}"
     ],
-    "description": "Create a class service using RovixJS zero-decorator constructor DI",
+    "description": "Create a class service using RovixJS zero-decorator constructor DI"
   },
   "RovixJS Provider": {
     "prefix": "rovix-provider",
@@ -115,10 +115,10 @@
       "  provide: ${1:TOKEN},",
       "  useClass: ${2:Implementation},",
       "  inject: [${3}],",
-      "  scope: \"${4|singleton,transient,request|}\",",
-      "})",
+      "  scope: \"${4|singleton,transient,request|}\"",
+      "})"
     ],
-    "description": "Define a RovixJS DI provider",
+    "description": "Define a RovixJS DI provider"
   },
   "RovixJS Middleware": {
     "prefix": "rovix-middleware",
@@ -132,8 +132,8 @@
       "    $0",
       "    return next();",
       "  };",
-      "}",
+      "}"
     ],
-    "description": "Create a RovixJS HTTP middleware",
-  },
+    "description": "Create a RovixJS HTTP middleware"
+  }
 }

@@ -1,4 +1,5 @@
-import { join } from "node:path";
+import { stat } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 import { SUPPORTED_GENERATOR_TYPES, SUPPORTED_PROGRAMMING_STYLES } from "@rovixjs-internal/cli";
 
@@ -9,7 +10,11 @@ import {
 } from "./diagnostics.js";
 import { findRelatedFiles } from "./navigation.js";
 import { RovixCliClient, type CliCompatibilityResult } from "./protocol.js";
-import { evaluateWorkspaceTrust, UNTRUSTED_WORKSPACE_MESSAGE } from "./trust.js";
+import {
+  detectRovixWorkspace,
+  evaluateWorkspaceTrust,
+  UNTRUSTED_WORKSPACE_MESSAGE,
+} from "./trust.js";
 
 import type { RovixCompletionProvider } from "./completion.js";
 import type { RovixTokenDefinitionProvider } from "./navigation.js";
@@ -79,6 +84,29 @@ export async function refreshWorkspaceView(
     return false;
   }
 
+  const config = host.workspace.getConfiguration("rovix");
+  const configuredCliPath = config.get<string>("cliPath", "");
+
+  if (options.silent && configuredCliPath.trim().length === 0) {
+    const detection = await detectRovixWorkspace(workspaceRoot);
+    if (!detection.detected) {
+      state.routesTree.setReport(undefined);
+      state.featuresTree.setReport(undefined);
+      state.completionProvider.setReport(undefined);
+      state.definitionProvider.setReport(undefined);
+      state.diagnosticCollection.clear();
+      state.diagnosticsTree.setEntries([
+        {
+          label: detection.reason ?? "No RovixJS project detected in this workspace.",
+          remediation: "Install @rovixjs/core or scaffold a project with create-rovixjs.",
+          severity: "info",
+          source: "inspect",
+        },
+      ]);
+      return false;
+    }
+  }
+
   const client = createCliClientForWorkspace(host, workspaceRoot);
   const compat = await client.checkCompatibility();
   state.lastCompatibility = compat;
@@ -101,13 +129,26 @@ export async function refreshWorkspaceView(
     return false;
   }
 
-  const config = host.workspace.getConfiguration("rovix");
   const maxFiles = config.get<number>("maxInspectFiles", 500);
   const enableDiagnostics = config.get<boolean>("enableDiagnostics", true);
 
   const inspectResult = await client.inspect(maxFiles);
   if (!inspectResult.ok || inspectResult.data === undefined) {
-    state.outputChannel.appendLine(`[inspect] Failed: ${inspectResult.error ?? "Unknown error"}`);
+    const errDetail = inspectResult.error ?? "Unknown error";
+    state.outputChannel.appendLine(`[inspect] Failed: ${errDetail}`);
+    state.routesTree.setReport(undefined);
+    state.featuresTree.setReport(undefined);
+    state.completionProvider.setReport(undefined);
+    state.definitionProvider.setReport(undefined);
+    state.diagnosticCollection.clear();
+    state.diagnosticsTree.setEntries([
+      {
+        label: `Workspace inspection failed: ${errDetail}`,
+        remediation: "Run 'rovix inspect --json' in the terminal or verify rovix.cliPath.",
+        severity: "error",
+        source: "inspect",
+      },
+    ]);
     return false;
   }
 
@@ -159,6 +200,33 @@ export async function refreshWorkspaceView(
   return true;
 }
 
+async function resolveGenerateTargetDirectory(
+  workspaceRoot: string,
+  targetPath?: string,
+): Promise<string | undefined> {
+  if (targetPath === undefined || targetPath.trim().length === 0) {
+    return undefined;
+  }
+
+  const resolvedTarget = resolve(targetPath);
+  let targetDir = resolvedTarget;
+  try {
+    const info = await stat(resolvedTarget);
+    if (!info.isDirectory()) {
+      targetDir = dirname(resolvedTarget);
+    }
+  } catch {
+    return undefined;
+  }
+
+  const rel = relative(resolve(workspaceRoot), targetDir);
+  if (rel.startsWith("..") || isAbsolute(rel)) {
+    return undefined;
+  }
+
+  return targetDir;
+}
+
 export async function runGenerateCommand(
   host: VsCodeHost,
   state: ExtensionState,
@@ -183,8 +251,17 @@ export async function runGenerateCommand(
     return false;
   }
 
+  const availableGenerators =
+    compat.generators !== undefined && compat.generators.length > 0
+      ? compat.generators
+      : SUPPORTED_GENERATOR_TYPES;
+  const availableStyles =
+    compat.styles !== undefined && compat.styles.length > 0
+      ? compat.styles
+      : SUPPORTED_PROGRAMMING_STYLES;
+
   const pickedType = await host.window.showQuickPick(
-    SUPPORTED_GENERATOR_TYPES.map((type) => ({
+    availableGenerators.map((type) => ({
       description: `Generate a RovixJS ${type}`,
       label: type,
       value: type,
@@ -207,16 +284,19 @@ export async function runGenerateCommand(
   const config = host.workspace.getConfiguration("rovix");
   const defaultStyle = config.get<ProgrammingStyle>("preferredStyle", "functional");
   const pickedStyle = await host.window.showQuickPick(
-    SUPPORTED_PROGRAMMING_STYLES.map((style) => ({
+    availableStyles.map((style) => ({
       description: style === defaultStyle ? "Configured default" : undefined,
       label: style,
       value: style,
     })),
     { placeHolder: "Select programming style" },
   );
-  const style: ProgrammingStyle = pickedStyle?.value ?? defaultStyle;
+  if (pickedStyle === undefined) {
+    return false;
+  }
+  const style: ProgrammingStyle = pickedStyle.value;
 
-  const customDir = targetUri?.fsPath;
+  const customDir = await resolveGenerateTargetDirectory(workspaceRoot, targetUri?.fsPath);
   const genResult = await client.generate({
     directory: customDir,
     name: rawName.trim(),

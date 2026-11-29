@@ -162,6 +162,12 @@ function createNativeVsCodeHost(): VsCodeHost {
   };
 }
 
+const IGNORED_WATCH_SEGMENTS = /[\\/](?:node_modules|dist|\.git|coverage|\.artifacts)[\\/]/;
+
+function shouldRefreshForUri(uri: VsCodeUri): boolean {
+  return !IGNORED_WATCH_SEGMENTS.test(uri.fsPath);
+}
+
 export async function activate(
   context: VsCodeExtensionContext,
   injectedHost?: VsCodeHost,
@@ -261,18 +267,17 @@ export async function activate(
     );
   }
 
-  const watcher = host.workspace.createFileSystemWatcher("src/**/*.{ts,mts,js,mjs}");
+  const watcher = host.workspace.createFileSystemWatcher("**/*.{ts,mts,js,mjs}");
+  const onWatchEvent = (uri: VsCodeUri): void => {
+    if (shouldRefreshForUri(uri)) {
+      scheduleRefresh();
+    }
+  };
   context.subscriptions.push(
     watcher,
-    watcher.onDidChange(() => {
-      scheduleRefresh();
-    }),
-    watcher.onDidCreate(() => {
-      scheduleRefresh();
-    }),
-    watcher.onDidDelete(() => {
-      scheduleRefresh();
-    }),
+    watcher.onDidChange(onWatchEvent),
+    watcher.onDidCreate(onWatchEvent),
+    watcher.onDidDelete(onWatchEvent),
   );
 
   await runTrackedRefresh({ includeDoctor: false, silent: true });

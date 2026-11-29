@@ -1,8 +1,10 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { compileProjectPlan, generateProject } from "create-rovixjs";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -12,9 +14,11 @@ import {
   buildRouteTreeGroups,
   checkProtocolCompatibility,
   deactivate,
+  detectRovixWorkspace,
   evaluateWorkspaceTrust,
   extractFeatureStem,
   findRelatedFiles,
+  resolveCliExecutable,
   RovixCliClient,
   RovixCompletionProvider,
   RovixDiagnosticsTreeProvider,
@@ -612,4 +616,335 @@ export class UsersService {
     expect(compProvider).toBeDefined();
     expect(defProvider).toBeDefined();
   });
+
+  it("resolves ancestor node_modules CLI, handles non-RovixJS workspaces, and supports .mjs navigation", async () => {
+    const tempDir = await mkdtemp(join(tmpdir(), "rovix-ext-resolve-"));
+    try {
+      // 1. Ancestor node_modules resolution for nested workspace folders
+      const nestedApp = join(tempDir, "apps", "api");
+      const ancestorCliBin = join(
+        tempDir,
+        "node_modules",
+        "@rovixjs-internal",
+        "cli",
+        "bin",
+        "rovix.js",
+      );
+      await mkdir(nestedApp, { recursive: true });
+      await mkdir(dirname(ancestorCliBin), { recursive: true });
+      await writeFile(ancestorCliBin, "#!/usr/bin/env node\n", "utf8");
+
+      const resolved = await resolveCliExecutable(nestedApp);
+      expect(resolved.executable).toBe(process.execPath);
+      expect(resolved.argsPrefix).toEqual([ancestorCliBin]);
+
+      // 2. Non-RovixJS workspace detection avoids false compatibility errors on silent activation
+      const nonRovixDir = join(tempDir, "plain-node-app");
+      await mkdir(nonRovixDir, { recursive: true });
+      await writeFile(
+        join(nonRovixDir, "package.json"),
+        JSON.stringify({ name: "plain-node-app", dependencies: {} }),
+        "utf8",
+      );
+      const detection = await detectRovixWorkspace(nonRovixDir);
+      expect(detection.detected).toBe(false);
+
+      const mock = createMockHost({ isTrusted: true, workspaceRoot: nonRovixDir });
+      const state = await activate({ subscriptions: [] }, mock.host);
+      expect(state.lastCompatibility).toBeUndefined();
+      expect(state.diagnosticsTree.getChildren()[0]?.severity).toBe("info");
+      expect(mock.errorMessages).toHaveLength(0);
+      deactivate();
+
+      // 3. .mjs / .mts related-file navigation
+      const mjsDir = join(tempDir, "mjs-feature");
+      await mkdir(mjsDir, { recursive: true });
+      const mjsFeature = join(mjsDir, "orders.feature.mjs");
+      const mjsService = join(mjsDir, "orders.service.mjs");
+      await writeFile(mjsFeature, "export const ordersFeature = {};\n", "utf8");
+      await writeFile(mjsService, "export function createOrdersService() {}\n", "utf8");
+
+      expect(extractFeatureStem(mjsFeature)).toBe("orders");
+      const related = await findRelatedFiles(mjsFeature);
+      expect(related).toHaveLength(1);
+      expect(related[0]?.label).toBe("orders.service.mjs");
+      expect(related[0]?.role).toBe("service");
+    } finally {
+      deactivate();
+      await rm(tempDir, { force: true, recursive: true });
+    }
+  });
+
+  it("handles file targetUri in Explorer context, Escape cancel on style, and partial-typing completions", async () => {
+    const tempDir = await mkdtemp(join(tmpdir(), "rovix-ext-ux-"));
+    try {
+      await writeFile(
+        join(tempDir, "package.json"),
+        JSON.stringify({
+          dependencies: {
+            "@rovixjs-internal/core": "^0.0.0",
+            "@rovixjs-internal/node": "^0.0.0",
+            "@rovixjs-internal/router": "^0.0.0",
+          },
+          name: "ux-app",
+          type: "module",
+        }),
+        "utf8",
+      );
+      const customFeatureDir = join(tempDir, "src", "features", "billing");
+      await mkdir(customFeatureDir, { recursive: true });
+      const existingFeatureFile = join(customFeatureDir, "billing.feature.ts");
+      await writeFile(
+        existingFeatureFile,
+        `import { createToken } from "@rovixjs-internal/core";
+export const BILLING_TOKEN = createToken("Billing");
+`,
+        "utf8",
+      );
+
+      // 1. Passing a file URI to rovix.generate resolves to its parent directory instead of ENOTDIR
+      const mockFileTarget = createMockHost({
+        cliPath: cliBinPath,
+        inputBoxResponse: "invoices",
+        isTrusted: true,
+        quickPickResponses: ["service", "functional"],
+        workspaceRoot: tempDir,
+      });
+      const state = await activate({ subscriptions: [] }, mockFileTarget.host);
+      const generatedOk = await mockFileTarget.host.commands.executeCommand<boolean>(
+        "rovix.generate",
+        mockFileTarget.host.uriFile(existingFeatureFile),
+      );
+      expect(generatedOk).toBe(true);
+      expect(mockFileTarget.openedFiles).toContain(join(customFeatureDir, "invoices.service.ts"));
+
+      // 2. Partial-typing completions work mid-identifier (ctx.re, inject = [A, )
+      const compProvider = mockFileTarget.completionProviders[0];
+      expect(compProvider).toBeDefined();
+      const partialCtxDoc: VsCodeTextDocument = {
+        getText: () => "",
+        languageId: "typescript",
+        lineAt: () => ({ text: "  const body = await ctx.re" }),
+        uri: mockFileTarget.host.uriFile(existingFeatureFile),
+      };
+      const partialItems = (await compProvider?.provideCompletionItems(partialCtxDoc, {
+        character: 27,
+        line: 0,
+      })) as readonly VsCodeCompletionItem[];
+      expect(partialItems.some((item) => item.label === "readJson")).toBe(true);
+      expect(partialItems.some((item) => item.label === "readText")).toBe(true);
+
+      const partialInjectDoc: VsCodeTextDocument = {
+        getText: () => "",
+        languageId: "typescript",
+        lineAt: () => ({ text: "  static readonly inject = [OTHER_TOKEN, BI" }),
+        uri: mockFileTarget.host.uriFile(existingFeatureFile),
+      };
+      const partialTokens = (await compProvider?.provideCompletionItems(partialInjectDoc, {
+        character: 43,
+        line: 0,
+      })) as readonly VsCodeCompletionItem[];
+      expect(partialTokens.some((item) => item.label === "BILLING_TOKEN")).toBe(true);
+      expect(state.lastInspectReport?.tokens).toHaveLength(1);
+      deactivate();
+
+      // 3. Pressing Escape on style QuickPick cancels generation without writing files
+      let pickStep = 0;
+      const cancelHost = createMockHost({
+        cliPath: cliBinPath,
+        inputBoxResponse: "cancelled-svc",
+        isTrusted: true,
+        workspaceRoot: tempDir,
+      });
+      cancelHost.host.window.showQuickPick = <T extends VsCodeQuickPickItem>(
+        items: readonly T[],
+      ): Promise<T | undefined> => {
+        pickStep++;
+        if (pickStep === 1) {
+          return Promise.resolve(items.find((i) => i.value === "service"));
+        }
+        return Promise.resolve(undefined);
+      };
+      await activate({ subscriptions: [] }, cancelHost.host);
+      const cancelled = await cancelHost.host.commands.executeCommand<boolean>("rovix.generate");
+      expect(cancelled).toBe(false);
+      expect(cancelHost.openedFiles).toHaveLength(0);
+    } finally {
+      deactivate();
+      await rm(tempDir, { force: true, recursive: true });
+    }
+  });
+
+  it("verifies VS Code extension against all 4 real create-rovixjs generated starter projects", async () => {
+    const tempDir = await mkdtemp(join(tmpdir(), "rovix-ext-starters-"));
+    try {
+      const starters = [
+        {
+          database: "none" as const,
+          expectedRoute: "/api/greeting",
+          name: "app-minimal",
+          starter: "minimal" as const,
+        },
+        {
+          database: "prisma" as const,
+          dialect: "postgresql" as const,
+          expectedRoute: "/api/users",
+          name: "app-prisma",
+          starter: "database" as const,
+        },
+        {
+          database: "drizzle" as const,
+          dialect: "postgresql" as const,
+          expectedRoute: "/api/users",
+          name: "app-drizzle",
+          starter: "database" as const,
+        },
+        {
+          database: "mongoose" as const,
+          expectedRoute: "/api/users",
+          name: "app-mongoose",
+          starter: "database" as const,
+        },
+      ];
+
+      for (const spec of starters) {
+        const projectDir = join(tempDir, spec.name);
+        const plan = compileProjectPlan({
+          database: spec.database,
+          dialect: spec.dialect,
+          git: false,
+          install: false,
+          packageManager: "pnpm",
+          packageScope: "@rovixjs-internal",
+          projectName: spec.name,
+          starter: spec.starter,
+        });
+        await generateProject({ ...plan, targetDirectory: projectDir });
+
+        const mock = createMockHost({
+          cliPath: cliBinPath,
+          inputBoxResponse: "orders",
+          isTrusted: true,
+          quickPickResponses: ["route", "functional"],
+          workspaceRoot: projectDir,
+        });
+
+        const state = await activate({ subscriptions: [] }, mock.host);
+        expect(state.lastCompatibility?.compatible).toBe(true);
+        const discoveredRoutes = state.lastInspectReport?.routes.map((r) => r.fullPath) ?? [];
+        expect(discoveredRoutes).toContain("/health/live");
+        expect(discoveredRoutes).toContain("/health/ready");
+        expect(discoveredRoutes).toContain(spec.expectedRoute);
+        expect(state.routesTree.getChildren().length).toBeGreaterThanOrEqual(2);
+        expect(state.featuresTree.getChildren().length).toBeGreaterThanOrEqual(1);
+
+        // Generate a route inside the real generated starter and verify refresh picks it up
+        const genOk = await mock.host.commands.executeCommand<boolean>("rovix.generate");
+        expect(genOk).toBe(true);
+        const updatedRoutes = state.lastInspectReport?.routes.map((r) => r.fullPath) ?? [];
+        expect(updatedRoutes).toContain("/api/orders");
+
+        // Run doctor on the minimal starter
+        if (spec.starter === "minimal") {
+          const docOk = await mock.host.commands.executeCommand<boolean>("rovix.doctor");
+          expect(docOk).toBe(true);
+          expect(mock.infoMessages.some((m) => m.includes("Doctor scan completed"))).toBe(true);
+        } else {
+          // Verify related-file navigation in DB starters (users.feature.ts -> users.service.ts)
+          const related = await findRelatedFiles(
+            join(projectDir, "src", "features", "users", "users.feature.ts"),
+          );
+          expect(related.some((r) => r.label === "users.service.ts")).toBe(true);
+        }
+
+        deactivate();
+      }
+    } finally {
+      deactivate();
+      await rm(tempDir, { force: true, recursive: true });
+    }
+  }, 30_000);
+
+  it("compiles all VS Code snippets under strict TypeScript", async () => {
+    const raw = await readFile(
+      join(monorepoRoot, "apps", "vscode-extension", "snippets", "rovixjs.code-snippets"),
+      "utf8",
+    );
+    const snippets = JSON.parse(raw) as Record<string, { readonly body: readonly string[] }>;
+
+    const resolveSnippetBody = (lines: readonly string[]): string => {
+      let text = lines.join("\n");
+      text = text.replace(/\$\{\d+\|([^,|]+)(?:,[^|}]*)?\|\}/g, "$1");
+      text = text.replace(/\$\{\d+:([^}]+)\}/g, "$1");
+      text = text.replace(/\$\{\d+\}/g, "");
+      text = text.replace(/\$\d+/g, "");
+      text = text.replace(/"@rovixjs\//g, '"@rovixjs-internal/');
+      return text;
+    };
+
+    const tempDir = await mkdtemp(join(tmpdir(), "rovix-snippets-tsc-"));
+    try {
+      await symlinkOrCopyNodeModules(monorepoRoot, tempDir);
+      const snippetEntries = Object.entries(snippets);
+      const filePaths: string[] = [];
+
+      const prelude = `
+import { createToken, defineFeature, defineProvider } from "@rovixjs-internal/core";
+import type { RouteRegistry } from "@rovixjs-internal/router";
+import type { NodeHttpRequest } from "@rovixjs-internal/node";
+interface ServiceType { readonly ok: boolean; }
+interface DependencyType { readonly id: string; }
+const TOKEN = createToken<ServiceType>("Token");
+const DEPENDENCY_TOKEN = createToken<DependencyType>("Dep");
+class Implementation implements ServiceType { readonly ok = true; }
+declare const routes: RouteRegistry<NodeHttpRequest>;
+`;
+
+      for (const [i, [title, def]] of snippetEntries.entries()) {
+        let code = resolveSnippetBody(def.body);
+        if (title === "RovixJS Functional Route") {
+          code = `${prelude}\n${code}`;
+        } else if (title === "RovixJS DI Token") {
+          code = `interface ServiceType { readonly ok: boolean; }\n${code}`;
+        } else if (title === "RovixJS Service with Constructor DI") {
+          code = `import { createToken } from "@rovixjs-internal/core";\ninterface DependencyType { readonly id: string; }\nconst DEPENDENCY_TOKEN = createToken<DependencyType>("Dep");\n${code}`;
+        } else if (title === "RovixJS Provider") {
+          code = `${prelude}\nexport const exampleProvider = ${code};`;
+        }
+
+        const filePath = join(tempDir, `snippet-${String(i)}.ts`);
+        await writeFile(filePath, code, "utf8");
+        filePaths.push(filePath);
+      }
+
+      const program = ts.createProgram(filePaths, {
+        erasableSyntaxOnly: true,
+        exactOptionalPropertyTypes: true,
+        module: ts.ModuleKind.NodeNext,
+        moduleResolution: ts.ModuleResolutionKind.NodeNext,
+        noEmit: true,
+        noImplicitAny: true,
+        noUncheckedIndexedAccess: true,
+        skipLibCheck: true,
+        strict: true,
+        target: ts.ScriptTarget.ES2022,
+        typeRoots: [join(monorepoRoot, "node_modules", "@types")],
+        types: ["node"],
+      });
+      const diags = ts.getPreEmitDiagnostics(program);
+      const formatted = diags.map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
+      expect(formatted).toEqual([]);
+    } finally {
+      await rm(tempDir, { force: true, recursive: true });
+    }
+  }, 30_000);
 });
+
+async function symlinkOrCopyNodeModules(monorepoRootDir: string, targetDir: string): Promise<void> {
+  const { symlink } = await import("node:fs/promises");
+  const nmInternal = join(targetDir, "node_modules", "@rovixjs-internal");
+  await mkdir(nmInternal, { recursive: true });
+  for (const pkg of ["core", "http", "node", "router", "security"]) {
+    await symlink(join(monorepoRootDir, "packages", pkg), join(nmInternal, pkg), "junction");
+  }
+}

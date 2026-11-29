@@ -79,6 +79,54 @@ const ROUTE_CONTEXT_COMPLETIONS: readonly VsCodeCompletionItem[] = [
     label: "getHeader",
     sortText: "09_getHeader",
   },
+  {
+    detail: "RovixJS RouteContext",
+    documentation: "Read all values for a repeated query string parameter.",
+    insertText: 'getQueryAll("${1:tag}")',
+    kind: 2,
+    label: "getQueryAll",
+    sortText: "10_getQueryAll",
+  },
+  {
+    detail: "RovixJS RouteContext",
+    documentation: "Read the request body as plain text.",
+    insertText: "readText()",
+    kind: 2,
+    label: "readText",
+    sortText: "11_readText",
+  },
+  {
+    detail: "RovixJS RouteContext",
+    documentation: "Parse an application/x-www-form-urlencoded request body.",
+    insertText: "readUrlEncoded()",
+    kind: 2,
+    label: "readUrlEncoded",
+    sortText: "12_readUrlEncoded",
+  },
+  {
+    detail: "RovixJS RouteContext",
+    documentation: "Parse a multipart/form-data request body including file parts.",
+    insertText: "readMultipart()",
+    kind: 2,
+    label: "readMultipart",
+    sortText: "13_readMultipart",
+  },
+  {
+    detail: "RovixJS RouteContext",
+    documentation: "Frozen null-prototype record of decoded route parameters.",
+    insertText: 'params["${1:id}"]',
+    kind: 10,
+    label: "params",
+    sortText: "14_params",
+  },
+  {
+    detail: "RovixJS RouteContext",
+    documentation: "Pre-parsed request body when bodyParser is enabled.",
+    insertText: "body",
+    kind: 10,
+    label: "body",
+    sortText: "15_body",
+  },
 ];
 
 const FRAMEWORK_TOP_LEVEL_COMPLETIONS: readonly VsCodeCompletionItem[] = [
@@ -96,6 +144,14 @@ const FRAMEWORK_TOP_LEVEL_COMPLETIONS: readonly VsCodeCompletionItem[] = [
       'defineFeature({\n  name: "${1:feature-name}",\n  providers: [${2}],\n  exports: [${3}],\n})',
     kind: 3,
     label: "defineFeature",
+  },
+  {
+    detail: "RovixJS Router",
+    documentation: "Define a declarative route controller with prefix and action map.",
+    insertText:
+      'defineController({\n  prefix: "/api/${1:resource}",\n  controller: ${2:ResourceController},\n  routes: {\n    "GET /": "list",\n  },\n})',
+    kind: 3,
+    label: "defineController",
   },
   {
     detail: "RovixJS Core DI",
@@ -143,12 +199,17 @@ export class RovixCompletionProvider implements VsCodeCompletionProvider {
     const linePrefix = document.lineAt(position.line).text.slice(0, position.character);
     const items: VsCodeCompletionItem[] = [];
 
-    if (/(?:ctx|context)\.$/.test(linePrefix)) {
+    if (/(?:ctx|context)\.[A-Za-z0-9_$]*$/.test(linePrefix)) {
       items.push(...ROUTE_CONTEXT_COMPLETIONS);
       return items;
     }
 
-    if (/(?:inject\s*=\s*\[|ctx\.get\(|exports\s*:\s*\[)/.test(linePrefix) && this.report) {
+    if (
+      /(?:inject\s*=\s*\[[^\]]*|ctx\.get\(\s*[A-Za-z0-9_$]*|exports\s*:\s*\[[^\]]*)$/.test(
+        linePrefix,
+      ) &&
+      this.report
+    ) {
       for (const token of this.report.tokens) {
         items.push({
           detail: `DI Token (${token.file}:${String(token.line)})`,

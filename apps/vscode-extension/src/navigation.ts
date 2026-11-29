@@ -10,18 +10,20 @@ import type {
 } from "./vscode-api.js";
 import type { InspectReport } from "@rovixjs-internal/cli";
 
-const FEATURE_FILE_SUFFIXES = [
-  ".feature.ts",
-  ".route.ts",
-  ".controller.ts",
-  ".service.ts",
-  ".repository.ts",
-  ".validator.ts",
-  ".middleware.ts",
-  ".guard.ts",
-  ".test.ts",
-  ".spec.ts",
+const FEATURE_ROLES = [
+  "feature",
+  "route",
+  "controller",
+  "service",
+  "repository",
+  "validator",
+  "middleware",
+  "guard",
+  "test",
+  "spec",
 ] as const;
+
+const SOURCE_EXTENSIONS = [".ts", ".mts", ".js", ".mjs"] as const;
 
 export interface RelatedFileCandidate {
   readonly absolutePath: string;
@@ -31,9 +33,12 @@ export interface RelatedFileCandidate {
 
 export function extractFeatureStem(filePath: string): string {
   const fileName = basename(filePath);
-  for (const suffix of FEATURE_FILE_SUFFIXES) {
-    if (fileName.endsWith(suffix)) {
-      return fileName.slice(0, fileName.length - suffix.length);
+  for (const role of FEATURE_ROLES) {
+    for (const ext of SOURCE_EXTENSIONS) {
+      const suffix = `.${role}${ext}`;
+      if (fileName.endsWith(suffix)) {
+        return fileName.slice(0, fileName.length - suffix.length);
+      }
     }
   }
   return fileName.replace(/\.(?:ts|mts|js|mjs)$/, "");
@@ -56,21 +61,28 @@ export async function findRelatedFiles(
 
   for (const entry of entries.sort()) {
     if (entry === currentBase) continue;
-    for (const suffix of FEATURE_FILE_SUFFIXES) {
-      if (entry === `${stem}${suffix}`) {
-        const full = join(dir, entry);
-        try {
-          await access(full);
-          candidates.push({
-            absolutePath: full,
-            label: entry,
-            role: suffix.slice(1, -3),
-          });
-        } catch {
-          // Ignore inaccessible files
+    let matchedRole: string | undefined;
+    for (const role of FEATURE_ROLES) {
+      for (const ext of SOURCE_EXTENSIONS) {
+        if (entry === `${stem}.${role}${ext}`) {
+          matchedRole = role;
+          break;
         }
-        break;
       }
+      if (matchedRole !== undefined) break;
+    }
+    if (matchedRole === undefined) continue;
+
+    const full = join(dir, entry);
+    try {
+      await access(full);
+      candidates.push({
+        absolutePath: full,
+        label: entry,
+        role: matchedRole,
+      });
+    } catch {
+      // Ignore inaccessible files
     }
   }
 

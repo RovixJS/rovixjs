@@ -90,7 +90,7 @@
       "editor/title": [
         {
           "command": "rovix.openRelatedFile",
-          "when": "resourceExtname == .ts || resourceExtname == .js",
+          "when": "resourceExtname == .ts || resourceExtname == .mts || resourceExtname == .js || resourceExtname == .mjs",
           "group": "navigation"
         }
       ],

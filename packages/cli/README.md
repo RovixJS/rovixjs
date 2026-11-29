@@ -54,12 +54,14 @@ yarn generate <command> [options]
 
 ## 3. Available Commands
 
-| Command                                  | Alias                             | Description                                                                                             |
-| :--------------------------------------- | :-------------------------------- | :------------------------------------------------------------------------------------------------------ |
-| `rovix generate <type> <name> [options]` | `rovix g <type> <name> [options]` | Scaffold a controller, route, service, repository, middleware, guard, validator, or feature             |
-| `rovix doctor [options]`                 | —                                 | Audit project root, dependencies, `tsconfig.json`, environment templates, directory layout, and runtime |
-| `rovix help`                             | `--help`, `-h`                    | Display main CLI help                                                                                   |
-| `rovix version`                          | `--version`, `-v`                 | Display installed CLI version (`rovix v0.0.0`)                                                          |
+| Command                                  | Alias                             | Description                                                                                               |
+| :--------------------------------------- | :-------------------------------- | :-------------------------------------------------------------------------------------------------------- |
+| `rovix generate <type> <name> [options]` | `rovix g <type> <name> [options]` | Scaffold a controller, route, service, repository, middleware, guard, validator, or feature               |
+| `rovix doctor [options]`                 | —                                 | Audit project root, dependencies, `tsconfig.json`, environment templates, directory layout, and runtime   |
+| `rovix inspect [options]`                | —                                 | Statically scan workspace routes, features, DI tokens, components, and diagnostics without executing code |
+| `rovix protocol [options]`               | —                                 | Output CLI protocol version (`v1.0.0`), commands, generator types, and IDE integration capabilities       |
+| `rovix help`                             | `--help`, `-h`                    | Display main CLI help                                                                                     |
+| `rovix version`                          | `--version`, `-v`                 | Display installed CLI version (`rovix v0.0.0`)                                                            |
 
 ---
 
@@ -292,7 +294,25 @@ pnpm exec rovix doctor --json
 
 ---
 
-## 6. Security & Safety
+## 6. Static Workspace Inspection & JSON Protocol (`rovix inspect`, `rovix protocol`)
+
+`rovix inspect` statically scans `.ts`, `.mts`, `.js`, and `.mjs` source files under `src/` (falling back to the project root when `src/` does not exist) without importing or executing any application code:
+
+```bash
+pnpm exec rovix inspect
+pnpm exec rovix inspect --cwd ./my-api --max-files 500 --json
+pnpm exec rovix protocol --json
+```
+
+### Inspection & Protocol Capabilities
+
+- **Zero Code Execution:** Reads source files statically; ignores `node_modules`, `dist`, `.git`, `coverage`, `.artifacts`, and symbolic links.
+- **Discovered Metadata:** Extracts functional routes (`routes.get`, `routes.group`, `app.post`), `defineController` action maps, `defineFeature` definitions, `class XRoute` declarations, `createToken(...)` DI tokens, and `static readonly inject` dependencies.
+- **Versioned Handshake (`v1.0.0`):** `rovix protocol --json` emits `protocolVersion`, `supportedProtocolVersions`, `cliVersion`, `commands`, `generators`, `styles`, and `capabilities` for safe integration with the RovixJS VS Code extension (`apps/vscode-extension`).
+
+---
+
+## 7. Security & Safety
 
 - **Read-Only Diagnostics:** `rovix doctor` never mutates files or executes network calls.
 - **No Secret Leakage:** `rovix doctor` only checks file existence for `.env` and `.env.example` and never reads or prints credential values.
@@ -302,7 +322,7 @@ pnpm exec rovix doctor --json
 
 ---
 
-## 7. Related Documentation
+## 8. Related Documentation
 
 - [RovixJS CLI Documentation & Practical Tutorials](../../docs/architecture/cli.md)
 - [`create-rovixjs` Initializer README](../create-rovixjs/README.md)

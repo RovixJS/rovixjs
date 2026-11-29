@@ -29,9 +29,24 @@ export async function handleInspectCommand(argv: readonly string[]): Promise<num
   }
 
   let cwd = process.cwd();
-  let jsonOutput = false;
+  let jsonOutput = args.includes("--json");
   let includeTests = false;
   let maxFiles: number | undefined;
+
+  const emitJsonError = (message: string): number => {
+    console.log(
+      JSON.stringify(
+        {
+          command: "inspect",
+          error: message,
+          success: false,
+        },
+        null,
+        2,
+      ),
+    );
+    return 1;
+  };
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -48,7 +63,9 @@ export async function handleInspectCommand(argv: readonly string[]): Promise<num
       if (Number.isFinite(parsed) && parsed > 0) {
         maxFiles = parsed;
       } else {
-        console.error(colors.red(`Error: Invalid --max-files value "${next ?? ""}".`));
+        const message = `Invalid --max-files value "${next ?? ""}".`;
+        if (jsonOutput) return emitJsonError(message);
+        console.error(colors.red(`Error: ${message}`));
         return 1;
       }
     } else if (arg.startsWith("--max-files=")) {
@@ -57,7 +74,9 @@ export async function handleInspectCommand(argv: readonly string[]): Promise<num
       if (Number.isFinite(parsed) && parsed > 0) {
         maxFiles = parsed;
       } else {
-        console.error(colors.red(`Error: Invalid --max-files value "${raw}".`));
+        const message = `Invalid --max-files value "${raw}".`;
+        if (jsonOutput) return emitJsonError(message);
+        console.error(colors.red(`Error: ${message}`));
         return 1;
       }
     } else if (arg === "--include-tests") {

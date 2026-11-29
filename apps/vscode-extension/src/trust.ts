@@ -1,5 +1,14 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
 export interface WorkspaceTrustEvaluation {
   readonly allowed: boolean;
+  readonly reason?: string | undefined;
+}
+
+export interface RovixWorkspaceDetection {
+  readonly detected: boolean;
+  readonly packageScope?: "@rovixjs" | "@rovixjs-internal" | undefined;
   readonly reason?: string | undefined;
 }
 
@@ -26,4 +35,49 @@ export function assertTrustedWorkspace(isTrusted: boolean): void {
   if (!result.allowed) {
     throw new Error(result.reason ?? UNTRUSTED_WORKSPACE_MESSAGE);
   }
+}
+
+/**
+ * Non-executing static check to determine whether a workspace root declares RovixJS dependencies.
+ */
+export async function detectRovixWorkspace(
+  workspaceRoot: string,
+): Promise<RovixWorkspaceDetection> {
+  const pkgPath = join(workspaceRoot, "package.json");
+  let raw: string;
+  try {
+    raw = await readFile(pkgPath, "utf8");
+  } catch {
+    return {
+      detected: false,
+      reason: "No package.json found in workspace root.",
+    };
+  }
+
+  let pkg: Record<string, unknown>;
+  try {
+    pkg = JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return {
+      detected: false,
+      reason: "Workspace package.json is not valid JSON.",
+    };
+  }
+
+  const deps = (pkg["dependencies"] ?? {}) as Record<string, unknown>;
+  const devDeps = (pkg["devDependencies"] ?? {}) as Record<string, unknown>;
+  const peerDeps = (pkg["peerDependencies"] ?? {}) as Record<string, unknown>;
+  const keys = [...Object.keys(deps), ...Object.keys(devDeps), ...Object.keys(peerDeps)];
+
+  if (keys.some((key) => key.startsWith("@rovixjs/"))) {
+    return { detected: true, packageScope: "@rovixjs" };
+  }
+  if (keys.some((key) => key.startsWith("@rovixjs-internal/"))) {
+    return { detected: true, packageScope: "@rovixjs-internal" };
+  }
+
+  return {
+    detected: false,
+    reason: "No @rovixjs/* or @rovixjs-internal/* dependencies found in package.json.",
+  };
 }

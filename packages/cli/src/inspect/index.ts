@@ -50,7 +50,7 @@ function isSourceFile(fileName: string, includeTests: boolean): boolean {
   if (fileName.endsWith(".d.ts") || fileName.endsWith(".d.mts")) {
     return false;
   }
-  if (!includeTests && (fileName.endsWith(".test.ts") || fileName.endsWith(".spec.ts"))) {
+  if (!includeTests && /\.(?:test|spec)\.(?:ts|mts|js|mjs)$/.test(fileName)) {
     return false;
   }
   for (const ext of SOURCE_EXTENSIONS) {
@@ -227,14 +227,79 @@ function inferComponentKindFromClass(
   name: string,
   filePath: string,
 ): InspectedComponentKind | undefined {
-  if (name.endsWith("Controller") || filePath.endsWith(".controller.ts")) return "controller";
-  if (name.endsWith("Route") || filePath.endsWith(".route.ts")) return "route";
-  if (name.endsWith("Service") || filePath.endsWith(".service.ts")) return "service";
-  if (name.endsWith("Repository") || filePath.endsWith(".repository.ts")) return "repository";
-  if (name.endsWith("Middleware") || filePath.endsWith(".middleware.ts")) return "middleware";
-  if (name.endsWith("Guard") || filePath.endsWith(".guard.ts")) return "guard";
-  if (name.endsWith("Validator") || filePath.endsWith(".validator.ts")) return "validator";
+  if (name.endsWith("Controller") || /\.controller\.(?:ts|mts|js|mjs)$/.test(filePath)) {
+    return "controller";
+  }
+  if (name.endsWith("Route") || /\.route\.(?:ts|mts|js|mjs)$/.test(filePath)) return "route";
+  if (name.endsWith("Service") || /\.service\.(?:ts|mts|js|mjs)$/.test(filePath)) return "service";
+  if (name.endsWith("Repository") || /\.repository\.(?:ts|mts|js|mjs)$/.test(filePath)) {
+    return "repository";
+  }
+  if (name.endsWith("Middleware") || /\.middleware\.(?:ts|mts|js|mjs)$/.test(filePath)) {
+    return "middleware";
+  }
+  if (name.endsWith("Guard") || /\.guard\.(?:ts|mts|js|mjs)$/.test(filePath)) return "guard";
+  if (name.endsWith("Validator") || /\.validator\.(?:ts|mts|js|mjs)$/.test(filePath)) {
+    return "validator";
+  }
   return undefined;
+}
+
+function isInsideRanges(index: number, ranges: readonly (readonly [number, number])[]): boolean {
+  for (const [start, end] of ranges) {
+    if (index >= start && index <= end) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function findMatchingParen(content: string, openParenIndex: number): number {
+  let depth = 0;
+  let inSingle = false;
+  let inDouble = false;
+  let inTemplate = false;
+  let escaped = false;
+
+  for (let i = openParenIndex; i < content.length; i++) {
+    const ch = content[i];
+    if (ch === undefined) break;
+
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (ch === "\\") {
+      escaped = true;
+      continue;
+    }
+    if (!inDouble && !inTemplate && ch === "'") {
+      inSingle = !inSingle;
+      continue;
+    }
+    if (!inSingle && !inTemplate && ch === '"') {
+      inDouble = !inDouble;
+      continue;
+    }
+    if (!inSingle && !inDouble && ch === "`") {
+      inTemplate = !inTemplate;
+      continue;
+    }
+    if (inSingle || inDouble || inTemplate) {
+      continue;
+    }
+
+    if (ch === "(") {
+      depth++;
+    } else if (ch === ")") {
+      depth--;
+      if (depth === 0) {
+        return i;
+      }
+    }
+  }
+
+  return -1;
 }
 
 export function inspectSourceContent(
@@ -271,39 +336,190 @@ export function inspectSourceContent(
     });
   }
 
-  // 2. Collect route calls on router/app instances: routes.get("/path", ...) or app.post("/path", ...)
-  const methodCallRegex =
-    /\b(routes|router|app)\.(get|post|put|patch|delete|head|options|all)\(\s*["'`]([^"'`]*)["'`]/g;
-  while ((match = methodCallRegex.exec(content)) !== null) {
-    const receiver = match[1];
-    const rawMethod = match[2];
-    const routePath = match[3] ?? "";
-    if (!receiver || !rawMethod) continue;
-    const pos = getLineAndColumn(content, match.index);
-    const method = rawMethod.toUpperCase();
-    const sourceKind = receiver === "app" ? "app" : "router";
+  // 2. Collect route calls on router/app instances and route groups (routes.group("/prefix", (g) => ...))
+  const groupBodyRanges: (readonly [number, number])[] = [];
 
-    if (routePath.length === 0 || !routePath.startsWith("/")) {
-      diagnostics.push({
-        code: "ROVIX_ROUTE_PATH_LEADING_SLASH",
+  const scanRouteCallsInSlice = (
+    sliceStart: number,
+    sliceEnd: number,
+    prefix: string,
+    receivers: readonly string[],
+    excludedRanges: readonly (readonly [number, number])[],
+    defaultSourceKind: "router" | "app",
+  ): void => {
+    const slice = content.slice(sliceStart, sliceEnd);
+    const receiverAlt = receivers.map((r) => r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+    const callRegex = new RegExp(
+      `\\b(${receiverAlt})\\s*\\.\\s*(get|post|put|patch|delete|head|options|all)\\(\\s*["'\`]([^"'\`]*)["'\`]`,
+      "g",
+    );
+    let callMatch: RegExpExecArray | null;
+    while ((callMatch = callRegex.exec(slice)) !== null) {
+      const absIndex = sliceStart + callMatch.index;
+      if (isInsideRanges(absIndex, excludedRanges)) {
+        continue;
+      }
+      const receiver = callMatch[1];
+      const rawMethod = callMatch[2];
+      const routePath = callMatch[3] ?? "";
+      if (!receiver || !rawMethod) continue;
+
+      const pos = getLineAndColumn(content, absIndex);
+      const method = rawMethod.toUpperCase();
+      const sourceKind = receiver === "app" ? "app" : defaultSourceKind;
+
+      if (prefix.length === 0 && (routePath.length === 0 || !routePath.startsWith("/"))) {
+        diagnostics.push({
+          code: "ROVIX_ROUTE_PATH_LEADING_SLASH",
+          column: pos.column,
+          file: relFile,
+          line: pos.line,
+          message: `Route "${method} ${routePath}" should start with "/".`,
+          remediation: `Change "${routePath}" to "/${routePath.replace(/^\/+/, "")}".`,
+          severity: "warn",
+        });
+      }
+
+      const normalizedPath = routePath.startsWith("/") ? routePath : `/${routePath}`;
+      const fullPath =
+        prefix.length > 0 ? normalizeJoinedPath(prefix, normalizedPath) : normalizedPath;
+
+      routes.push({
         column: pos.column,
         file: relFile,
+        fullPath,
         line: pos.line,
-        message: `Route "${method} ${routePath}" should start with "/".`,
-        remediation: `Change "${routePath}" to "/${routePath.replace(/^\/+/, "")}".`,
-        severity: "warn",
+        method,
+        path: routePath,
+        sourceKind,
       });
     }
+  };
 
-    routes.push({
-      column: pos.column,
-      file: relFile,
-      fullPath: routePath.startsWith("/") ? routePath : `/${routePath}`,
-      line: pos.line,
-      method,
-      path: routePath,
-      sourceKind,
-    });
+  const scanGroupsInSlice = (
+    sliceStart: number,
+    sliceEnd: number,
+    currentPrefix: string,
+    parentReceivers: readonly string[],
+  ): readonly (readonly [number, number])[] => {
+    const slice = content.slice(sliceStart, sliceEnd);
+    const receiverAlt = parentReceivers
+      .map((r) => r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("|");
+    const groupRegex = new RegExp(
+      `\\b(${receiverAlt})\\s*\\.\\s*group\\s*\\(\\s*["'\`]([^"'\`]*)["'\`]`,
+      "g",
+    );
+    const localRanges: (readonly [number, number])[] = [];
+    let groupMatch: RegExpExecArray | null;
+
+    while ((groupMatch = groupRegex.exec(slice)) !== null) {
+      const receiver = groupMatch[1] ?? "routes";
+      const groupPrefix = groupMatch[2] ?? "/";
+      const absMatchStart = sliceStart + groupMatch.index;
+      if (isInsideRanges(absMatchStart, localRanges)) {
+        continue;
+      }
+
+      const openParenOffset = slice.indexOf("(", groupMatch.index);
+      if (openParenOffset === -1) continue;
+      const absOpenParen = sliceStart + openParenOffset;
+      const absCloseParen = findMatchingParen(content, absOpenParen);
+      if (absCloseParen === -1) continue;
+
+      const argsText = content.slice(absOpenParen + 1, absCloseParen);
+      const cbMatch =
+        /(?:\(\s*([A-Za-z_$][A-Za-z0-9_$]*)(?:\s*:[^)]*)?\s*\)|([A-Za-z_$][A-Za-z0-9_$]*))\s*=>\s*\{|function\s*\(\s*([A-Za-z_$][A-Za-z0-9_$]*)\s*\)\s*\{/.exec(
+          argsText,
+        );
+      if (!cbMatch) continue;
+
+      const cbParam = cbMatch[1] ?? cbMatch[2] ?? cbMatch[3] ?? "routes";
+      const braceRelInArgs = cbMatch.index + cbMatch[0].length - 1;
+      const absBraceOpen = absOpenParen + 1 + braceRelInArgs;
+      const bodySlice = extractBalancedBlock(content, absBraceOpen);
+      const absBodyStart = absBraceOpen + 1;
+      const absBodyEnd = absBodyStart + bodySlice.length;
+
+      const combinedPrefix =
+        currentPrefix.length > 0
+          ? normalizeJoinedPath(currentPrefix, groupPrefix)
+          : normalizeJoinedPath("", groupPrefix);
+      const groupReceivers = [...new Set([cbParam, "routes", "router", "app"])];
+      const nestedRanges = scanGroupsInSlice(
+        absBodyStart,
+        absBodyEnd,
+        combinedPrefix,
+        groupReceivers,
+      );
+      scanRouteCallsInSlice(
+        absBodyStart,
+        absBodyEnd,
+        combinedPrefix,
+        groupReceivers,
+        nestedRanges,
+        receiver === "app" ? "app" : "router",
+      );
+
+      const range: readonly [number, number] = [absBodyStart, absBodyEnd];
+      localRanges.push(range);
+      groupBodyRanges.push(range);
+    }
+
+    return localRanges;
+  };
+
+  scanGroupsInSlice(0, content.length, "", ["routes", "router", "app"]);
+  scanRouteCallsInSlice(
+    0,
+    content.length,
+    "",
+    ["routes", "router", "app"],
+    groupBodyRanges,
+    "router",
+  );
+
+  // 2b. Collect defineController({ prefix, controller, routes: { ... } })
+  const defineControllerRegex = /defineController\s*\(\s*\{/g;
+  while ((match = defineControllerRegex.exec(content)) !== null) {
+    const openBraceIndex = match.index + match[0].length - 1;
+    const block = extractBalancedBlock(content, openBraceIndex);
+
+    const prefixMatch = /\bprefix\s*:\s*["'`]([^"'`]*)["'`]/.exec(block);
+    const prefix = prefixMatch?.[1] ?? "";
+
+    const routesFieldMatch = /\broutes\s*:\s*\{/.exec(block);
+    if (!routesFieldMatch) continue;
+
+    const routesOpenIdx = routesFieldMatch.index + routesFieldMatch[0].length - 1;
+    const routesBlock = extractBalancedBlock(block, routesOpenIdx);
+    const routeEntryRegex =
+      /["'`](GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|ALL)\s+([^"'`]+)["'`]\s*:\s*(?:["'`]([^"'`]+)["'`]|(\{[^}]*\}))?/gi;
+    let routeMatch: RegExpExecArray | null;
+    while ((routeMatch = routeEntryRegex.exec(routesBlock)) !== null) {
+      const entryMethod = routeMatch[1]?.toUpperCase();
+      const entryPath = routeMatch[2] ?? "/";
+      if (!entryMethod) continue;
+
+      let handlerName = routeMatch[3];
+      if (handlerName === undefined && routeMatch[4] !== undefined) {
+        const actionMatch = /\baction\s*:\s*["'`]([^"'`]+)["'`]/.exec(routeMatch[4]);
+        handlerName = actionMatch?.[1];
+      }
+
+      const absIndex = openBraceIndex + 1 + routesOpenIdx + 1 + routeMatch.index;
+      const entryPos = getLineAndColumn(content, absIndex);
+      routes.push({
+        column: entryPos.column,
+        file: relFile,
+        fullPath: normalizeJoinedPath(prefix, entryPath),
+        ...(handlerName !== undefined ? { handlerName } : {}),
+        line: entryPos.line,
+        method: entryMethod,
+        path: entryPath,
+        sourceKind: "controller",
+      });
+    }
   }
 
   // 3. Collect defineFeature({ name: "...", ... })
@@ -441,8 +657,9 @@ export function inspectSourceContent(
     else if (fnName.startsWith("register") && fnName.endsWith("Controller")) kind = "controller";
     else if (fnName.endsWith("Middleware")) kind = "middleware";
     else if (fnName.endsWith("Guard")) kind = "guard";
-    else if (fnName.startsWith("validate") || relFile.endsWith(".validator.ts")) kind = "validator";
-    else if (fnName.startsWith("create") && fnName.endsWith("Service")) kind = "service";
+    else if (fnName.startsWith("validate") || /\.validator\.(?:ts|mts|js|mjs)$/.test(relFile)) {
+      kind = "validator";
+    } else if (fnName.startsWith("create") && fnName.endsWith("Service")) kind = "service";
     else if (fnName.startsWith("create") && fnName.endsWith("Repository")) kind = "repository";
 
     if (kind !== undefined) {

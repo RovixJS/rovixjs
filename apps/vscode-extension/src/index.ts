@@ -50,8 +50,10 @@ export {
 } from "./routeTree.js";
 export {
   assertTrustedWorkspace,
+  detectRovixWorkspace,
   evaluateWorkspaceTrust,
   UNTRUSTED_WORKSPACE_MESSAGE,
+  type RovixWorkspaceDetection,
   type WorkspaceTrustEvaluation,
 } from "./trust.js";
 export type {

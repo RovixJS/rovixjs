@@ -328,4 +328,66 @@ throw new Error("MUST_NOT_EXECUTE_DURING_INSPECT");
     expect(parsed.routes[0]?.sourceKind).toBe("app");
     expect(parsed.routes[0]?.line).toBe(1);
   });
+
+  it("discovers routes inside nested routes.group() and defineController() without duplicates", () => {
+    const source = `
+import { defineController } from "@rovixjs-internal/router";
+
+export function registerApiRoutes(routes: any): void {
+  routes.get("/health", () => ({ statusCode: 200 }));
+  routes.group("/api/v1", (v1: any) => {
+    v1.get("/status", () => ({ statusCode: 200 }));
+    v1.group("/orders", (routes: any) => {
+      routes.post("/", () => ({ statusCode: 201 }));
+    });
+  });
+}
+
+export const usersController = defineController({
+  prefix: "/api/users",
+  routes: {
+    "GET /": "list",
+    "POST /": { action: "create" },
+  },
+});
+`;
+    const parsed = inspectSourceContent(source, "src/features/api/api.route.ts");
+    const routes = parsed.routes.map((r) => `${r.method} ${r.fullPath} (${r.sourceKind})`);
+
+    expect(routes).toContain("GET /health (router)");
+    expect(routes).toContain("GET /api/v1/status (router)");
+    expect(routes).toContain("POST /api/v1/orders (router)");
+    expect(routes).toContain("GET /api/users (controller)");
+    expect(routes).toContain("POST /api/users (controller)");
+    // Ensure shadowed (routes) inside group was not double-counted without its group prefix
+    expect(routes).not.toContain("POST / (router)");
+    expect(routes).not.toContain("GET /status (router)");
+    expect(parsed.routes).toHaveLength(5);
+  });
+
+  it("supports .mjs/.mts component inference and emits JSON errors on invalid inspect flags", () => {
+    const jsParsed = inspectSourceContent(
+      `export class OrdersService { static inject = []; }\nexport function validateOrder() {}\n`,
+      "src/features/orders/orders.service.mjs",
+    );
+    expect(
+      jsParsed.components.some((c) => c.name === "OrdersService" && c.kind === "service"),
+    ).toBe(true);
+    expect(
+      jsParsed.components.some((c) => c.name === "validateOrder" && c.kind === "validator"),
+    ).toBe(true);
+
+    const errRun = spawnSync(process.execPath, [binPath, "inspect", "--max-files=0", "--json"], {
+      encoding: "utf8",
+    });
+    expect(errRun.status).toBe(1);
+    const errPayload = JSON.parse(errRun.stdout) as {
+      command: string;
+      error: string;
+      success: boolean;
+    };
+    expect(errPayload.command).toBe("inspect");
+    expect(errPayload.success).toBe(false);
+    expect(errPayload.error).toContain("Invalid --max-files");
+  });
 });

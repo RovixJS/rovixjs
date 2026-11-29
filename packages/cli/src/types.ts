@@ -86,7 +86,7 @@ export interface CliProtocolHandshake {
   readonly supportedProtocolVersions: readonly string[];
 }
 
-export type InspectedRouteSourceKind = "router" | "app" | "feature" | "route-class";
+export type InspectedRouteSourceKind = "router" | "app" | "feature" | "route-class" | "controller";
 
 export interface InspectedRoute {
   readonly column: number;

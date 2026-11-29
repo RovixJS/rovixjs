@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { access } from "node:fs/promises";
-import { join } from "node:path";
+import { createRequire } from "node:module";
+import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 
 import type {
@@ -21,9 +22,11 @@ const MAX_CLI_BUFFER_BYTES = 4 * 1024 * 1024;
 export interface CliCompatibilityResult {
   readonly cliVersion?: string | undefined;
   readonly compatible: boolean;
+  readonly generators?: readonly GeneratorType[] | undefined;
   readonly message: string;
   readonly protocolVersion?: string | undefined;
   readonly remediation?: string | undefined;
+  readonly styles?: readonly ProgrammingStyle[] | undefined;
 }
 
 export interface CliCommandResult<T> {
@@ -104,8 +107,10 @@ export function checkProtocolCompatibility(
   return {
     cliVersion: handshake.cliVersion,
     compatible: true,
+    generators: handshake.generators,
     message: `CLI v${handshake.cliVersion} (protocol v${handshake.protocolVersion}) is compatible.`,
     protocolVersion: handshake.protocolVersion,
+    styles: handshake.styles,
   };
 }
 
@@ -121,10 +126,12 @@ async function defaultCliRunner(
   cwd: string,
 ): Promise<{ readonly exitCode: number; readonly stderr: string; readonly stdout: string }> {
   try {
+    const needsWindowsBatchShell = process.platform === "win32" && /\.(?:cmd|bat)$/i.test(command);
     const result = await execFileAsync(command, [...args], {
       cwd,
       encoding: "utf8",
       maxBuffer: MAX_CLI_BUFFER_BYTES,
+      shell: needsWindowsBatchShell,
       timeout: DEFAULT_CLI_TIMEOUT_MS,
       windowsHide: true,
     });
@@ -161,27 +168,35 @@ export async function resolveCliExecutable(
     return { argsPrefix: [], executable: trimmed };
   }
 
-  const localJsBin = join(workspaceRoot, "node_modules", "@rovixjs", "cli", "bin", "rovix.js");
-  try {
-    await access(localJsBin);
-    return { argsPrefix: [localJsBin], executable: process.execPath };
-  } catch {
-    // Check internal workspace package path
+  let currentDir = resolve(workspaceRoot);
+  for (;;) {
+    for (const scopeDir of ["@rovixjs", "@rovixjs-internal"]) {
+      const candidate = join(currentDir, "node_modules", scopeDir, "cli", "bin", "rovix.js");
+      try {
+        await access(candidate);
+        return { argsPrefix: [candidate], executable: process.execPath };
+      } catch {
+        // Continue walking ancestor node_modules
+      }
+    }
+
+    const parentDir = dirname(currentDir);
+    if (parentDir === currentDir) {
+      break;
+    }
+    currentDir = parentDir;
   }
 
-  const internalJsBin = join(
-    workspaceRoot,
-    "node_modules",
-    "@rovixjs-internal",
-    "cli",
-    "bin",
-    "rovix.js",
-  );
-  try {
-    await access(internalJsBin);
-    return { argsPrefix: [internalJsBin], executable: process.execPath };
-  } catch {
-    // Fall back to rovix on PATH
+  const require = createRequire(import.meta.url);
+  for (const pkgName of ["@rovixjs/cli/package.json", "@rovixjs-internal/cli/package.json"]) {
+    try {
+      const pkgJsonPath = require.resolve(pkgName);
+      const binPath = join(dirname(pkgJsonPath), "bin", "rovix.js");
+      await access(binPath);
+      return { argsPrefix: [binPath], executable: process.execPath };
+    } catch {
+      // Not resolved via extension dependencies
+    }
   }
 
   return {
