@@ -252,16 +252,18 @@ cp .env.example .env
 
 ### 3. Run Development Server
 \`\`\`bash
-${plan.packageManager} run dev
+${plan.packageManager} run start:dev
 \`\`\`
 
 The server will start listening at \`http://127.0.0.1:3000\`.
 
 ## Available Scripts
 
-- \`${plan.packageManager} run dev\` — Start development server with live reload.
-- \`${plan.packageManager} run build\` — Compile TypeScript source code to \`dist/\`.
-- \`${plan.packageManager} run start\` — Run compiled production build.
+- \`${plan.packageManager} run start\` — Start the application via RovixJS CLI.
+- \`${plan.packageManager} run start:dev\` (or \`dev\`) — Start development server with watch mode.
+- \`${plan.packageManager} run start:debug\` — Start development server with Node.js debugger and watch mode.
+- \`${plan.packageManager} run build\` — Compile TypeScript source code to \`dist/\` via \`rovix build\`.
+- \`${plan.packageManager} run start:prod\` — Run compiled production build (\`rovix start --prod\`).
 - \`${plan.packageManager} run test\` — Run test suite with Vitest.
 - \`${plan.packageManager} run typecheck\` — Verify TypeScript types without emitting code.
 

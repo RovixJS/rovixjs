@@ -40,10 +40,13 @@ export function composePackageJson(plan: ProjectPlan): Record<string, unknown> {
   };
 
   const scripts: Record<string, string> = {
-    build: "tsc",
-    dev: "tsx watch src/server.ts",
+    build: "rovix build",
+    dev: "rovix start --watch",
     generate: "rovix",
-    start: "node dist/src/server.js",
+    start: "rovix start",
+    "start:debug": "rovix start --debug --watch",
+    "start:dev": "rovix start --watch",
+    "start:prod": "rovix start --prod",
     test: "vitest run",
     typecheck: "tsc --noEmit",
   };
