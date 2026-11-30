@@ -1,9 +1,23 @@
 export { runCli } from "./cli.js";
+export {
+  handleBuildCommand,
+  parseBuildArgs,
+  printBuildHelp,
+  runBuild,
+  type BuildRuntimeControl,
+} from "./commands/build.js";
 export { handleDoctorCommand, printDoctorHelp } from "./commands/doctor.js";
 export { handleGenerateCommand, printGenerateHelp } from "./commands/generate.js";
 export { printMainHelp } from "./commands/help.js";
 export { handleInspectCommand, printInspectHelp } from "./commands/inspect.js";
 export { handleProtocolCommand, printProtocolHelp } from "./commands/protocol.js";
+export {
+  handleStartCommand,
+  parseStartArgs,
+  printStartHelp,
+  runStart,
+  type StartRuntimeControl,
+} from "./commands/start.js";
 export { getCliVersion, printCliVersion } from "./commands/version.js";
 export { runDoctor } from "./doctor/index.js";
 export {
@@ -30,6 +44,8 @@ export {
   type GenerateJsonResponse,
 } from "./protocol.js";
 export type {
+  BuildOptions,
+  BuildResult,
   CliCommand,
   CliProtocolCapabilities,
   CliProtocolHandshake,
@@ -49,9 +65,12 @@ export type {
   InspectedRoute,
   InspectedRouteSourceKind,
   InspectedToken,
+  InspectFlagConfig,
   InspectOptions,
   InspectReport,
   ProgrammingStyle,
   ProjectContext,
+  RovixProjectConfig,
+  StartOptions,
 } from "./types.js";
 export { findProjectRoot, resolveProjectContext } from "./utils/project-context.js";

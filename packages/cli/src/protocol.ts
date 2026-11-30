@@ -38,7 +38,7 @@ export async function createProtocolHandshake(): Promise<CliProtocolHandshake> {
     },
     cliVersion,
     command: "protocol",
-    commands: ["generate", "doctor", "inspect", "protocol", "help", "version"],
+    commands: ["start", "build", "generate", "doctor", "inspect", "protocol", "help", "version"],
     generators: SUPPORTED_GENERATOR_TYPES,
     protocolVersion: CLI_PROTOCOL_VERSION,
     styles: SUPPORTED_PROGRAMMING_STYLES,

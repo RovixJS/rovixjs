@@ -1,4 +1,46 @@
-export type CliCommand = "generate" | "doctor" | "inspect" | "protocol" | "help" | "version";
+export type CliCommand =
+  "start" | "build" | "generate" | "doctor" | "inspect" | "protocol" | "help" | "version";
+
+export interface RovixProjectConfig {
+  readonly buildScripts?: readonly string[] | undefined;
+  readonly entry?: string | undefined;
+  readonly prodEntry?: string | undefined;
+  readonly tsconfig?: string | undefined;
+  readonly watchPaths?: readonly string[] | undefined;
+}
+
+export interface BuildOptions {
+  readonly clean?: boolean | undefined;
+  readonly cwd?: string | undefined;
+  readonly tsconfig?: string | undefined;
+  readonly verbose?: boolean | undefined;
+}
+
+export interface BuildResult {
+  readonly durationMs: number;
+  readonly error?: string | undefined;
+  readonly exitCode: number;
+  readonly outDir?: string | undefined;
+  readonly projectRoot: string;
+  readonly success: boolean;
+}
+
+export interface InspectFlagConfig {
+  readonly host: string;
+  readonly mode: "inspect" | "inspect-brk";
+  readonly port: number;
+}
+
+export interface StartOptions {
+  readonly cwd?: string | undefined;
+  readonly entry?: string | undefined;
+  readonly host?: string | undefined;
+  readonly inspect?: InspectFlagConfig | undefined;
+  readonly port?: number | undefined;
+  readonly prod?: boolean | undefined;
+  readonly tsconfig?: string | undefined;
+  readonly watch?: boolean | undefined;
+}
 
 export type GeneratorType =
   | "controller"
