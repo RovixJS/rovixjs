@@ -56,6 +56,8 @@ yarn generate <command> [options]
 
 | Command                                  | Alias                             | Description                                                                                               |
 | :--------------------------------------- | :-------------------------------- | :-------------------------------------------------------------------------------------------------------- |
+| `rovix start [options]`                  | —                                 | Start the application in development, watch, debug, or production (`--prod`) mode                         |
+| `rovix build [options]`                  | —                                 | Compile the application for production via TypeScript (`tsc`) or configured `buildScripts`                |
 | `rovix generate <type> <name> [options]` | `rovix g <type> <name> [options]` | Scaffold a controller, route, service, repository, middleware, guard, validator, or feature               |
 | `rovix doctor [options]`                 | —                                 | Audit project root, dependencies, `tsconfig.json`, environment templates, directory layout, and runtime   |
 | `rovix inspect [options]`                | —                                 | Statically scan workspace routes, features, DI tokens, components, and diagnostics without executing code |
@@ -322,8 +324,59 @@ pnpm exec rovix protocol --json
 
 ---
 
-## 8. Related Documentation
+## 8. Application Startup & Build (`rovix start`, `rovix build`)
+
+`rovix` manages both development and production application lifecycles cleanly across Windows (PowerShell, CMD, Git Bash), Linux, and macOS:
+
+### Development, Watch, and Debug Modes
+
+```bash
+# Start development server
+pnpm exec rovix start
+
+# Start with debounced file watching & automatic restart
+pnpm exec rovix start --watch
+
+# Start with Node.js inspector bound safely to 127.0.0.1:9229
+pnpm exec rovix start --debug
+pnpm exec rovix start --debug --watch
+
+# Override port, host, or entry file
+pnpm exec rovix start --port 4000 --host 0.0.0.0
+pnpm exec rovix start --inspect=127.0.0.1:9230 --entry src/server.ts
+```
+
+### Production Build & Startup
+
+```bash
+# Compile TypeScript source code to dist/ (add --clean to wipe outDir first)
+pnpm exec rovix build
+pnpm exec rovix build --clean
+
+# Execute compiled production entry point (sets NODE_ENV=production)
+pnpm exec rovix start --prod
+```
+
+### Custom Build & Entry Configuration (`package.json` `"rovix"` or `rovix.config.json`)
+
+Projects using custom bundlers (such as Vite SSR) can declare optional `"rovix"` metadata in `package.json`:
+
+```json
+{
+  "rovix": {
+    "entry": "src/server/main.ts",
+    "prodEntry": "dist/server/main.js",
+    "buildScripts": ["build:client", "build:server"],
+    "watchPaths": ["src"]
+  }
+}
+```
+
+---
+
+## 9. Related Documentation
 
 - [RovixJS CLI Documentation & Practical Tutorials](../../docs/architecture/cli.md)
 - [`create-rovixjs` Initializer README](../create-rovixjs/README.md)
 - [Phase 09 CLI Architecture (ADR-032)](../../docs/architecture/adr/adr-032-phase-09-cli-architecture.md)
+- [Official CLI Startup & Build (ADR-038)](../../docs/architecture/adr/adr-038-official-cli-application-startup-and-build.md)

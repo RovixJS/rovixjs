@@ -16,6 +16,7 @@ Phase 10 commit: `c51111c` (`perf(core): implement benchmarking and optimize fra
 Phase 11 website progress commit: `4bbcf07` (`feat(docs): automated compilation and execution tests for documentation examples`) in the independent `rovixjs-website` repository
 Phase 11 documentation & DX audit commit: `21c1712` (`docs(phase-12): record complete content and developer experience audit`, recorded in `docs/development/phase-12-content-dx-audit.md` — belongs to Phase 11 Documentation per `ROADMAP.md`)
 Phase 12 VS Code extension & CLI protocol: Completed and extracted to standalone repository https://github.com/RovixJS/rovixjs-vscode (`packages/cli` protocol `v1.0.0` retained in-repo, `docs/development/phase-12-vscode-extension.md`, `ADR-037`)
+Official CLI Startup & Build System: Implemented `rovix start` (`--watch`, `--debug`/`--inspect`, `--prod`, `--port`, `--host`, `--entry`) and `rovix build` (`--clean`, `--tsconfig`, `buildScripts`), updated `create-rovixjs` starter scripts, integrated with `rovixjs-website` backend (`ADR-038`)
 
 ## Current state
 

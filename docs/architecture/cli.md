@@ -4,7 +4,7 @@ This guide documents the official RovixJS command-line tools—**`create-rovixjs
 
 > **Authority & Workspace Note**
 >
-> Architectural decisions and specifications for the CLI live in [Phase 09 CLI & Project Generator Design](./phase-09-cli-project-generator-design.md), [ADR-032](./adr/adr-032-phase-09-cli-architecture.md), and [ADR-036](./adr/adr-036-phase-09-cli-starter-generator-modernization.md).
+> Architectural decisions and specifications for the CLI live in [Phase 09 CLI & Project Generator Design](./phase-09-cli-project-generator-design.md), [ADR-032](./adr/adr-032-phase-09-cli-architecture.md), [ADR-036](./adr/adr-036-phase-09-cli-starter-generator-modernization.md), and [ADR-038](./adr/adr-038-official-cli-application-startup-and-build.md).
 >
 > RovixJS packages are currently unpublished at version `0.0.0`. Inside the workspace, `create-rovixjs` defaults to the private `@rovixjs-internal/*` package scope unless `--package-scope @rovixjs` or `ROVIXJS_PUBLIC_PACKAGES=true` is set, while `rovix generate` automatically detects the scope declared in your project's `package.json`.
 
@@ -37,12 +37,12 @@ RovixJS separates initial project creation from ongoing in-project developer too
 | Package | Executable | Purpose |
 | :--- | :--- | :--- |
 | `create-rovixjs` | `create-rovixjs` | Standalone project initializer. Runs an interactive wizard or non-interactive flags/JSON plans, stages files safely in the destination parent directory, and optionally installs dependencies and initializes Git. |
-| `@rovixjs/cli` (`@rovixjs-internal/cli`) | `rovix` | Project-level developer CLI installed as a `devDependency` in generated projects. Generates typed TypeScript components (`rovix generate`) and audits project health (`rovix doctor`). |
+| `@rovixjs/cli` (`@rovixjs-internal/cli`) | `rovix` | Project-level developer CLI installed as a `devDependency` in generated projects. Runs and builds applications (`rovix start`, `rovix build`), generates typed TypeScript components (`rovix generate`), statically inspects workspaces (`rovix inspect`), and audits project health (`rovix doctor`). |
 
 ### Key Design Principles
 
 1. **Zero third-party runtime dependencies**: Both CLIs use only Node.js built-in modules (`node:fs/promises`, `node:path`, `node:readline/promises`, `node:util`, `node:child_process`, `node:crypto`).
-2. **No lifecycle command wrappers**: Standard application commands (`dev`, `build`, `start`, `test`, `typecheck`, `db:*`) live directly in `package.json` scripts rather than behind `rovix dev` or `rovix build`.
+2. **Unified application startup & build lifecycle (`ADR-038`)**: Standard project scripts (`start`, `start:dev`, `start:debug`, `start:prod`, `build`) delegate directly to the single official `rovix` CLI (`rovix start`, `rovix build`), with zero shell-command concatenation and safe `SIGINT`/`SIGTERM` child-process cleanup.
 3. **No mandatory decorators or runtime reflection**: Generated code follows RovixJS's feature-oriented, function-first hybrid architecture with optional constructor injection via `static readonly inject = [...] as const`.
 4. **Transactional safety**: `create-rovixjs` never merges into non-empty directories, and `rovix generate` never overwrites existing files unless you explicitly pass `--overwrite`.
 
@@ -245,10 +245,111 @@ Creates a new RovixJS project in a new or empty directory using sibling-director
 
 | Command | Alias | Description |
 | :--- | :--- | :--- |
+| `rovix start [options]` | — | Start the application in development, watch (`--watch`), debug (`--debug`), or production (`--prod`) mode |
+| `rovix build [options]` | — | Compile the TypeScript project to `dist/` (or execute configured `rovix.buildScripts`) |
 | `rovix generate <type> <name> [options]` | `rovix g <type> <name> [options]` | Generate a typed RovixJS component (`controller`, `route`, `service`, `repository`, `middleware`, `guard`, `validator`, or `feature`) |
 | `rovix doctor [options]` | — | Run read-only diagnostics on project root, dependencies, `tsconfig.json`, `.env` files, directory layout, and Node.js runtime |
+| `rovix inspect [options]` | — | Statically scan workspace routes, features, DI tokens, and diagnostics without executing code |
+| `rovix protocol [options]` | — | Output CLI protocol version (`v1.0.0`) and capabilities |
 | `rovix help` | `--help`, `-h` | Display main CLI help |
 | `rovix version` | `--version`, `-v` | Display installed `rovix` CLI version |
+
+### `rovix start` Options
+
+| Flag | Short | Values / Type | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `--watch` | `-w` | boolean | `false` | Watch source files and restart cleanly on changes |
+| `--debug` | — | `[port\|host:port]` | `127.0.0.1:9229` | Enable Node.js inspector bound to loopback by default |
+| `--inspect` | — | `[port\|host:port]` | `127.0.0.1:9229` | Enable Node.js inspector (alias for `--debug`) |
+| `--inspect-brk` | — | `[port\|host:port]` | `127.0.0.1:9229` | Enable Node.js inspector and break before user code |
+| `--prod` | — | boolean | `false` | Execute compiled production build and set `NODE_ENV=production` |
+| `--port` | `-p` | `0..65535` | — | Override `PORT` environment variable for the application |
+| `--host` | `-H` | hostname / IP | — | Override `HOST` environment variable for the application |
+| `--entry` | `-e` | relative path | Auto-detected | Explicit entry point (`src/server.ts`, `src/main.ts`, etc.) |
+| `--tsconfig` | — | relative path | `tsconfig.json` | Custom TypeScript configuration file |
+| `--cwd` | — | directory path | Current directory | Target project directory |
+| `--help` | `-h` | boolean | — | Display `rovix start` help |
+
+### `rovix build` Options
+
+| Flag | Short | Values / Type | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `--clean` | — | boolean | `false` | Remove configured `outDir` before compiling |
+| `--tsconfig` | `-p` | relative path | `tsconfig.json` | Custom TypeScript configuration file |
+| `--cwd` | — | directory path | Current directory | Target project directory |
+| `--verbose` | — | boolean | `false` | Print resolved compiler details |
+| `--help` | `-h` | boolean | — | Display `rovix build` help |
+
+### Running Both Functional and Class-Based Applications with `rovix start`
+
+Both architectural styles work identically with `rovix start`, `rovix build`, and `rovix start --prod`:
+
+```ts
+// Functional entry pattern (e.g., src/functional-entry.ts)
+import assert from "node:assert/strict";
+import { createApplication } from "@rovixjs-internal/node";
+
+const app = createApplication({ bodyParser: true });
+app.get("/health/live", (ctx) => ctx.json({ mode: "functional", ok: true }));
+
+const addr = await app.listen(0, "127.0.0.1");
+const res = await fetch(`http://${addr.host}:${String(addr.port)}/health/live`);
+assert.equal(res.status, 200);
+await app.shutdown();
+```
+
+```ts
+// Class-based controller + constructor DI pattern (e.g., src/class-entry.ts)
+import assert from "node:assert/strict";
+import { defineFeature } from "@rovixjs-internal/core";
+import { createApplication, type NodeHttpRequest } from "@rovixjs-internal/node";
+import type { RouteContext } from "@rovixjs-internal/router";
+
+class GreetingService {
+  getGreeting(): string {
+    return "Hello from class-based DI!";
+  }
+}
+
+class GreetingController {
+  static readonly inject = [GreetingService] as const;
+  readonly #service: GreetingService;
+
+  constructor(service: GreetingService) {
+    this.#service = service;
+  }
+
+  index(ctx: RouteContext<NodeHttpRequest>) {
+    return ctx.json({ message: this.#service.getGreeting() });
+  }
+}
+
+const greetingFeature = defineFeature({
+  name: "greeting",
+  providers: [GreetingService, GreetingController],
+  routes: {
+    controller: GreetingController,
+    prefix: "/api/greeting",
+    routes: {
+      "GET /": "index",
+    },
+  },
+});
+
+const app = createApplication({
+  features: [greetingFeature],
+});
+
+const addr = await app.listen(0, "127.0.0.1");
+const res = await fetch(`http://${addr.host}:${String(addr.port)}/api/greeting`);
+assert.equal(res.status, 200);
+await app.shutdown();
+```
+
+### Cross-Platform Compatibility (Windows, Linux, macOS)
+
+- **Windows (PowerShell, CMD, Git Bash)**: Uses `process.execPath` directly with `pathToFileURL()` for ESM loaders (`tsx/esm`) and `ComSpec` without unsafe shell interpolation, while enforcing path-traversal boundaries on Windows backslashes and drive paths.
+- **Linux & macOS**: Uses recursive `fs.watch` with automatic per-directory fallback on older kernels, debounced restarts, and clean `SIGINT`/`SIGTERM` forwarding with `SIGKILL` fallback so zero orphan processes remain.
 
 ---
 
@@ -1939,6 +2040,9 @@ pnpm exec rovix generate service users
 | `Error: Unknown generator type "..."` | Unsupported generator name (e.g., `module`, `dto`) | Run `rovix generate --help` to see the 8 supported types (`controller`, `route`, `service`, `repository`, `middleware`, `guard`, `validator`, `feature`). |
 | `Mixed package scopes detected` in `rovix doctor` | Mixing `@rovixjs/*` and `@rovixjs-internal/*` packages | Align all RovixJS packages in `package.json` to a single scope. |
 | `503 Service Unavailable` on `/health/ready` in Database Starter | Database server is stopped, unreachable, or `DATABASE_URL` / `MONGODB_URI` is wrong | Start your database service, verify `.env` / environment variables, and run migrations if needed. |
+| `Error: Compiled production entry point was not found.` | Running `rovix start --prod` before compiling TypeScript output | Run `rovix build` first to compile `dist/`, then run `rovix start --prod`. |
+| `Error: Cannot execute TypeScript entry ... without "tsx" or "typescript"` | Missing both `tsx` and `typescript` devDependencies | Install `tsx` and `typescript` (`pnpm add -D tsx typescript`). |
+| `Cannot combine "--prod" with "--watch"` | Passed both `--prod` and `--watch` to `rovix start` | Use `rovix start --watch` for development or `rovix build && rovix start --prod` for production. |
 
 ---
 
@@ -1952,9 +2056,9 @@ No. Run `create-rovixjs` via `npx` / `pnpm create` / `npm create` / `yarn create
 
 `--starter` chooses the application template (`minimal` vs `database`). Only when `--starter database` is chosen does `--database` select your ORM/ODM (`prisma`, `drizzle`, or `mongoose`), and `--dialect` selects your SQL engine (`postgresql`, `mysql`, or `sqlite`).
 
-**Why are there no `rovix dev`, `rovix build`, or `rovix test` commands?**
+**Does `rovix` support application startup and builds directly?**
 
-Per [ADR-032](./adr/adr-032-phase-09-cli-architecture.md), RovixJS does not wrap standard Node.js/TypeScript lifecycle tools. Your `package.json` already provides direct `dev`, `build`, `start`, `test`, and `typecheck` scripts.
+Yes. Per [ADR-038](./adr/adr-038-official-cli-application-startup-and-build.md), `rovix start` (with `--watch`, `--debug`, `--prod`, `--port`, `--host`) and `rovix build` (with `--clean`, `--tsconfig`) are first-class commands of the single official `rovix` executable. Generated `package.json` scripts (`start`, `start:dev`, `start:debug`, `start:prod`, `build`) invoke them automatically.
 
 **Can I mix functional routes and class-based controllers?**
 
