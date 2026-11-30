@@ -57,10 +57,15 @@ describe("create-rovixjs template rendering", () => {
     expect(deps["@rovixjs-internal/validation"]).toBeDefined();
     expect(deps["@rovixjs-internal/database"]).toBeUndefined();
 
-    // Verify scripts include rovix generate binary and use dist/src/server.js
+    // Verify scripts use official rovix start / build / generate CLI commands
     expect(scripts["generate"]).toBe("rovix");
     expect(devDeps["@rovixjs-internal/cli"]).toBe("^0.0.0");
-    expect(scripts["start"]).toBe("node dist/src/server.js");
+    expect(scripts["start"]).toBe("rovix start");
+    expect(scripts["start:dev"]).toBe("rovix start --watch");
+    expect(scripts["start:debug"]).toBe("rovix start --debug --watch");
+    expect(scripts["start:prod"]).toBe("rovix start --prod");
+    expect(scripts["build"]).toBe("rovix build");
+    expect(scripts["dev"]).toBe("rovix start --watch");
 
     // Verify app.ts contains securityPreset with maxRequests
     const appFile = files.find((f) => f.path === "src/app.ts");

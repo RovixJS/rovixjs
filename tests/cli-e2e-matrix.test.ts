@@ -142,7 +142,11 @@ describe("Phase 09.4 End-to-End Verification Matrix", () => {
 
           expect(manifest.name).toBe(config.name);
           expect(manifest.type).toBe("module");
-          expect(manifest.scripts["build"]).toBe("tsc");
+          expect(manifest.scripts["build"]).toBe("rovix build");
+          expect(manifest.scripts["start"]).toBe("rovix start");
+          expect(manifest.scripts["start:dev"]).toBe("rovix start --watch");
+          expect(manifest.scripts["start:debug"]).toBe("rovix start --debug --watch");
+          expect(manifest.scripts["start:prod"]).toBe("rovix start --prod");
           expect(manifest.scripts["generate"]).toBe("rovix");
           expect(manifest.scripts["test"]).toBe("vitest run");
           expect(manifest.devDependencies["@rovixjs-internal/cli"]).toBe("^0.0.0");
