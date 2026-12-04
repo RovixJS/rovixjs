@@ -1,10 +1,10 @@
 # Project Status
 
-Last verified: 2026-11-29
+Last verified: 2026-12-04
 
-Latest completed delivery: Phase 12 - VS Code Extension & CLI JSON Protocol Hardening [Verified]
+Latest completed delivery: Phase 13 - Public npm Release Preparation (`0.1.0`) [Verified Locally; Pending npm Auth for Publish]
 
-Current active delivery: Phase 12 VS Code Extension [Completed] (Phase 13 Release Preparation deferred pending owner gates)
+Current active delivery: Phase 13 Public npm Release (`@rovixjs/*` & `create-rovixjs` at `0.1.0`)
 
 Phase 05 commit: `43a9deb0c036eb948d55c5bac20d198b93ffebe9` (`feat(router): implement routing and middleware engine`)
 Phase 06 commit: `dfe12a7135ae4a4feeb1bd1092ab480ee9616d97` (`feat(core): implement phase 06 dependency injection and feature system`)
@@ -32,7 +32,7 @@ Phase 08.4 establishes the official Mongoose adapter package `@rovixjs-internal/
 
 Phase 05 remains complete for its assigned manual-engine scope. File-route discovery and the deterministic production route-manifest compiler remain owner-gated under `ROUTE-010` and `OPEN-004`.
 
-All current `@rovixjs-internal/*` packages are private at `0.0.0`. Their names and APIs are reversible prototypes, not public release or compatibility commitments.
+All 15 framework packages (`@rovixjs/core`, `@rovixjs/http`, `@rovixjs/router`, `@rovixjs/node`, `@rovixjs/validation`, `@rovixjs/security`, `@rovixjs/database`, `@rovixjs/db-prisma`, `@rovixjs/db-drizzle`, `@rovixjs/db-mongoose`, `@rovixjs/logger-pino`, `@rovixjs/observability`, `@rovixjs/testing`, `@rovixjs/cli`, and `create-rovixjs`) are configured at `0.1.0` with MIT licensing, `engines.node >= 20.18.0`, and public npm exports (`publishConfig.access = "public"`). Note: historical Phase 01–12 sections below retain their original `@rovixjs-internal/*` prototype terminology as historical evidence.
 
 ## Completed phases
 

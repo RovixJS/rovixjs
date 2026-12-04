@@ -30,7 +30,7 @@
 
 ```ts
 import assert from "node:assert/strict";
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 
 const app = createApplication();
 app.get("/health", (ctx) => ctx.json({ ok: true }));
@@ -59,7 +59,7 @@ Because `static readonly inject` has zero runtime reflection hooks, instantiate 
 **File:** `src/orders.service.ts`
 
 ```ts
-import { createToken } from "@rovixjs-internal/core";
+import { createToken } from "@rovixjs/core";
 
 export interface PaymentClient {
   charge(amount: number): Promise<boolean>;
@@ -112,7 +112,7 @@ import {
   defineFeature,
   defineProvider,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 import { OrdersService, PAYMENT_TOKEN } from "./orders.service.js";
 
 const ORDERS_SERVICE_TOKEN = createToken<OrdersService>("OrdersService");
@@ -157,8 +157,8 @@ You can also disable entire background features in tests with `{ action: "disabl
 **File:** `src/test-router-helper.ts`
 
 ```ts
-import type { HttpRequest } from "@rovixjs-internal/http";
-import { createRouter } from "@rovixjs-internal/router";
+import type { HttpRequest } from "@rovixjs/http";
+import { createRouter } from "@rovixjs/router";
 
 export function buildRequest(method: string, url: string, jsonPayload?: unknown): HttpRequest {
   const bytes =
@@ -206,7 +206,7 @@ console.log(res.statusCode, res.body);
 
 ```ts
 import assert from "node:assert/strict";
-import { ApplicationInitializationError, createApplication } from "@rovixjs-internal/core";
+import { ApplicationInitializationError, createApplication } from "@rovixjs/core";
 
 const app = createApplication({
   configuration: {
@@ -229,14 +229,14 @@ assert.equal(app.state, "failed");
 
 ```ts
 import assert from "node:assert/strict";
-import { createDatabaseHealthCheck, createMockDatabaseAdapter } from "@rovixjs-internal/database";
-import type { HttpRequest } from "@rovixjs-internal/http";
-import { createApplication } from "@rovixjs-internal/node";
+import { createDatabaseHealthCheck, createMockDatabaseAdapter } from "@rovixjs/database";
+import type { HttpRequest } from "@rovixjs/http";
+import { createApplication } from "@rovixjs/node";
 import {
   InMemorySpanExporter,
   createObservabilityManager,
   observability,
-} from "@rovixjs-internal/observability";
+} from "@rovixjs/observability";
 
 const adapter = createMockDatabaseAdapter({ name: "test-db", shouldFailPing: true });
 const conn = await adapter.connect({});
@@ -295,19 +295,19 @@ import {
   type ApplicationOverride,
   type FeatureHandlerContext,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 import {
   NotFoundError,
   createApplication,
   type NodeHttpRequest,
   type RouteContext,
-} from "@rovixjs-internal/node";
+} from "@rovixjs/node";
 import {
   createValidationMiddleware,
   getValidatedData,
   type ValidatedRequestData,
   type ValidationSchema,
-} from "@rovixjs-internal/validation";
+} from "@rovixjs/validation";
 
 export interface Task {
   readonly id: string;
@@ -466,9 +466,9 @@ console.log("All Task API unit and HTTP tests passed.");
 
 ---
 
-## 7. Official Testing Package (`@rovixjs-internal/testing`)
+## 7. Official Testing Package (`@rovixjs/testing`)
 
-For reusable test harnesses, socket-free request injection across full feature/DI applications, typed override helpers, leak/cleanup verification, and adapter conformance suites, use `@rovixjs-internal/testing`:
+For reusable test harnesses, socket-free request injection across full feature/DI applications, typed override helpers, leak/cleanup verification, and adapter conformance suites, use `@rovixjs/testing`:
 
 - `createTestApplication(options)` & `withTestApplication(options, fn)` — Boots an isolated RovixJS application (Core DI, features, controllers, `bodyParser`, `observability`, RFC 7807 error boundary) without binding a TCP port until `.listen()` is called.
 - `withTestServer(app, fn)` — Runs an existing `createApplication()` instance on ephemeral port `0` (`127.0.0.1`) and guarantees `shutdown()` + clean state assertions in `finally`.
@@ -483,13 +483,8 @@ For reusable test harnesses, socket-free request injection across full feature/D
 ```ts
 import assert from "node:assert/strict";
 
-import {
-  createToken,
-  defineFeature,
-  defineProvider,
-  type ProviderDefinition,
-} from "@rovixjs-internal/core";
-import type { NodeHttpRequest, RouteContext } from "@rovixjs-internal/node";
+import { createToken, defineFeature, defineProvider, type ProviderDefinition } from "@rovixjs/core";
+import type { NodeHttpRequest, RouteContext } from "@rovixjs/node";
 import {
   assertJsonResponse,
   createFakeClock,
@@ -497,7 +492,7 @@ import {
   createTestLogger,
   overrideValue,
   withTestApplication,
-} from "@rovixjs-internal/testing";
+} from "@rovixjs/testing";
 
 const CLOCK_TOKEN = createToken<{ now(): string }>("Clock");
 
@@ -554,7 +549,7 @@ assert.ok(logger.entries.length > 0);
 leakDetector.assertNoLeaks();
 ```
 
-See the [`@rovixjs-internal/testing` README](../../packages/testing/README.md) for complete examples.
+See the [`@rovixjs/testing` README](../../packages/testing/README.md) for complete examples.
 
 ---
 

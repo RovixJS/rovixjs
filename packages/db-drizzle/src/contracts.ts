@@ -1,9 +1,9 @@
-import type { Token } from "@rovixjs-internal/core";
+import type { Token } from "@rovixjs/core";
 import type {
   DatabaseConnection,
   DatabaseConnectionOptions,
   DatabaseKind,
-} from "@rovixjs-internal/database";
+} from "@rovixjs/database";
 
 export interface DrizzleDatabaseLike {
   readonly $client?: unknown;

@@ -1,15 +1,15 @@
 # RovixJS Documentation Versioning & Compatibility Policy
 
-Status: Active Pre-Release Documentation Baseline (`0.0.0`)
+Status: Active Public Pre-Release Documentation Baseline (`0.1.0`)
 
 ## 1. Current Version Channel
 
-RovixJS is currently an **unpublished pre-release workspace** (`0.0.0` across all 15 packages under `@rovixjs-internal/*` plus `create-rovixjs`). No `v1.0.0` release or public npm publication exists yet (`REL-001`, `OPEN-006`).
+RovixJS is published on public npm under the `@rovixjs/*` scope (plus unscoped `create-rovixjs`) at version **`0.1.0`** (`public-prerelease`).
 
-| Channel                              | Package Scope                            | Version               | Stability                          | Verification Target                             |
-| :----------------------------------- | :--------------------------------------- | :-------------------- | :--------------------------------- | :---------------------------------------------- |
-| **`dev` (Current)**                  | `@rovixjs-internal/*` (`create-rovixjs`) | `0.0.0`               | Experimental / Active Development  | Built workspace `dist` + packed `.tgz` consumer |
-| **Future Public Release (Phase 13)** | Pending owner decision (`OPEN-006`)      | SemVer via Changesets | Deferred to Phase 13 release gates | Public npm registry artifacts                   |
+| Channel                      | Package Scope                   | Version | Stability                   | Verification Target                             |
+| :--------------------------- | :------------------------------ | :------ | :-------------------------- | :---------------------------------------------- |
+| **`0.1.0` (Current Public)** | `@rovixjs/*` (`create-rovixjs`) | `0.1.0` | Pre-1.0 Public Release      | Public npm packages + workspace `pnpm validate` |
+| **Future `1.0.0` Stable**    | `@rovixjs/*` (`create-rovixjs`) | SemVer  | Stability gates (`REL-001`) | Public npm registry artifacts                   |
 
 For machine-readable version metadata consumed by documentation tools and website builds, see [versions.json](./versions.json).
 
@@ -26,35 +26,35 @@ For machine-readable version metadata consumed by documentation tools and websit
 
 ---
 
-## 3. Package Inventory (`0.0.0` Workspace Baseline)
+## 3. Package Inventory (`0.1.0` Public Baseline)
 
-| Package                   | Workspace Name                    | Runtime Dependencies                         | Peer Dependencies (Optional) |
-| :------------------------ | :-------------------------------- | :------------------------------------------- | :--------------------------- |
-| `packages/core`           | `@rovixjs-internal/core`          | Zero                                         | —                            |
-| `packages/http`           | `@rovixjs-internal/http`          | Zero                                         | —                            |
-| `packages/router`         | `@rovixjs-internal/router`        | `http`                                       | —                            |
-| `packages/node`           | `@rovixjs-internal/node`          | `core`, `http`, `router`                     | —                            |
-| `packages/validation`     | `@rovixjs-internal/validation`    | Zero                                         | —                            |
-| `packages/security`       | `@rovixjs-internal/security`      | `core`, `http`                               | —                            |
-| `packages/database`       | `@rovixjs-internal/database`      | `core`                                       | —                            |
-| `packages/db-prisma`      | `@rovixjs-internal/db-prisma`     | `core`, `database`                           | `@prisma/client`             |
-| `packages/db-drizzle`     | `@rovixjs-internal/db-drizzle`    | `core`, `database`                           | `drizzle-orm`                |
-| `packages/db-mongoose`    | `@rovixjs-internal/db-mongoose`   | `core`, `database`                           | `mongoose`                   |
-| `packages/logger-pino`    | `@rovixjs-internal/logger-pino`   | `core`, `http`                               | `pino`                       |
-| `packages/observability`  | `@rovixjs-internal/observability` | `core`, `http`                               | —                            |
-| `packages/testing`        | `@rovixjs-internal/testing`       | `core`, `http`, `router`, `node`, `database` | —                            |
-| `packages/create-rovixjs` | `create-rovixjs`                  | Zero                                         | —                            |
-| `packages/cli`            | `@rovixjs-internal/cli`           | Zero                                         | —                            |
+| Package                   | npm Package Name         | Runtime Dependencies                         | Peer Dependencies (Optional) |
+| :------------------------ | :----------------------- | :------------------------------------------- | :--------------------------- |
+| `packages/core`           | `@rovixjs/core`          | Zero                                         | —                            |
+| `packages/http`           | `@rovixjs/http`          | Zero                                         | —                            |
+| `packages/router`         | `@rovixjs/router`        | `http`                                       | —                            |
+| `packages/node`           | `@rovixjs/node`          | `core`, `http`, `router`                     | —                            |
+| `packages/validation`     | `@rovixjs/validation`    | `http`                                       | —                            |
+| `packages/security`       | `@rovixjs/security`      | `http`                                       | —                            |
+| `packages/database`       | `@rovixjs/database`      | `core`                                       | —                            |
+| `packages/db-prisma`      | `@rovixjs/db-prisma`     | `core`, `database`                           | `@prisma/client`             |
+| `packages/db-drizzle`     | `@rovixjs/db-drizzle`    | `core`, `database`                           | `drizzle-orm`                |
+| `packages/db-mongoose`    | `@rovixjs/db-mongoose`   | `core`, `database`                           | `mongoose`                   |
+| `packages/logger-pino`    | `@rovixjs/logger-pino`   | `core`, `http`                               | `pino`, `pino-pretty`        |
+| `packages/observability`  | `@rovixjs/observability` | `core`, `http`                               | —                            |
+| `packages/testing`        | `@rovixjs/testing`       | `core`, `http`, `router`, `node`, `database` | —                            |
+| `packages/create-rovixjs` | `create-rovixjs`         | Zero                                         | —                            |
+| `packages/cli`            | `@rovixjs/cli`           | Zero                                         | —                            |
 
 ---
 
 ## 4. Future Versioned Docs Workflow
 
-When RovixJS enters prerelease and stable public channels (Phase 13, driven by Changesets per `REL-002`):
+When RovixJS ships subsequent releases (driven by Changesets per `REL-002`):
 
 1. Each tagged release line (`0.x`, `1.x`) freezes its corresponding documentation snapshot and `versions.json` entry.
 2. Breaking changes increment the major (or `0.x` minor) version, update migration notes, and must pass `pnpm verify:docs` against the tagged package artifacts before publication (`REL-004`).
-3. Documentation pages always display the active version channel badge (`0.0.0-dev`) so readers never confuse workspace prototypes with published npm releases.
+3. Documentation pages always display the active version channel badge (`0.1.0`) so readers know the exact published npm release line.
 
 ---
 

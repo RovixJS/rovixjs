@@ -12,7 +12,7 @@ import {
 import { redactSecrets, resolveRedaction } from "./redact.js";
 import { frameworkErrorSerializer, requestSerializer, responseSerializer } from "./serializers.js";
 
-import type { CoreLogger } from "@rovixjs-internal/core";
+import type { CoreLogger } from "@rovixjs/core";
 import type { Logger as PinoLogger, LoggerOptions as PinoOptions } from "pino";
 
 const validLevels = new Set<string>(["trace", "debug", "info", "warn", "error", "fatal", "silent"]);
@@ -59,7 +59,7 @@ function loadPino(): (options?: PinoOptions, destination?: unknown) => PinoLogge
     return cachedPino;
   } catch (cause) {
     throw new Error(
-      "The 'pino' package is required by @rovixjs-internal/logger-pino but was not found. Please install it using: npm install pino",
+      "The 'pino' package is required by @rovixjs/logger-pino but was not found. Please install it using: npm install pino",
       { cause },
     );
   }

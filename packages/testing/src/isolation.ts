@@ -1,6 +1,6 @@
 import { AssertionError } from "node:assert/strict";
 
-import type { CleanupFailure } from "@rovixjs-internal/core";
+import type { CleanupFailure } from "@rovixjs/core";
 
 /**
  * Disposable resource tracked by {@link ResourceTracker}.

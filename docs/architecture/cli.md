@@ -6,7 +6,7 @@ This guide documents the official RovixJS command-line tools—**`create-rovixjs
 >
 > Architectural decisions and specifications for the CLI live in [Phase 09 CLI & Project Generator Design](./phase-09-cli-project-generator-design.md), [ADR-032](./adr/adr-032-phase-09-cli-architecture.md), [ADR-036](./adr/adr-036-phase-09-cli-starter-generator-modernization.md), and [ADR-038](./adr/adr-038-official-cli-application-startup-and-build.md).
 >
-> RovixJS packages are currently unpublished at version `0.0.0`. Inside the workspace, `create-rovixjs` defaults to the private `@rovixjs-internal/*` package scope unless `--package-scope @rovixjs` or `ROVIXJS_PUBLIC_PACKAGES=true` is set, while `rovix generate` automatically detects the scope declared in your project's `package.json`.
+> RovixJS packages are released under the `@rovixjs/*` scope (plus unscoped `create-rovixjs`) at version `0.1.0`. `create-rovixjs` defaults to `@rovixjs` unless `--package-scope @rovixjs-internal` or `ROVIXJS_INTERNAL_PACKAGES=true` is passed, while `rovix generate` automatically detects the scope declared in your project's `package.json`.
 
 ---
 
@@ -37,7 +37,7 @@ RovixJS separates initial project creation from ongoing in-project developer too
 | Package | Executable | Purpose |
 | :--- | :--- | :--- |
 | `create-rovixjs` | `create-rovixjs` | Standalone project initializer. Runs an interactive wizard or non-interactive flags/JSON plans, stages files safely in the destination parent directory, and optionally installs dependencies and initializes Git. |
-| `@rovixjs/cli` (`@rovixjs-internal/cli`) | `rovix` | Project-level developer CLI installed as a `devDependency` in generated projects. Runs and builds applications (`rovix start`, `rovix build`), generates typed TypeScript components (`rovix generate`), statically inspects workspaces (`rovix inspect`), and audits project health (`rovix doctor`). |
+| `@rovixjs/cli` | `rovix` | Project-level developer CLI installed as a `devDependency` in generated projects. Runs and builds applications (`rovix start`, `rovix build`), generates typed TypeScript components (`rovix generate`), statically inspects workspaces (`rovix inspect`), and audits project health (`rovix doctor`). |
 
 ### Key Design Principles
 
@@ -52,7 +52,7 @@ RovixJS separates initial project creation from ongoing in-project developer too
 
 ### Prerequisites
 
-- **Node.js**: `>= 18.3.0` (Node.js 20 LTS or 22+ LTS recommended).
+- **Node.js**: `>= 20.18.0` (Node.js 20.18+ or 22+ LTS recommended).
 - **Package manager**: `pnpm` (recommended), `npm`, or `yarn`.
 
 ### Running `create-rovixjs` (No Global Install Needed)
@@ -79,7 +79,7 @@ yarn create rovixjs my-api
 
 ### Running `rovix` Inside a Project
 
-Projects scaffolded by `create-rovixjs` already include `@rovixjs-internal/cli` (or `@rovixjs/cli`) in `devDependencies` and a `"generate": "rovix"` script in `package.json`. Global installation is not required.
+Projects scaffolded by `create-rovixjs` already include `@rovixjs/cli` (or `@rovixjs/cli`) in `devDependencies` and a `"generate": "rovix"` script in `package.json`. Global installation is not required.
 
 If you are adding the CLI manually to an existing RovixJS project:
 
@@ -205,7 +205,7 @@ You can combine `--plan ./project.plan.json --dry-run` to preview the file count
 | `--plan <file.json>` | — | file path | — | Load a declarative JSON `ProjectPlan` (runs non-interactively) |
 | `--yes` | `-y` | boolean | `false` | Skip interactive wizard and accept flag/default choices |
 | `--dry-run` | — | boolean | `false` | Validate and simulate scaffolding without writing to disk |
-| `--package-scope <scope>` | — | `@rovixjs` \| `@rovixjs-internal` | `@rovixjs-internal` *(unless `ROVIXJS_PUBLIC_PACKAGES=true`)* | Override framework package import scope |
+| `--package-scope <scope>` | — | `@rovixjs` \| `@rovixjs-internal` | `@rovixjs` *(unless `ROVIXJS_INTERNAL_PACKAGES=true`)* | Override framework package import scope |
 | `--help` | `-h` | boolean | — | Display help message |
 | `--version` | `-v` | boolean | — | Display `create-rovixjs` version |
 
@@ -287,7 +287,7 @@ Both architectural styles work identically with `rovix start`, `rovix build`, an
 ```ts
 // Functional entry pattern (e.g., src/functional-entry.ts)
 import assert from "node:assert/strict";
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 
 const app = createApplication({ bodyParser: true });
 app.get("/health/live", (ctx) => ctx.json({ mode: "functional", ok: true }));
@@ -301,9 +301,9 @@ await app.shutdown();
 ```ts
 // Class-based controller + constructor DI pattern (e.g., src/class-entry.ts)
 import assert from "node:assert/strict";
-import { defineFeature } from "@rovixjs-internal/core";
-import { createApplication, type NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouteContext } from "@rovixjs-internal/router";
+import { defineFeature } from "@rovixjs/core";
+import { createApplication, type NodeHttpRequest } from "@rovixjs/node";
+import type { RouteContext } from "@rovixjs/router";
 
 class GreetingService {
   getGreeting(): string {
@@ -488,27 +488,30 @@ my-api/
   "name": "my-api",
   "private": true,
   "scripts": {
-    "build": "tsc",
-    "dev": "tsx watch src/server.ts",
+    "build": "rovix build",
+    "dev": "rovix start --watch",
     "generate": "rovix",
-    "start": "node dist/src/server.js",
+    "start": "rovix start",
+    "start:debug": "rovix start --debug --watch",
+    "start:dev": "rovix start --watch",
+    "start:prod": "rovix start --prod",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "type": "module",
   "version": "0.0.0",
   "dependencies": {
-    "@rovixjs-internal/core": "^0.0.0",
-    "@rovixjs-internal/http": "^0.0.0",
-    "@rovixjs-internal/node": "^0.0.0",
-    "@rovixjs-internal/router": "^0.0.0",
-    "@rovixjs-internal/security": "^0.0.0",
-    "@rovixjs-internal/validation": "^0.0.0",
-    "@rovixjs-internal/observability": "^0.0.0",
-    "@rovixjs-internal/logger-pino": "^0.0.0"
+    "@rovixjs/core": "^0.1.0",
+    "@rovixjs/http": "^0.1.0",
+    "@rovixjs/node": "^0.1.0",
+    "@rovixjs/router": "^0.1.0",
+    "@rovixjs/security": "^0.1.0",
+    "@rovixjs/validation": "^0.1.0",
+    "@rovixjs/observability": "^0.1.0",
+    "@rovixjs/logger-pino": "^0.1.0"
   },
   "devDependencies": {
-    "@rovixjs-internal/cli": "^0.0.0",
+    "@rovixjs/cli": "^0.1.0",
     "@types/node": "^24.0.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
@@ -581,11 +584,11 @@ export function loadConfiguration(): AppConfig {
 ##### `src/app.ts`
 
 ```ts
-import { createHttpErrorHandler, type HttpRequest } from "@rovixjs-internal/http";
-import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs-internal/node";
-import { observability } from "@rovixjs-internal/observability";
-import type { RouteRegistry } from "@rovixjs-internal/router";
-import { securityPreset } from "@rovixjs-internal/security";
+import { createHttpErrorHandler, type HttpRequest } from "@rovixjs/http";
+import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs/node";
+import { observability } from "@rovixjs/observability";
+import type { RouteRegistry } from "@rovixjs/router";
+import { securityPreset } from "@rovixjs/security";
 import type { AppConfig } from "./config.js";
 import { greetingFeature, registerGreetingRoutes } from "./features/greeting/greeting.feature.js";
 import { healthFeature, registerHealthRoutes } from "./features/health/health.feature.js";
@@ -670,9 +673,9 @@ main().catch((err: unknown) => {
 `src/features/health/health.feature.ts`:
 
 ```ts
-import { defineFeature } from "@rovixjs-internal/core";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouteRegistry } from "@rovixjs-internal/router";
+import { defineFeature } from "@rovixjs/core";
+import type { NodeHttpRequest } from "@rovixjs/node";
+import type { RouteRegistry } from "@rovixjs/router";
 
 export const healthFeature = defineFeature({
   name: "health",
@@ -698,9 +701,9 @@ export function registerHealthRoutes(routes: RouteRegistry<NodeHttpRequest>): vo
 `src/features/greeting/greeting.feature.ts`:
 
 ```ts
-import { defineFeature } from "@rovixjs-internal/core";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouteRegistry } from "@rovixjs-internal/router";
+import { defineFeature } from "@rovixjs/core";
+import type { NodeHttpRequest } from "@rovixjs/node";
+import type { RouteRegistry } from "@rovixjs/router";
 
 export const greetingFeature = defineFeature({
   name: "greeting",
@@ -814,7 +817,7 @@ cd my-drizzle-api
 ```
 
 - `--starter database`: selects the database-backed starter archetype.
-- `--database drizzle`: selects `@rovixjs-internal/db-drizzle` + `drizzle-orm` + `drizzle-kit`.
+- `--database drizzle`: selects `@rovixjs/db-drizzle` + `drizzle-orm` + `drizzle-kit`.
 - `--dialect postgresql`: installs `pg` + `@types/pg` and generates PostgreSQL table definitions. (Supported alternatives: `--dialect mysql` with `mysql2`, or `--dialect sqlite` with `better-sqlite3`.)
 
 If you prefer **Prisma** or **Mongoose**, use:
@@ -912,7 +915,7 @@ export type NewUser = typeof users.$inferInsert;
 ##### `src/database/connection.ts`
 
 ```ts
-import { createDrizzleFeature } from "@rovixjs-internal/db-drizzle";
+import { createDrizzleFeature } from "@rovixjs/db-drizzle";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema.js";
@@ -936,7 +939,7 @@ export const databaseFeature = createDrizzleFeature({
 ##### `src/features/users/users.service.ts`
 
 ```ts
-import { getDrizzleToken } from "@rovixjs-internal/db-drizzle";
+import { getDrizzleToken } from "@rovixjs/db-drizzle";
 import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "../../database/schema.js";
@@ -973,9 +976,9 @@ export class UserService {
 ##### `src/features/users/users.feature.ts`
 
 ```ts
-import { defineFeature } from "@rovixjs-internal/core";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouteRegistry } from "@rovixjs-internal/router";
+import { defineFeature } from "@rovixjs/core";
+import type { NodeHttpRequest } from "@rovixjs/node";
+import type { RouteRegistry } from "@rovixjs/router";
 import { UserService } from "./users.service.js";
 
 export const usersFeature = defineFeature({
@@ -1039,9 +1042,9 @@ export function registerUserRoutes(
 ##### `src/features/health/health.feature.ts`
 
 ```ts
-import { defineFeature } from "@rovixjs-internal/core";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouteRegistry } from "@rovixjs-internal/router";
+import { defineFeature } from "@rovixjs/core";
+import type { NodeHttpRequest } from "@rovixjs/node";
+import type { RouteRegistry } from "@rovixjs/router";
 import { sql } from "drizzle-orm";
 import { db } from "../../database/connection.js";
 
@@ -1082,11 +1085,11 @@ export function registerHealthRoutes(routes: RouteRegistry<NodeHttpRequest>): vo
 ##### `src/app.ts`
 
 ```ts
-import { createHttpErrorHandler, type HttpRequest } from "@rovixjs-internal/http";
-import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs-internal/node";
-import { observability } from "@rovixjs-internal/observability";
-import { createRouter } from "@rovixjs-internal/router";
-import { securityPreset } from "@rovixjs-internal/security";
+import { createHttpErrorHandler, type HttpRequest } from "@rovixjs/http";
+import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs/node";
+import { observability } from "@rovixjs/observability";
+import { createRouter } from "@rovixjs/router";
+import { securityPreset } from "@rovixjs/security";
 import { databaseFeature } from "./database/connection.js";
 import { healthFeature, registerHealthRoutes } from "./features/health/health.feature.js";
 import { usersFeature, registerUserRoutes } from "./features/users/users.feature.js";
@@ -1201,7 +1204,7 @@ curl http://127.0.0.1:3000/api/users
 
 How to use all 8 `rovix generate` (alias `rovix g`) component generators, inspect what each one creates on disk, preview changes with `--dry-run`, and understand both `functional` and `class` styles.
 
-> **Package scope in snippets**: Inside a project created in this workspace, `rovix` reads `package.json` and emits `@rovixjs-internal/*` imports. In a published project using `@rovixjs/*`, it automatically emits `@rovixjs/*` imports. You can override this with `--package-scope`.
+> **Package scope in snippets**: Inside a project created in this workspace, `rovix` reads `package.json` and emits `@rovixjs/*` imports. In a published project using `@rovixjs/*`, it automatically emits `@rovixjs/*` imports. You can override this with `--package-scope`.
 
 #### Preview Before Writing (`--dry-run`)
 
@@ -1229,10 +1232,10 @@ pnpm exec rovix generate feature billing
 **Generated file:** `src/features/billing/billing.feature.ts`
 
 ```ts
-import { defineFeature } from "@rovixjs-internal/core";
-import type { HttpResponse } from "@rovixjs-internal/http";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouteRegistry } from "@rovixjs-internal/router";
+import { defineFeature } from "@rovixjs/core";
+import type { HttpResponse } from "@rovixjs/http";
+import type { NodeHttpRequest } from "@rovixjs/node";
+import type { RouteRegistry } from "@rovixjs/router";
 
 export const billingFeature = defineFeature({
   name: "billing",
@@ -1262,9 +1265,9 @@ pnpm exec rovix generate route orders
 **Generated file:** `src/features/orders/orders.route.ts`
 
 ```ts
-import type { HttpResponse } from "@rovixjs-internal/http";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouteRegistry } from "@rovixjs-internal/router";
+import type { HttpResponse } from "@rovixjs/http";
+import type { NodeHttpRequest } from "@rovixjs/node";
+import type { RouteRegistry } from "@rovixjs/router";
 
 export function registerOrdersRoutes(
   routes: RouteRegistry<NodeHttpRequest>,
@@ -1308,9 +1311,9 @@ pnpm exec rovix generate controller users
 **Generated file:** `src/features/users/users.controller.ts`
 
 ```ts
-import type { HttpResponse } from "@rovixjs-internal/http";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouteContext } from "@rovixjs-internal/router";
+import type { HttpResponse } from "@rovixjs/http";
+import type { NodeHttpRequest } from "@rovixjs/node";
+import type { RouteContext } from "@rovixjs/router";
 
 export class UsersController {
   async list(context: RouteContext<NodeHttpRequest>): Promise<HttpResponse> {
@@ -1424,9 +1427,9 @@ pnpm exec rovix generate middleware request-logger
 **Generated file:** `src/middleware/request-logger.middleware.ts`
 
 ```ts
-import type { HttpMiddleware, HttpResponse } from "@rovixjs-internal/http";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouteContext } from "@rovixjs-internal/router";
+import type { HttpMiddleware, HttpResponse } from "@rovixjs/http";
+import type { NodeHttpRequest } from "@rovixjs/node";
+import type { RouteContext } from "@rovixjs/router";
 
 export function createRequestLoggerMiddleware(): HttpMiddleware<
   RouteContext<NodeHttpRequest>,
@@ -1461,9 +1464,9 @@ pnpm exec rovix generate guard auth
 **Generated file:** `src/guards/auth.guard.ts`
 
 ```ts
-import { UnauthorizedError, type HttpMiddleware, type HttpResponse } from "@rovixjs-internal/http";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouteContext } from "@rovixjs-internal/router";
+import { UnauthorizedError, type HttpMiddleware, type HttpResponse } from "@rovixjs/http";
+import type { NodeHttpRequest } from "@rovixjs/node";
+import type { RouteContext } from "@rovixjs/router";
 
 export interface AuthGuardOptions {
   readonly requiredRole?: string;
@@ -1513,7 +1516,7 @@ pnpm exec rovix generate validator create-user
 **Generated file:** `src/validators/create-user.validator.ts`
 
 ```ts
-import { ValidationError } from "@rovixjs-internal/validation";
+import { ValidationError } from "@rovixjs/validation";
 
 export interface CreateUserInput {
   readonly email?: string | undefined;
@@ -1609,7 +1612,7 @@ What each command creates:
 Require a valid `email` string and optional `name` string:
 
 ```ts
-import type { ValidationResult, ValidationSchema } from "@rovixjs-internal/validation";
+import type { ValidationResult, ValidationSchema } from "@rovixjs/validation";
 
 export interface CreateUserInput {
   readonly email: string;
@@ -1729,10 +1732,10 @@ export class UsersService {
 Inject `UsersService`, use `context.json(...)` and `NotFoundError`, and read validated input with `getValidatedData`:
 
 ```ts
-import { NotFoundError, type HttpResponse } from "@rovixjs-internal/http";
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
-import type { RouteContext } from "@rovixjs-internal/router";
-import { getValidatedData } from "@rovixjs-internal/validation";
+import { NotFoundError, type HttpResponse } from "@rovixjs/http";
+import type { NodeHttpRequest } from "@rovixjs/node";
+import type { RouteContext } from "@rovixjs/router";
+import { getValidatedData } from "@rovixjs/validation";
 import type { CreateUserInput } from "../../validators/create-user.validator.js";
 import { UsersService } from "./users.service.js";
 
@@ -1776,8 +1779,8 @@ export class UsersController {
 Register providers and declarative feature routes, attaching `createAuthGuard()` and `createValidationMiddleware()` to `POST /`:
 
 ```ts
-import { defineFeature } from "@rovixjs-internal/core";
-import { createValidationMiddleware } from "@rovixjs-internal/validation";
+import { defineFeature } from "@rovixjs/core";
+import { createValidationMiddleware } from "@rovixjs/validation";
 import { createAuthGuard } from "../../guards/auth.guard.js";
 import { CreateUserValidator } from "../../validators/create-user.validator.js";
 import { UsersController } from "./users.controller.js";
@@ -1810,11 +1813,11 @@ export const usersFeature = defineFeature({
 #### Step 7: Mount the Feature and Middleware in `src/app.ts`
 
 ```ts
-import { createHttpErrorHandler, type HttpRequest } from "@rovixjs-internal/http";
-import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs-internal/node";
-import { observability } from "@rovixjs-internal/observability";
-import type { RouteRegistry } from "@rovixjs-internal/router";
-import { securityPreset } from "@rovixjs-internal/security";
+import { createHttpErrorHandler, type HttpRequest } from "@rovixjs/http";
+import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs/node";
+import { observability } from "@rovixjs/observability";
+import type { RouteRegistry } from "@rovixjs/router";
+import { securityPreset } from "@rovixjs/security";
 import { createRequestLoggerMiddleware } from "./middleware/request-logger.middleware.js";
 import { healthFeature, registerHealthRoutes } from "./features/health/health.feature.js";
 import { greetingFeature, registerGreetingRoutes } from "./features/greeting/greeting.feature.js";
@@ -1928,14 +1931,14 @@ How to inspect CLI commands and versions, run `rovix doctor` in human-readable a
 # Initializer help and version
 npx create-rovixjs --help
 npx create-rovixjs --version
-# Output: create-rovixjs v0.0.0
+# Output: create-rovixjs v0.1.0
 
 # Developer CLI help and version
 pnpm exec rovix --help
 pnpm exec rovix generate --help
 pnpm exec rovix doctor --help
 pnpm exec rovix --version
-# Output: rovix v0.0.0
+# Output: rovix v0.1.0
 ```
 
 ##### 2. Healthy Project Audit (`rovix doctor`)
@@ -1958,7 +1961,7 @@ RovixJS Doctor — Project Health & Configuration Audit
          File: /path/to/my-api/package.json
 
   [PASS] RovixJS Project Verification
-         RovixJS framework dependencies detected (scope: "@rovixjs-internal").
+         RovixJS framework dependencies detected (scope: "@rovixjs").
          File: /path/to/my-api/package.json
   ...
   [PASS] TypeScript Strictness
@@ -1974,7 +1977,7 @@ RovixJS Doctor — Project Health & Configuration Audit
   [PASS] Features Directory
          Feature-oriented modular directory 'src/features/' is present.
   [PASS] Node.js Runtime Version
-         Node.js runtime version v24.20.0 satisfies engine requirement (>= 18.3.0).
+         Node.js runtime version v24.20.0 satisfies engine requirement (>= 20.18.0).
   [INFO] Package Manager
          Active package manager detected: pnpm.
   [PASS] TypeScript Compiler Availability
@@ -2038,7 +2041,7 @@ pnpm exec rovix generate service users
 | `Target directory "..." exists and is not empty.` | Destination already has files | Choose a new directory name or an empty directory. `create-rovixjs` never merges into existing files. |
 | `Warning: Dependency installation failed` | Offline network, private registry, or missing package manager | Files on disk are intact. `cd <project>` and run `<pm> install` manually once connectivity/registry access is fixed. |
 | `Error: Unknown generator type "..."` | Unsupported generator name (e.g., `module`, `dto`) | Run `rovix generate --help` to see the 8 supported types (`controller`, `route`, `service`, `repository`, `middleware`, `guard`, `validator`, `feature`). |
-| `Mixed package scopes detected` in `rovix doctor` | Mixing `@rovixjs/*` and `@rovixjs-internal/*` packages | Align all RovixJS packages in `package.json` to a single scope. |
+| `Mixed package scopes detected` in `rovix doctor` | Mixing `@rovixjs/*` and `@rovixjs/*` packages | Align all RovixJS packages in `package.json` to a single scope. |
 | `503 Service Unavailable` on `/health/ready` in Database Starter | Database server is stopped, unreachable, or `DATABASE_URL` / `MONGODB_URI` is wrong | Start your database service, verify `.env` / environment variables, and run migrations if needed. |
 | `Error: Compiled production entry point was not found.` | Running `rovix start --prod` before compiling TypeScript output | Run `rovix build` first to compile `dist/`, then run `rovix start --prod`. |
 | `Error: Cannot execute TypeScript entry ... without "tsx" or "typescript"` | Missing both `tsx` and `typescript` devDependencies | Install `tsx` and `typescript` (`pnpm add -D tsx typescript`). |

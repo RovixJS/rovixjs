@@ -1,10 +1,10 @@
-import { createToken, type Token } from "@rovixjs-internal/core";
+import { createToken, type Token } from "@rovixjs/core";
 import {
   getDatabaseConnectionToken,
   getDatabaseToken,
   normalizeConnectionName,
   type DatabaseConnection,
-} from "@rovixjs-internal/database";
+} from "@rovixjs/database";
 
 import type { MongooseConnectionLike, MongooseModelLike } from "./contracts.js";
 

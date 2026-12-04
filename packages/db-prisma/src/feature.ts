@@ -4,7 +4,7 @@ import {
   type Container,
   type FeatureDefinition,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 import {
   createUnavailableConnection,
   DatabaseConnectionError,
@@ -12,7 +12,7 @@ import {
   normalizeConnectionName,
   redactDatabaseError,
   type DatabaseConnection,
-} from "@rovixjs-internal/database";
+} from "@rovixjs/database";
 
 import { createPrismaAdapter } from "./adapter.js";
 import { getPrismaConnectionToken, getPrismaToken } from "./tokens.js";

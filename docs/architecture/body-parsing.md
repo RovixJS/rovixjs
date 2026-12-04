@@ -49,7 +49,7 @@ RovixJS provides three complementary ways to access parsed request bodies:
 **File:** `src/direct-readers.ts`
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 
 const app = createApplication();
 
@@ -94,7 +94,7 @@ export { app };
 If an endpoint accepts multiple content types, `ctx.parseBody()` automatically inspects the `Content-Type` header and delegates to the appropriate parser:
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 
 const app = createApplication();
 
@@ -112,7 +112,7 @@ export { app };
 You can enable automatic body pre-parsing globally or per route:
 
 ```ts
-import { bodyParser, createApplication } from "@rovixjs-internal/node";
+import { bodyParser, createApplication } from "@rovixjs/node";
 
 // Globally via application options:
 const globalApp = createApplication({
@@ -151,7 +151,7 @@ To prevent memory exhaustion and denial-of-service attacks, RovixJS enforces str
 ### Customizing Limits
 
 ```ts
-import { bodyParser, createApplication } from "@rovixjs-internal/node";
+import { bodyParser, createApplication } from "@rovixjs/node";
 
 const app = createApplication();
 
@@ -173,7 +173,7 @@ export { app };
 
 ## 6. Multipart & File Uploads
 
-RovixJS includes a zero-dependency multipart parser compliant with RFC 7578 and RFC 2046 (`@rovixjs-internal/http`, re-exported by `@rovixjs-internal/router` and `@rovixjs-internal/node`):
+RovixJS includes a zero-dependency multipart parser compliant with RFC 7578 and RFC 2046 (`@rovixjs/http`, re-exported by `@rovixjs/router` and `@rovixjs/node`):
 
 ```ts
 export interface MultipartFile {
@@ -201,7 +201,7 @@ File parts automatically sanitize filenames using `sanitizeFilename(rawName)`:
 
 ---
 
-## 7. Function Reference (`@rovixjs-internal/http` / `@rovixjs-internal/node`)
+## 7. Function Reference (`@rovixjs/http` / `@rovixjs/node`)
 
 | Function                                              | Purpose                                                                      | Key Options / Returns                                                  |
 | :---------------------------------------------------- | :--------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
@@ -222,8 +222,8 @@ File parts automatically sanitize filenames using `sanitizeFilename(rawName)`:
 RovixJS's `createValidationMiddleware` automatically integrates with request body parsing. If a `body` schema validator is configured and `ctx.body` has not been pre-parsed, the middleware automatically calls `ctx.parseBody()`:
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
-import { createValidationMiddleware, getValidatedData } from "@rovixjs-internal/validation";
+import { createApplication } from "@rovixjs/node";
+import { createValidationMiddleware, getValidatedData } from "@rovixjs/validation";
 
 const app = createApplication();
 
@@ -275,7 +275,7 @@ export { app };
 **Solution 1 (`src/exercises/ex1-proto-safe.ts`):**
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 
 const app = createApplication();
 app.post("/safe", async (ctx) => {
@@ -299,7 +299,7 @@ await app.shutdown();
 **Solution 2 (`src/exercises/ex2-body-limit.ts`):**
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 
 const app = createApplication();
 app.post("/hook", async (ctx) => {
@@ -331,7 +331,7 @@ Build a mini service supporting both strict JSON webhook ingestion (`maxBytes: 4
 **File:** `src/upload-intake.ts`
 
 ```ts
-import { createApplication, sanitizeFilename } from "@rovixjs-internal/node";
+import { createApplication, sanitizeFilename } from "@rovixjs/node";
 
 const app = createApplication();
 

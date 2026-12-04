@@ -7,16 +7,32 @@ When design trade-offs arise, RovixJS follows a strict value hierarchy (`VISION-
 $$\text{Performance} \succ \text{Security} \succ \text{Developer Experience} \succ \text{Scalability} \succ \text{Maintainability} \succ \text{Reliability}$$
 
 > [!NOTE]
-> **Workspace & Release Status**: Phases 01–12 and `packages/testing` (`PKG-027` / `TEST-001`) are implemented and verified across 15 private workspace packages under `@rovixjs-internal/*` (plus `create-rovixjs`). Public npm publication remains a deferred Phase 13 release gate; use `@rovixjs-internal/*` imports inside this monorepo. See [Project Status](./PROJECT_STATUS.md).
+> **Release Status (`0.1.0`)**: RovixJS publishes 15 official pure-ESM packages under `@rovixjs/*` (plus `create-rovixjs`) on npm. Quick-start with `npm create rovixjs@latest my-app` or see [Project Status](./PROJECT_STATUS.md).
 
 ---
 
 ## Quick Start
 
+Create a new project:
+
+```sh
+npm create rovixjs@latest my-app
+cd my-app
+npm install
+npm run start:dev
+```
+
+Or install directly in an existing Node.js (`>= 20.18.0`) TypeScript project:
+
+```sh
+npm install @rovixjs/core @rovixjs/http @rovixjs/router @rovixjs/node
+npm install -D @rovixjs/cli typescript tsx @types/node
+```
+
 **File:** `src/server.ts`
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 
 const app = createApplication({
   bodyParser: true,
@@ -54,23 +70,23 @@ New to RovixJS? Start with the [Getting Started Guide](./docs/guides/getting-sta
 
 ## Workspace Package Overview
 
-| Package                   | Workspace Name                    | Responsibility                                                 | Docs                                          |
-| :------------------------ | :-------------------------------- | :------------------------------------------------------------- | :-------------------------------------------- |
-| `packages/core`           | `@rovixjs-internal/core`          | Lifecycle state machine, DI containers, features, config       | [README](./packages/core/README.md)           |
-| `packages/http`           | `@rovixjs-internal/http`          | Transport-neutral HTTP contracts, response helpers, RFC 7807   | [README](./packages/http/README.md)           |
-| `packages/router`         | `@rovixjs-internal/router`        | Precompiled radix tries, `RouteContext`, middleware, 405/HEAD  | [README](./packages/router/README.md)         |
-| `packages/node`           | `@rovixjs-internal/node`          | `node:http` server adapter, socket drain, `createApplication`  | [README](./packages/node/README.md)           |
-| `packages/validation`     | `@rovixjs-internal/validation`    | Standard Schema v1 & custom validation middleware              | [README](./packages/validation/README.md)     |
-| `packages/security`       | `@rovixjs-internal/security`      | Headers, CORS, CSRF, CIDR proxy trust, rate limit, timeout     | [README](./packages/security/README.md)       |
-| `packages/database`       | `@rovixjs-internal/database`      | Database contracts, registry, health checks, mock adapter      | [README](./packages/database/README.md)       |
-| `packages/db-prisma`      | `@rovixjs-internal/db-prisma`     | Prisma native client adapter, health checks, transactions      | [README](./packages/db-prisma/README.md)      |
-| `packages/db-drizzle`     | `@rovixjs-internal/db-drizzle`    | Drizzle native client adapter & automated pool teardown        | [README](./packages/db-drizzle/README.md)     |
-| `packages/db-mongoose`    | `@rovixjs-internal/db-mongoose`   | Mongoose `createConnection()` adapter & model registration     | [README](./packages/db-mongoose/README.md)    |
-| `packages/logger-pino`    | `@rovixjs-internal/logger-pino`   | Pino child loggers, request correlation, deep secret redaction | [README](./packages/logger-pino/README.md)    |
-| `packages/observability`  | `@rovixjs-internal/observability` | W3C tracing, AsyncLocalStorage spans, Prometheus metrics       | [README](./packages/observability/README.md)  |
-| `packages/testing`        | `@rovixjs-internal/testing`       | Test app harness, request injection, fakes, conformance suites | [README](./packages/testing/README.md)        |
-| `packages/create-rovixjs` | `create-rovixjs`                  | Zero-dependency interactive & CI starter generator CLI         | [README](./packages/create-rovixjs/README.md) |
-| `packages/cli`            | `@rovixjs-internal/cli`           | Code generators (`rovix generate`) and `rovix doctor`          | [README](./packages/cli/README.md)            |
+| Package                   | Package Name             | Responsibility                                                 | Docs                                          |
+| :------------------------ | :----------------------- | :------------------------------------------------------------- | :-------------------------------------------- |
+| `packages/core`           | `@rovixjs/core`          | Lifecycle state machine, DI containers, features, config       | [README](./packages/core/README.md)           |
+| `packages/http`           | `@rovixjs/http`          | Transport-neutral HTTP contracts, response helpers, RFC 7807   | [README](./packages/http/README.md)           |
+| `packages/router`         | `@rovixjs/router`        | Precompiled radix tries, `RouteContext`, middleware, 405/HEAD  | [README](./packages/router/README.md)         |
+| `packages/node`           | `@rovixjs/node`          | `node:http` server adapter, socket drain, `createApplication`  | [README](./packages/node/README.md)           |
+| `packages/validation`     | `@rovixjs/validation`    | Standard Schema v1 & custom validation middleware              | [README](./packages/validation/README.md)     |
+| `packages/security`       | `@rovixjs/security`      | Headers, CORS, CSRF, CIDR proxy trust, rate limit, timeout     | [README](./packages/security/README.md)       |
+| `packages/database`       | `@rovixjs/database`      | Database contracts, registry, health checks, mock adapter      | [README](./packages/database/README.md)       |
+| `packages/db-prisma`      | `@rovixjs/db-prisma`     | Prisma native client adapter, health checks, transactions      | [README](./packages/db-prisma/README.md)      |
+| `packages/db-drizzle`     | `@rovixjs/db-drizzle`    | Drizzle native client adapter & automated pool teardown        | [README](./packages/db-drizzle/README.md)     |
+| `packages/db-mongoose`    | `@rovixjs/db-mongoose`   | Mongoose `createConnection()` adapter & model registration     | [README](./packages/db-mongoose/README.md)    |
+| `packages/logger-pino`    | `@rovixjs/logger-pino`   | Pino child loggers, request correlation, deep secret redaction | [README](./packages/logger-pino/README.md)    |
+| `packages/observability`  | `@rovixjs/observability` | W3C tracing, AsyncLocalStorage spans, Prometheus metrics       | [README](./packages/observability/README.md)  |
+| `packages/testing`        | `@rovixjs/testing`       | Test app harness, request injection, fakes, conformance suites | [README](./packages/testing/README.md)        |
+| `packages/create-rovixjs` | `create-rovixjs`         | Zero-dependency interactive & CI starter generator CLI         | [README](./packages/create-rovixjs/README.md) |
+| `packages/cli`            | `@rovixjs/cli`           | Application runner (`rovix start`), build, generators & doctor | [README](./packages/cli/README.md)            |
 
 ---
 

@@ -85,4 +85,4 @@ export {
   type MockDatabaseAdapter,
   type MockDatabaseAdapterOptions,
   type MockDatabaseClient,
-} from "@rovixjs-internal/database";
+} from "@rovixjs/database";

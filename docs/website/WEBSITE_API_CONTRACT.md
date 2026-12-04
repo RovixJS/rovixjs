@@ -10,13 +10,13 @@
 
 ## 1. Scope & Purpose
 
-This document defines the formal API contract between the RovixJS backend framework packages (`@rovixjs-internal/core`, `@rovixjs-internal/http`, `@rovixjs-internal/router`, `@rovixjs-internal/node`, `@rovixjs-internal/security`) and the official RovixJS website application (`rovixjs-website`).
+This document defines the formal API contract between the RovixJS backend framework packages (`@rovixjs/core`, `@rovixjs/http`, `@rovixjs/router`, `@rovixjs/node`, `@rovixjs/security`) and the official RovixJS website application (`rovixjs-website`).
 
 Any implementation inside `rovixjs-website` must adhere strictly to the contracts defined herein.
 
 ---
 
-## 2. HTTP Engine Contracts (`@rovixjs-internal/http`)
+## 2. HTTP Engine Contracts (`@rovixjs/http`)
 
 RovixJS provides transport-neutral HTTP representations that decouple the request/response lifecycle from any specific runtime or socket interface.
 
@@ -86,7 +86,7 @@ export function emptyResponse(init?: HttpResponseInit | number): HttpResponse;
 
 ---
 
-## 3. Node.js Server Adapter (`@rovixjs-internal/node`)
+## 3. Node.js Server Adapter (`@rovixjs/node`)
 
 The Node adapter translates raw `node:http` incoming requests into `NodeHttpRequest` and writes `HttpResponse` back to the client socket.
 
@@ -119,7 +119,7 @@ export function createNodeHttpServer(options: NodeHttpServerOptions): NodeHttpSe
 
 ---
 
-## 4. Radix-Tree Routing Contracts (`@rovixjs-internal/router`)
+## 4. Radix-Tree Routing Contracts (`@rovixjs/router`)
 
 ### 4.1 Route Definition
 
@@ -154,7 +154,7 @@ export function createRouter<TRequest extends HttpRequest = HttpRequest>(
 
 ---
 
-## 5. Security & Protection Contracts (`@rovixjs-internal/security`)
+## 5. Security & Protection Contracts (`@rovixjs/security`)
 
 ### 5.1 Security Headers
 

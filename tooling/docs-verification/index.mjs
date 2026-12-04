@@ -737,21 +737,21 @@ const COMPILE_ONLY_RULES = [
   {
     match: {
       file: "docs/guides/database.md",
-      heading: "5.1 Drizzle (`@rovixjs-internal/db-drizzle`)",
+      heading: "5.1 Drizzle (`@rovixjs/db-drizzle`)",
     },
     meta: { reason: "External peer example (drizzle-orm + pg)", usesPeerStubs: true },
   },
   {
     match: {
       file: "docs/guides/database.md",
-      heading: "5.2 Prisma (`@rovixjs-internal/db-prisma`)",
+      heading: "5.2 Prisma (`@rovixjs/db-prisma`)",
     },
     meta: { reason: "External peer example (@prisma/client)", usesPeerStubs: true },
   },
   {
     match: {
       file: "docs/guides/database.md",
-      heading: "5.3 Mongoose (`@rovixjs-internal/db-mongoose`)",
+      heading: "5.3 Mongoose (`@rovixjs/db-mongoose`)",
     },
     meta: { reason: "External peer example (mongoose)", usesPeerStubs: true },
   },
@@ -918,7 +918,7 @@ declare module "mongoose" {
 `;
 
 const WEBSITE_STUB_FILES = {
-  "src/server/ssr.ts": `import type { HttpResponse } from "@rovixjs-internal/http";
+  "src/server/ssr.ts": `import type { HttpResponse } from "@rovixjs/http";
 export async function renderPage(url: string): Promise<{ html: string; statusCode: number; response?: HttpResponse }> {
   return { html: \`<!doctype html><html><body>\${url}</body></html>\`, statusCode: 200 };
 }
@@ -1270,7 +1270,7 @@ async function verifyCliDocumentation(workspaceRoot, sandboxParent, blockById) {
   });
 
   if (createRes.status === 0) {
-    await setupSandboxNodeModules(workspaceRoot, appDir, "internal");
+    await setupSandboxNodeModules(workspaceRoot, appDir, "public");
 
     // Verify all documented generator types in both functional and class styles
     const generatorChecks = [
@@ -1474,7 +1474,7 @@ export async function verifyDocumentationExamples(options = {}) {
 
     // Compile and queue multi-file projects
     for (const project of MULTI_FILE_PROJECTS) {
-      const projDir = join(internalSandbox, "projects", project.id.replace(/[:/]/g, "_"));
+      const projDir = join(publicSandbox, "projects", project.id.replace(/[:/]/g, "_"));
       const srcFiles = [];
       for (const f of project.files) {
         const block = classified.find((b) => matchesRule(b, f.match));
@@ -1521,7 +1521,7 @@ export async function verifyDocumentationExamples(options = {}) {
       (b) => b.category === "executable-ts" || b.category === "compile-only-ts",
     );
     for (const block of standaloneBlocks) {
-      const scope = block.meta?.scope === "public" ? "public" : "internal";
+      const scope = block.meta?.scope === "internal" ? "internal" : "public";
       const baseSandbox = scope === "public" ? publicSandbox : internalSandbox;
       const unitSlug = block.id.replace(/[/#.:]/g, "_");
       const unitDir = join(baseSandbox, "standalone", unitSlug);
@@ -1551,7 +1551,7 @@ export async function verifyDocumentationExamples(options = {}) {
     const jsBlocks = classified.filter((b) => b.category === "executable-js");
     for (const block of jsBlocks) {
       const unitSlug = block.id.replace(/[/#.:]/g, "_");
-      const unitDir = join(internalSandbox, "js-standalone", unitSlug);
+      const unitDir = join(publicSandbox, "js-standalone", unitSlug);
       await mkdir(unitDir, { recursive: true });
       const mjsFile = join(unitDir, "example.mjs");
       await writeFile(mjsFile, block.code, "utf8");

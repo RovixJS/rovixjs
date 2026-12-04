@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 const workspaceRoot = resolve(import.meta.dirname, "..");
 const linkedPackages = ["core", "database", "http", "node", "router", "testing"] as const;
 
-describe("@rovixjs-internal/testing realistic ESM & node:test consumer", () => {
+describe("@rovixjs/testing realistic ESM & node:test consumer", () => {
   it("executes a realistic application test suite under node --test against built dist artifacts", async () => {
     const tempDir = await mkdtemp(join(tmpdir(), "rovixjs-testing-consumer-"));
 
@@ -26,15 +26,15 @@ describe("@rovixjs-internal/testing realistic ESM & node:test consumer", () => {
         )}\n`,
       );
 
-      const scopeDir = join(tempDir, "node_modules", "@rovixjs-internal");
+      const scopeDir = join(tempDir, "node_modules", "@rovixjs");
       await mkdir(scopeDir, { recursive: true });
       for (const pkg of linkedPackages) {
         await symlink(join(workspaceRoot, "packages", pkg), join(scopeDir, pkg), "junction");
       }
 
       const appScript = `
-import { createToken, defineFeature, defineProvider } from "@rovixjs-internal/core";
-import { readJsonBody } from "@rovixjs-internal/http";
+import { createToken, defineFeature, defineProvider } from "@rovixjs/core";
+import { readJsonBody } from "@rovixjs/http";
 
 export const CLOCK_TOKEN = createToken("Clock");
 
@@ -97,14 +97,14 @@ export const ordersFeature = defineFeature({
       const testScript = `
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createNodeHttpServer } from "@rovixjs-internal/node";
+import { createNodeHttpServer } from "@rovixjs/node";
 import {
   assertJsonResponse,
   createFakeClock,
   getHttpAdapterContractCases,
   overrideValue,
   withTestApplication,
-} from "@rovixjs-internal/testing";
+} from "@rovixjs/testing";
 import { CLOCK_TOKEN, ordersFeature } from "./app.mjs";
 
 test("orders feature creates and lists orders socket-free with FakeClock override", async () => {

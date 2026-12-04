@@ -4,7 +4,7 @@ import {
   type Container,
   type FeatureDefinition,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 import {
   createUnavailableConnection,
   DatabaseConnectionError,
@@ -12,7 +12,7 @@ import {
   normalizeConnectionName,
   redactDatabaseError,
   type DatabaseConnection,
-} from "@rovixjs-internal/database";
+} from "@rovixjs/database";
 
 import { createDrizzleAdapter } from "./adapter.js";
 import { getDrizzleConnectionToken, getDrizzleToken } from "./tokens.js";

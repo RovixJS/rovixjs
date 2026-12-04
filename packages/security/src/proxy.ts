@@ -1,4 +1,4 @@
-import type { HttpRequest } from "@rovixjs-internal/http";
+import type { HttpRequest } from "@rovixjs/http";
 
 export type ProxyTrustConfig = boolean | number | readonly string[] | ((ip: string) => boolean);
 

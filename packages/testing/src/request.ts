@@ -7,11 +7,11 @@ import {
   type HttpResponse,
   type HttpResponseHeaderValue,
   type ProblemDetails,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";
 
 import { TestHarnessError } from "./errors.js";
 
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
+import type { NodeHttpRequest } from "@rovixjs/node";
 
 /**
  * Supported raw body inputs for {@link createTestRequest}.

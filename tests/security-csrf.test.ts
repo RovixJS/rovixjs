@@ -1,5 +1,5 @@
-import { ForbiddenError, type HttpRequest } from "@rovixjs-internal/http";
-import { csrf, generateCsrfToken } from "@rovixjs-internal/security";
+import { ForbiddenError, type HttpRequest } from "@rovixjs/http";
+import { csrf, generateCsrfToken } from "@rovixjs/security";
 import { describe, expect, it } from "vitest";
 
 function createMockRequest(

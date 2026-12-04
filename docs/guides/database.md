@@ -6,10 +6,10 @@ Many frameworks force applications through synthetic repository base classes or 
 
 Current implemented packages:
 
-- `@rovixjs-internal/database` — Adapter-agnostic contracts, registry, health checks, redaction, and test mock adapter (zero runtime dependencies).
-- `@rovixjs-internal/db-drizzle` — Drizzle client & driver pool lifecycle adapter (`peerDependency: drizzle-orm`).
-- `@rovixjs-internal/db-prisma` — Prisma client lifecycle adapter (`peerDependency: @prisma/client`).
-- `@rovixjs-internal/db-mongoose` — Isolated Mongoose `createConnection()` & model adapter (`peerDependency: mongoose`).
+- `@rovixjs/database` — Adapter-agnostic contracts, registry, health checks, redaction, and test mock adapter (zero runtime dependencies).
+- `@rovixjs/db-drizzle` — Drizzle client & driver pool lifecycle adapter (`peerDependency: drizzle-orm`).
+- `@rovixjs/db-prisma` — Prisma client lifecycle adapter (`peerDependency: @prisma/client`).
+- `@rovixjs/db-mongoose` — Isolated Mongoose `createConnection()` & model adapter (`peerDependency: mongoose`).
 
 > [!NOTE]
 > **Implementation Scope**: Historical Phase 08 design notes mention `typeorm` and `mikroorm` concepts; only the Drizzle, Prisma, and Mongoose adapters listed above exist in the framework today.
@@ -34,7 +34,7 @@ Each database feature binds two singleton providers:
 
 ## 3. Quick Start (Zero-Dependency Runnable Mock Adapter)
 
-Because `@rovixjs-internal/database` ships `createMockDatabaseAdapter`, you can run and verify the complete lifecycle, query logging, health checks, and shutdown locally without provisioning PostgreSQL or MongoDB first.
+Because `@rovixjs/database` ships `createMockDatabaseAdapter`, you can run and verify the complete lifecycle, query logging, health checks, and shutdown locally without provisioning PostgreSQL or MongoDB first.
 
 **File:** `src/database-quickstart.ts`
 
@@ -46,9 +46,9 @@ import {
   getDatabaseToken,
   type DatabaseConnection,
   type MockDatabaseClient,
-} from "@rovixjs-internal/database";
-import { defineFeature, type FeatureHandlerContext } from "@rovixjs-internal/core";
-import { createApplication, type NodeHttpRequest, type RouteContext } from "@rovixjs-internal/node";
+} from "@rovixjs/database";
+import { defineFeature, type FeatureHandlerContext } from "@rovixjs/core";
+import { createApplication, type NodeHttpRequest, type RouteContext } from "@rovixjs/node";
 
 const mockAdapter = createMockDatabaseAdapter({ name: "primary" });
 
@@ -100,7 +100,7 @@ console.log("Connect calls:", mockAdapter.connectCalls, "Close calls:", mockAdap
 
 ## 4. Function & Class Reference
 
-### `@rovixjs-internal/database` Core APIs
+### `@rovixjs/database` Core APIs
 
 - **`getDatabaseToken<T>(name = "default")`** / **`getDatabaseConnectionToken<T>(name = "default")`** / **`createDatabaseToken<T>(name)`**: Return cached or distinct branded DI `Token` instances after normalizing `name` (`normalizeConnectionName`).
 - **`createDatabaseFeature(options)`** _(alias `defineDatabaseFeature`)_: Creates a global-by-default `FeatureDefinition` registering both connection disposal lifecycle and native client extraction (`optional?: boolean`).
@@ -118,11 +118,11 @@ Centralizes multi-database setup (`primary` PostgreSQL + `analytics` MongoDB, et
 
 ### Adapter Packages Reference
 
-| Adapter      | Package                         | Key Exports                                                                                                                                                                                                                                                                  |
-| :----------- | :------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Drizzle**  | `@rovixjs-internal/db-drizzle`  | `createDrizzleAdapter`, `createDrizzleFeature` (`defineDrizzleFeature`), `getDrizzleToken`, `getDrizzleConnectionToken`, `getDrizzleClient`, `isDrizzleClientAvailable`                                                                                                      |
-| **Prisma**   | `@rovixjs-internal/db-prisma`   | `createPrismaAdapter`, `createPrismaFeature` (`definePrismaFeature`), `getPrismaToken`, `getPrismaConnectionToken`, `getPrismaClient`, `isPrismaClientAvailable`                                                                                                             |
-| **Mongoose** | `@rovixjs-internal/db-mongoose` | `createMongooseAdapter`, `createMongooseFeature` (`defineMongooseFeature`), `registerMongooseModel`, `registerMongooseModels`, `getMongooseToken`, `getMongooseModelToken`, `getMongooseClient`, `getMongooseModel`, `isMongooseClientAvailable`, `isMongooseModelAvailable` |
+| Adapter      | Package                | Key Exports                                                                                                                                                                                                                                                                  |
+| :----------- | :--------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Drizzle**  | `@rovixjs/db-drizzle`  | `createDrizzleAdapter`, `createDrizzleFeature` (`defineDrizzleFeature`), `getDrizzleToken`, `getDrizzleConnectionToken`, `getDrizzleClient`, `isDrizzleClientAvailable`                                                                                                      |
+| **Prisma**   | `@rovixjs/db-prisma`   | `createPrismaAdapter`, `createPrismaFeature` (`definePrismaFeature`), `getPrismaToken`, `getPrismaConnectionToken`, `getPrismaClient`, `isPrismaClientAvailable`                                                                                                             |
+| **Mongoose** | `@rovixjs/db-mongoose` | `createMongooseAdapter`, `createMongooseFeature` (`defineMongooseFeature`), `registerMongooseModel`, `registerMongooseModels`, `getMongooseToken`, `getMongooseModelToken`, `getMongooseClient`, `getMongooseModel`, `isMongooseClientAvailable`, `isMongooseModelAvailable` |
 
 ---
 
@@ -131,12 +131,12 @@ Centralizes multi-database setup (`primary` PostgreSQL + `analytics` MongoDB, et
 > [!NOTE]
 > **Prerequisites**: The three examples below require installing their respective peer packages (`drizzle-orm`, `@prisma/client`, or `mongoose` plus database drivers) and connecting a running database server. See the individual adapter READMEs for full runnable setups.
 
-### 5.1 Drizzle (`@rovixjs-internal/db-drizzle`)
+### 5.1 Drizzle (`@rovixjs/db-drizzle`)
 
 Pass a descriptor returning `{ db, close }` from your SQL pool driver so `app.shutdown()` automatically closes underlying `pg` / `mysql2` / `better-sqlite3` sockets:
 
 ```ts
-import { createDrizzleFeature, getDrizzleToken } from "@rovixjs-internal/db-drizzle";
+import { createDrizzleFeature, getDrizzleToken } from "@rovixjs/db-drizzle";
 // Requires: drizzle-orm + pg
 import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -157,11 +157,11 @@ export const drizzleFeature = createDrizzleFeature({
 });
 ```
 
-### 5.2 Prisma (`@rovixjs-internal/db-prisma`)
+### 5.2 Prisma (`@rovixjs/db-prisma`)
 
 ```ts
 import { PrismaClient } from "@prisma/client";
-import { createPrismaFeature, getPrismaToken } from "@rovixjs-internal/db-prisma";
+import { createPrismaFeature, getPrismaToken } from "@rovixjs/db-prisma";
 
 export const PRISMA_TOKEN = getPrismaToken<PrismaClient>("default");
 
@@ -171,13 +171,13 @@ export const prismaFeature = createPrismaFeature({
 });
 ```
 
-### 5.3 Mongoose (`@rovixjs-internal/db-mongoose`)
+### 5.3 Mongoose (`@rovixjs/db-mongoose`)
 
 Uses isolated `mongoose.createConnection()` instances rather than mutating global `mongoose.connection`:
 
 ```ts
 import mongoose, { Schema } from "mongoose";
-import { createMongooseFeature, getMongooseModelToken } from "@rovixjs-internal/db-mongoose";
+import { createMongooseFeature, getMongooseModelToken } from "@rovixjs/db-mongoose";
 
 const NoteSchema = new Schema({ title: { type: String, required: true } });
 export const NOTE_MODEL_TOKEN = getMongooseModelToken("Note", "default");
@@ -209,7 +209,7 @@ export const mongoFeature = createMongooseFeature({
 **Solution 1 (`src/exercises/ex1-redact-db.ts`):**
 
 ```ts
-import { redactDatabaseSecrets, redactDatabaseUrl } from "@rovixjs-internal/database";
+import { redactDatabaseSecrets, redactDatabaseUrl } from "@rovixjs/database";
 
 console.log(redactDatabaseUrl("postgresql://appuser:s3cr3tPass@db.internal:5432/prod"));
 console.log(redactDatabaseSecrets("Error: failed auth password=topsecret token=abc"));
@@ -218,13 +218,13 @@ console.log(redactDatabaseSecrets("Error: failed auth password=topsecret token=a
 **Solution 2 (`src/exercises/ex2-multi-health.ts`):**
 
 ```ts
-import { createApplication } from "@rovixjs-internal/core";
+import { createApplication } from "@rovixjs/core";
 import {
   createDatabaseHealthChecker,
   createDatabaseRegistry,
   createMockDatabaseAdapter,
   getDatabaseConnectionToken,
-} from "@rovixjs-internal/database";
+} from "@rovixjs/database";
 
 const registry = createDatabaseRegistry()
   .register({
@@ -262,7 +262,7 @@ await app.shutdown();
 
 ### 1. Project Objective
 
-Build a constructor-injected `NotesRepository` + HTTP API backed by `@rovixjs-internal/database` (`DatabaseRegistry`, `createDatabaseHealthChecker`, `createMockDatabaseAdapter`), demonstrating clean shutdown and health reporting.
+Build a constructor-injected `NotesRepository` + HTTP API backed by `@rovixjs/database` (`DatabaseRegistry`, `createDatabaseHealthChecker`, `createMockDatabaseAdapter`), demonstrating clean shutdown and health reporting.
 
 ### 2. Complete Source Code
 
@@ -275,21 +275,21 @@ import {
   defineProvider,
   type FeatureHandlerContext,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 import {
   createDatabaseHealthChecker,
   getDatabaseConnectionToken,
   getDatabaseToken,
   type DatabaseConnection,
   type MockDatabaseClient,
-} from "@rovixjs-internal/database";
+} from "@rovixjs/database";
 import {
   BadRequestError,
   NotFoundError,
   readJsonBody,
   type NodeHttpRequest,
   type RouteContext,
-} from "@rovixjs-internal/node";
+} from "@rovixjs/node";
 
 export interface NoteRecord {
   readonly id: string;
@@ -387,8 +387,8 @@ import {
   createMockDatabaseAdapter,
   getDatabaseToken,
   type MockDatabaseClient,
-} from "@rovixjs-internal/database";
-import { createApplication } from "@rovixjs-internal/node";
+} from "@rovixjs/database";
+import { createApplication } from "@rovixjs/node";
 
 import { notesFeature } from "./notes.feature.js";
 

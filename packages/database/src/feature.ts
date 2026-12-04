@@ -4,7 +4,7 @@ import {
   type FeatureDefinition,
   type ProviderDefinition,
   type Token,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 
 import { createUnavailableConnection } from "./connection.js";
 import { DatabaseInitializationError } from "./errors.js";

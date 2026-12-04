@@ -1,8 +1,8 @@
-# `@rovixjs-internal/database`
+# `@rovixjs/database`
 
 Adapter-agnostic database lifecycle management, branded DI tokens, health checking, credential redaction, multi-database registry, and mock test adapter for **RovixJS** (`ADR-017`, `ADR-031`).
 
-- **Runtime dependencies**: `@rovixjs-internal/core` (zero third-party dependencies).
+- **Runtime dependencies**: `@rovixjs/core` (zero third-party dependencies).
 - **ORM neutrality (`ADR-017`)**: Manages connection lifecycle and exposes native ORM/driver clients directly—never wraps queries in synthetic abstractions.
 
 ---
@@ -20,8 +20,8 @@ import {
   getDatabaseToken,
   type DatabaseConnection,
   type MockDatabaseClient,
-} from "@rovixjs-internal/database";
-import { createApplication } from "@rovixjs-internal/node";
+} from "@rovixjs/database";
+import { createApplication } from "@rovixjs/node";
 
 const adapter = createMockDatabaseAdapter({ name: "primary" });
 
@@ -71,14 +71,14 @@ await app.shutdown();
 <summary>Practice Solution</summary>
 
 ```ts
-import { createApplication } from "@rovixjs-internal/core";
+import { createApplication } from "@rovixjs/core";
 import {
   createDatabaseHealthChecker,
   createDatabaseRegistry,
   createMockDatabaseAdapter,
   getDatabaseConnectionToken,
   redactDatabaseUrl,
-} from "@rovixjs-internal/database";
+} from "@rovixjs/database";
 
 console.log("Redacted:", redactDatabaseUrl("postgres://admin:pass@db.host:5432/prod"));
 

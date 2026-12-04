@@ -4,7 +4,7 @@ import { performance } from "node:perf_hooks";
 import { createLogger } from "./logger.js";
 
 import type { LogLevel, Logger, RequestLoggerOptions } from "./contracts.js";
-import type { HttpMiddleware, HttpRequest, HttpResponse } from "@rovixjs-internal/http";
+import type { HttpMiddleware, HttpRequest, HttpResponse } from "@rovixjs/http";
 
 const requestLoggerStore = new WeakMap<object, Logger>();
 const loggedRequests = new WeakSet();

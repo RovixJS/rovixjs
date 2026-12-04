@@ -34,20 +34,16 @@ import {
   defineProvider,
   type ConfigurationDefinition,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
-import type { HttpRequest } from "@rovixjs-internal/http";
-import { createLogger, requestLogger } from "@rovixjs-internal/logger-pino";
-import {
-  createApplication,
-  createHttpErrorHandler,
-  type NodeHttpRequest,
-} from "@rovixjs-internal/node";
+} from "@rovixjs/core";
+import type { HttpRequest } from "@rovixjs/http";
+import { createLogger, requestLogger } from "@rovixjs/logger-pino";
+import { createApplication, createHttpErrorHandler, type NodeHttpRequest } from "@rovixjs/node";
 import {
   createObservabilityManager,
   createPrometheusMetricsHandler,
   observability,
-} from "@rovixjs-internal/observability";
-import { MemoryRateLimitStore, securityPreset } from "@rovixjs-internal/security";
+} from "@rovixjs/observability";
+import { MemoryRateLimitStore, securityPreset } from "@rovixjs/security";
 
 interface ProdConfig {
   readonly environment: "development" | "production" | "test";

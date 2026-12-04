@@ -1,8 +1,4 @@
-import {
-  compileSecurityHeaders,
-  defaultSecurityHeaders,
-  securityHeaders,
-} from "@rovixjs-internal/security";
+import { compileSecurityHeaders, defaultSecurityHeaders, securityHeaders } from "@rovixjs/security";
 import { describe, expect, it } from "vitest";
 
 describe("compileSecurityHeaders", () => {

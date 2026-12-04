@@ -4,7 +4,7 @@ import {
   type HttpRequest,
   type HttpResponse,
   type HttpResponseHeaderValue,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";
 
 export type CorsOrigin =
   boolean | string | readonly string[] | RegExp | ((origin: string) => boolean | Promise<boolean>);

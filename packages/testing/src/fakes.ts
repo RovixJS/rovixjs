@@ -7,7 +7,7 @@ import type {
   ProviderOverride,
   ProviderScope,
   ProviderToken,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 
 /**
  * Log severity levels supported by {@link CoreLogger}.

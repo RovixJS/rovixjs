@@ -2,14 +2,14 @@ import assert, { AssertionError } from "node:assert/strict";
 
 import { createTestResponse, type TestResponse } from "./request.js";
 
-import type { ApplicationState } from "@rovixjs-internal/core";
+import type { ApplicationState } from "@rovixjs/core";
 import type {
   HttpResponse,
   HttpServerAddress,
   HttpServerState,
   ProblemDetails,
-} from "@rovixjs-internal/http";
-import type { RouteInfo } from "@rovixjs-internal/router";
+} from "@rovixjs/http";
+import type { RouteInfo } from "@rovixjs/router";
 
 function asTestResponse(response: TestResponse | HttpResponse): TestResponse {
   if ("statusCode" in response && "json" in response && typeof response.json === "function") {

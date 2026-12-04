@@ -3,7 +3,7 @@ import {
   PayloadTooLargeError,
   RequestTimeoutError,
   type HttpRequest,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";
 import {
   readBody,
   readJsonBody,
@@ -11,7 +11,7 @@ import {
   requestTimeout,
   resolveClientIp,
   resolveClientProtocol,
-} from "@rovixjs-internal/security";
+} from "@rovixjs/security";
 import { describe, expect, it } from "vitest";
 
 function createMockStream(chunks: Uint8Array[]): AsyncIterable<Uint8Array> {

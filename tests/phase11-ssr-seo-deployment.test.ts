@@ -286,7 +286,7 @@ describe("Phase 11 Website Compatibility, SSR, SEO, Bundle & Deployment Verifica
         readonly dependencies?: Record<string, string>;
       };
       const thirdPartyDeps = Object.keys(pkgJson.dependencies ?? {}).filter(
-        (dep) => !dep.startsWith("@rovixjs-internal/"),
+        (dep) => !dep.startsWith("@rovixjs/"),
       );
       expect(thirdPartyDeps).toEqual([]);
     }
@@ -320,7 +320,7 @@ describe("Phase 11 Website Compatibility, SSR, SEO, Bundle & Deployment Verifica
         expect(result.status).toBe(0);
         const tarballs = readdirSync(tempPackDir).filter((f) => f.endsWith(".tgz"));
         expect(tarballs.length).toBe(15);
-        expect(tarballs).toContain("rovixjs-internal-testing-0.0.0.tgz");
+        expect(tarballs).toContain("rovixjs-testing-0.1.0.tgz");
       } finally {
         await rm(tempPackDir, { force: true, recursive: true });
       }

@@ -28,7 +28,7 @@ Or pass a project directory name directly:
 pnpm create rovixjs my-api
 ```
 
-> **Prerequisites**: Node.js `>= 18.3.0` (Node.js 20+ or 22+ LTS recommended). The positional project name must be a valid lowercase npm package name (no `/`, `\`, or `..`). To scaffold into another folder, `cd` into that parent directory first or use `--plan`.
+> **Prerequisites**: Node.js `>= 20.18.0` (Node.js 20+ or 22+ LTS recommended). The positional project name must be a valid lowercase npm package name (no `/`, `\`, or `..`). To scaffold into another folder, `cd` into that parent directory first or use `--plan`.
 
 ---
 
@@ -38,22 +38,22 @@ pnpm create rovixjs my-api
 
 ### CLI Options
 
-| Flag                              | Short | Values / Type                       | Default                                                       | Description                                             |
-| :-------------------------------- | :---- | :---------------------------------- | :------------------------------------------------------------ | :------------------------------------------------------ |
-| `--starter <type>`                | `-s`  | `minimal` \| `database`             | `minimal`                                                     | Starter archetype                                       |
-| `--database <orm>`                | `-d`  | `prisma` \| `drizzle` \| `mongoose` | `prisma` _(with `--starter database`)_                        | Database ORM/ODM                                        |
-| `--dialect <dialect>`             | —     | `postgresql` \| `mysql` \| `sqlite` | `postgresql` _(for Prisma/Drizzle)_                           | SQL database dialect                                    |
-| `--package-manager <pm>`          | `-p`  | `pnpm` \| `npm` \| `yarn`           | Auto-detected                                                 | Package manager for install and README commands         |
-| `--install`                       | —     | boolean                             | `true`                                                        | Run `<pm> install` after scaffolding                    |
-| `--skip-install` / `--no-install` | —     | boolean                             | —                                                             | Skip dependency installation                            |
-| `--git`                           | —     | boolean                             | `true`                                                        | Initialize Git and create initial commit                |
-| `--skip-git` / `--no-git`         | —     | boolean                             | —                                                             | Skip Git initialization                                 |
-| `--plan <file.json>`              | —     | file path                           | —                                                             | Load declarative JSON plan (runs non-interactively)     |
-| `--yes`                           | `-y`  | boolean                             | `false`                                                       | Accept flag/default answers without interactive prompts |
-| `--dry-run`                       | —     | boolean                             | `false`                                                       | Simulate scaffolding without writing files              |
-| `--package-scope <scope>`         | —     | `@rovixjs` \| `@rovixjs-internal`   | `@rovixjs-internal` _(unless `ROVIXJS_PUBLIC_PACKAGES=true`)_ | Override package import scope                           |
-| `--help`                          | `-h`  | boolean                             | —                                                             | Display help message                                    |
-| `--version`                       | `-v`  | boolean                             | —                                                             | Display version (`create-rovixjs v0.0.0`)               |
+| Flag                              | Short | Values / Type                       | Default                                                | Description                                             |
+| :-------------------------------- | :---- | :---------------------------------- | :----------------------------------------------------- | :------------------------------------------------------ |
+| `--starter <type>`                | `-s`  | `minimal` \| `database`             | `minimal`                                              | Starter archetype                                       |
+| `--database <orm>`                | `-d`  | `prisma` \| `drizzle` \| `mongoose` | `prisma` _(with `--starter database`)_                 | Database ORM/ODM                                        |
+| `--dialect <dialect>`             | —     | `postgresql` \| `mysql` \| `sqlite` | `postgresql` _(for Prisma/Drizzle)_                    | SQL database dialect                                    |
+| `--package-manager <pm>`          | `-p`  | `pnpm` \| `npm` \| `yarn`           | Auto-detected                                          | Package manager for install and README commands         |
+| `--install`                       | —     | boolean                             | `true`                                                 | Run `<pm> install` after scaffolding                    |
+| `--skip-install` / `--no-install` | —     | boolean                             | —                                                      | Skip dependency installation                            |
+| `--git`                           | —     | boolean                             | `true`                                                 | Initialize Git and create initial commit                |
+| `--skip-git` / `--no-git`         | —     | boolean                             | —                                                      | Skip Git initialization                                 |
+| `--plan <file.json>`              | —     | file path                           | —                                                      | Load declarative JSON plan (runs non-interactively)     |
+| `--yes`                           | `-y`  | boolean                             | `false`                                                | Accept flag/default answers without interactive prompts |
+| `--dry-run`                       | —     | boolean                             | `false`                                                | Simulate scaffolding without writing files              |
+| `--package-scope <scope>`         | —     | `@rovixjs` \| `@rovixjs-internal`   | `@rovixjs` _(unless `ROVIXJS_INTERNAL_PACKAGES=true`)_ | Override package import scope                           |
+| `--help`                          | `-h`  | boolean                             | —                                                      | Display help message                                    |
+| `--version`                       | `-v`  | boolean                             | —                                                      | Display version (`create-rovixjs v0.1.0`)               |
 
 ### Examples
 
@@ -104,7 +104,7 @@ pnpm create rovixjs --plan ./billing-service.plan.json
 
 ## Available Starter Templates
 
-All starters generate `tsconfig.json` (`NodeNext` ESM, `strict: true`), `vitest.config.ts`, `.gitignore`, `.prettierrc`, `.env.example`, `src/config.ts`, `src/server.ts`, `src/app.ts`, `tests/app.test.ts`, and include `observability()`, `@rovixjs-internal/logger-pino` (or `@rovixjs/logger-pino`), `securityPreset`, `createHttpErrorHandler`, `bodyParser: true`, and `@rovixjs-internal/cli` (`"generate": "rovix"`).
+All starters generate `tsconfig.json` (`NodeNext` ESM, `strict: true`), `vitest.config.ts`, `.gitignore`, `.prettierrc`, `.env.example`, `src/config.ts`, `src/server.ts`, `src/app.ts`, `tests/app.test.ts`, and include `observability()`, `@rovixjs/logger-pino`, `securityPreset`, `createHttpErrorHandler`, `bodyParser: true`, and `@rovixjs/cli` (`"generate": "rovix"`).
 
 ### 1. Minimal Starter (`--starter minimal`)
 

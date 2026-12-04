@@ -1,8 +1,8 @@
-# `@rovixjs-internal/router`
+# `@rovixjs/router`
 
 Precompiled, method-specific radix-trie HTTP router, typed `RouteContext`, route groups, middleware scoping, and controller bindings for **RovixJS**.
 
-- **Runtime dependency**: `@rovixjs-internal/http` (workspace link).
+- **Runtime dependency**: `@rovixjs/http` (workspace link).
 
 ---
 
@@ -11,8 +11,8 @@ Precompiled, method-specific radix-trie HTTP router, typed `RouteContext`, route
 **File:** `src/router-quickstart.ts`
 
 ```ts
-import type { HttpRequest } from "@rovixjs-internal/http";
-import { createRouter } from "@rovixjs-internal/router";
+import type { HttpRequest } from "@rovixjs/http";
+import { createRouter } from "@rovixjs/router";
 
 const router = createRouter<HttpRequest>(
   (routes) => {
@@ -47,7 +47,7 @@ console.log(res.statusCode, res.body);
 - **RouteRegistry Methods**: `get`, `post`, `put`, `patch`, `delete`, `head`, `options`, `all`, `on`, `group`, `use`, `controller`, `registerController`.
 - **Controller API**: `defineController`, `registerController`, `CONTROLLER_DEFINITION_BRAND`.
 - **Context Class & Contract**: `DefaultHandlerContext` implementing `RouteContext` / `HandlerContext` (`params`, `query`, `queryString`, `headers`, `state`, `metadata`, `getParam`, `getQuery`, `getQueryAll`, `getHeader`, `json`, `text`, `html`, `empty`, `redirect`, `readJson`, `readText`, `readMultipart`, `readUrlEncoded`, `readBody`, `parseBody`).
-- **Errors & Constants**: `STANDARD_HTTP_METHODS`, `RouterError`, `RouteDefinitionError`, `RouteConflictError`, `RouteRequestTargetError`, plus body-parser re-exports from `@rovixjs-internal/http`.
+- **Errors & Constants**: `STANDARD_HTTP_METHODS`, `RouterError`, `RouteDefinitionError`, `RouteConflictError`, `RouteRequestTargetError`, plus body-parser re-exports from `@rovixjs/http`.
 
 ---
 
@@ -58,8 +58,8 @@ console.log(res.statusCode, res.body);
 **File:** `src/router-match.ts`
 
 ```ts
-import type { HttpRequest } from "@rovixjs-internal/http";
-import { createRouter } from "@rovixjs-internal/router";
+import type { HttpRequest } from "@rovixjs/http";
+import { createRouter } from "@rovixjs/router";
 
 const router = createRouter<HttpRequest>((routes) => {
   routes.get("/docs/*slug", (ctx) => ctx.text(ctx.getParam("slug") ?? ""));
@@ -81,8 +81,8 @@ console.log(router.match("GET", "/docs/guides/auth")?.params["slug"]); // "guide
 <summary>Practice Solution</summary>
 
 ```ts
-import type { HttpRequest } from "@rovixjs-internal/http";
-import { createRouter } from "@rovixjs-internal/router";
+import type { HttpRequest } from "@rovixjs/http";
+import { createRouter } from "@rovixjs/router";
 
 const router = createRouter<HttpRequest>(
   (routes) => {

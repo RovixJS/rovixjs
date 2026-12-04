@@ -6,7 +6,7 @@ import {
   validateRequest,
   type StandardSchemaV1,
   type ValidationSchema,
-} from "@rovixjs-internal/validation";
+} from "@rovixjs/validation";
 import { describe, expect, it } from "vitest";
 
 describe("Validation contracts & Standard Schema v1", () => {

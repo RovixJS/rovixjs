@@ -4,7 +4,7 @@ import { request as sendNodeRequest, type IncomingHttpHeaders } from "node:http"
 import {
   ApplicationInitializationError,
   createApplication as createCoreApplication,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 import {
   createDatabaseFeature,
   createDatabaseHealthCheck,
@@ -16,14 +16,14 @@ import {
   type DatabaseConnection,
   type DatabaseConnectionOptions,
   type DatabaseKind,
-} from "@rovixjs-internal/database";
+} from "@rovixjs/database";
 
 import type {
   HttpErrorHandler,
   HttpHandler,
   HttpServerAdapter,
   HttpServerAddress,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";
 
 /**
  * Runner-agnostic conformance test case descriptor.

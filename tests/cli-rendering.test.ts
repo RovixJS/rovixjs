@@ -49,17 +49,17 @@ describe("create-rovixjs template rendering", () => {
     const devDeps = packageJson["devDependencies"] as Record<string, string>;
     const scripts = packageJson["scripts"] as Record<string, string>;
 
-    expect(deps["@rovixjs-internal/core"]).toBeDefined();
-    expect(deps["@rovixjs-internal/http"]).toBeDefined();
-    expect(deps["@rovixjs-internal/node"]).toBeDefined();
-    expect(deps["@rovixjs-internal/router"]).toBeDefined();
-    expect(deps["@rovixjs-internal/security"]).toBeDefined();
-    expect(deps["@rovixjs-internal/validation"]).toBeDefined();
-    expect(deps["@rovixjs-internal/database"]).toBeUndefined();
+    expect(deps["@rovixjs/core"]).toBeDefined();
+    expect(deps["@rovixjs/http"]).toBeDefined();
+    expect(deps["@rovixjs/node"]).toBeDefined();
+    expect(deps["@rovixjs/router"]).toBeDefined();
+    expect(deps["@rovixjs/security"]).toBeDefined();
+    expect(deps["@rovixjs/validation"]).toBeDefined();
+    expect(deps["@rovixjs/database"]).toBeUndefined();
 
     // Verify scripts use official rovix start / build / generate CLI commands
     expect(scripts["generate"]).toBe("rovix");
-    expect(devDeps["@rovixjs-internal/cli"]).toBe("^0.0.0");
+    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.0");
     expect(scripts["start"]).toBe("rovix start");
     expect(scripts["start:dev"]).toBe("rovix start --watch");
     expect(scripts["start:debug"]).toBe("rovix start --debug --watch");
@@ -111,14 +111,14 @@ describe("create-rovixjs template rendering", () => {
     const devDeps = packageJson["devDependencies"] as Record<string, string>;
     const scripts = packageJson["scripts"] as Record<string, string>;
 
-    expect(deps["@rovixjs-internal/database"]).toBeDefined();
-    expect(deps["@rovixjs-internal/db-prisma"]).toBeDefined();
+    expect(deps["@rovixjs/database"]).toBeDefined();
+    expect(deps["@rovixjs/db-prisma"]).toBeDefined();
     expect(deps["@prisma/client"]).toBeDefined();
     expect(devDeps["prisma"]).toBeDefined();
     expect(scripts["db:generate"]).toBe("prisma generate");
     expect(scripts["db:migrate"]).toBe("prisma migrate dev");
     expect(scripts["generate"]).toBe("rovix");
-    expect(devDeps["@rovixjs-internal/cli"]).toBe("^0.0.0");
+    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.0");
 
     const schemaFile = files.find((f) => f.path === "prisma/schema.prisma");
     expect(schemaFile?.content).toContain('provider = "postgresql"');
@@ -164,12 +164,12 @@ describe("create-rovixjs template rendering", () => {
     const devDeps = packageJson["devDependencies"] as Record<string, string>;
     const scripts = packageJson["scripts"] as Record<string, string>;
 
-    expect(deps["@rovixjs-internal/database"]).toBeDefined();
-    expect(deps["@rovixjs-internal/db-drizzle"]).toBeDefined();
+    expect(deps["@rovixjs/database"]).toBeDefined();
+    expect(deps["@rovixjs/db-drizzle"]).toBeDefined();
     expect(deps["drizzle-orm"]).toBeDefined();
     expect(deps["pg"]).toBeDefined();
     expect(devDeps["drizzle-kit"]).toBeDefined();
-    expect(devDeps["@rovixjs-internal/cli"]).toBe("^0.0.0");
+    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.0");
     expect(scripts["db:generate"]).toBe("drizzle-kit generate");
     expect(scripts["generate"]).toBe("rovix");
 
@@ -270,11 +270,11 @@ describe("create-rovixjs template rendering", () => {
     const devDeps = packageJson["devDependencies"] as Record<string, string>;
     const scripts = packageJson["scripts"] as Record<string, string>;
 
-    expect(deps["@rovixjs-internal/database"]).toBeDefined();
-    expect(deps["@rovixjs-internal/db-mongoose"]).toBeDefined();
+    expect(deps["@rovixjs/database"]).toBeDefined();
+    expect(deps["@rovixjs/db-mongoose"]).toBeDefined();
     expect(deps["mongoose"]).toBeDefined();
     expect(scripts["generate"]).toBe("rovix");
-    expect(devDeps["@rovixjs-internal/cli"]).toBe("^0.0.0");
+    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.0");
 
     const userServiceFile = files.find((f) => f.path === "src/features/users/users.service.ts");
     expect(userServiceFile?.content).toContain("getMongooseModelToken(");
@@ -289,35 +289,34 @@ describe("create-rovixjs template rendering", () => {
     expect(appFile?.content).not.toContain("handler: (req) => router.handle(req)");
   });
 
-  it("renders public package namespace when packageScope is @rovixjs", () => {
+  it("renders internal package namespace when packageScope is @rovixjs-internal", () => {
     const plan = {
       database: "none" as const,
       initializeGit: false,
       installDependencies: false,
       packageManager: "pnpm" as const,
-      packageScope: "@rovixjs" as const,
-      projectName: "public-scope-app",
+      packageScope: "@rovixjs-internal" as const,
+      projectName: "internal-scope-app",
       starter: "minimal" as const,
-      targetDirectory: join(tmpdir(), "public-scope-app"),
+      targetDirectory: join(tmpdir(), "internal-scope-app"),
     };
 
     const files = composeTemplateFiles(plan);
     const appFile = files.find((f) => f.path === "src/app.ts");
-    expect(appFile?.content).toContain('from "@rovixjs/node"');
-    expect(appFile?.content).toContain('from "@rovixjs/router"');
-    expect(appFile?.content).toContain('from "@rovixjs/security"');
-    expect(appFile?.content).toContain('from "@rovixjs/http"');
-    expect(appFile?.content).not.toContain("@rovixjs-internal");
+    expect(appFile?.content).toContain('from "@rovixjs-internal/node"');
+    expect(appFile?.content).toContain('from "@rovixjs-internal/router"');
+    expect(appFile?.content).toContain('from "@rovixjs-internal/security"');
+    expect(appFile?.content).toContain('from "@rovixjs-internal/http"');
 
     const packageJson = composePackageJson(plan);
     const deps = packageJson["dependencies"] as Record<string, string>;
     const devDeps = packageJson["devDependencies"] as Record<string, string>;
-    expect(deps["@rovixjs/core"]).toBeDefined();
-    expect(deps["@rovixjs/node"]).toBeDefined();
-    expect(deps["@rovixjs/router"]).toBeDefined();
-    expect(deps["@rovixjs-internal/core"]).toBeUndefined();
-    expect(devDeps["@rovixjs/cli"]).toBe("^0.0.0");
-    expect(devDeps["@rovixjs-internal/cli"]).toBeUndefined();
+    expect(deps["@rovixjs-internal/core"]).toBeDefined();
+    expect(deps["@rovixjs-internal/node"]).toBeDefined();
+    expect(deps["@rovixjs-internal/router"]).toBeDefined();
+    expect(deps["@rovixjs/core"]).toBeUndefined();
+    expect(devDeps["@rovixjs-internal/cli"]).toBe("^0.1.0");
+    expect(devDeps["@rovixjs/cli"]).toBeUndefined();
   });
 
   const testStarters = [
@@ -356,7 +355,7 @@ describe("create-rovixjs template rendering", () => {
           initializeGit: false,
           installDependencies: false,
           packageManager: "pnpm",
-          packageScope: "@rovixjs-internal",
+          packageScope: "@rovixjs",
           projectName: `${s.name}-app`,
           starter: s.starter,
           targetDirectory: targetDir,
@@ -433,28 +432,18 @@ declare module "pg" {
 
         tsconfig.compilerOptions["erasableSyntaxOnly"] = true;
         tsconfig.compilerOptions["paths"] = {
-          "@rovixjs-internal/core": [join(monorepoRoot, "packages/core/dist/index.d.ts")],
-          "@rovixjs-internal/http": [join(monorepoRoot, "packages/http/dist/index.d.ts")],
-          "@rovixjs-internal/node": [join(monorepoRoot, "packages/node/dist/index.d.ts")],
-          "@rovixjs-internal/router": [join(monorepoRoot, "packages/router/dist/index.d.ts")],
-          "@rovixjs-internal/security": [join(monorepoRoot, "packages/security/dist/index.d.ts")],
-          "@rovixjs-internal/validation": [
-            join(monorepoRoot, "packages/validation/dist/index.d.ts"),
-          ],
-          "@rovixjs-internal/database": [join(monorepoRoot, "packages/database/dist/index.d.ts")],
-          "@rovixjs-internal/db-prisma": [join(monorepoRoot, "packages/db-prisma/dist/index.d.ts")],
-          "@rovixjs-internal/db-drizzle": [
-            join(monorepoRoot, "packages/db-drizzle/dist/index.d.ts"),
-          ],
-          "@rovixjs-internal/db-mongoose": [
-            join(monorepoRoot, "packages/db-mongoose/dist/index.d.ts"),
-          ],
-          "@rovixjs-internal/observability": [
-            join(monorepoRoot, "packages/observability/dist/index.d.ts"),
-          ],
-          "@rovixjs-internal/logger-pino": [
-            join(monorepoRoot, "packages/logger-pino/dist/index.d.ts"),
-          ],
+          "@rovixjs/core": [join(monorepoRoot, "packages/core/dist/index.d.ts")],
+          "@rovixjs/http": [join(monorepoRoot, "packages/http/dist/index.d.ts")],
+          "@rovixjs/node": [join(monorepoRoot, "packages/node/dist/index.d.ts")],
+          "@rovixjs/router": [join(monorepoRoot, "packages/router/dist/index.d.ts")],
+          "@rovixjs/security": [join(monorepoRoot, "packages/security/dist/index.d.ts")],
+          "@rovixjs/validation": [join(monorepoRoot, "packages/validation/dist/index.d.ts")],
+          "@rovixjs/database": [join(monorepoRoot, "packages/database/dist/index.d.ts")],
+          "@rovixjs/db-prisma": [join(monorepoRoot, "packages/db-prisma/dist/index.d.ts")],
+          "@rovixjs/db-drizzle": [join(monorepoRoot, "packages/db-drizzle/dist/index.d.ts")],
+          "@rovixjs/db-mongoose": [join(monorepoRoot, "packages/db-mongoose/dist/index.d.ts")],
+          "@rovixjs/observability": [join(monorepoRoot, "packages/observability/dist/index.d.ts")],
+          "@rovixjs/logger-pino": [join(monorepoRoot, "packages/logger-pino/dist/index.d.ts")],
           vitest: [join(monorepoRoot, "node_modules/vitest/dist/index.d.ts")],
         };
         tsconfig.compilerOptions["typeRoots"] = [join(monorepoRoot, "node_modules/@types")];

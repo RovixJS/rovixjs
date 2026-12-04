@@ -1,11 +1,11 @@
-# `@rovixjs-internal/testing`
+# `@rovixjs/testing`
 
 Official RovixJS testing package (`PKG-027` / `TEST-001`) providing isolated test applications, socket-free request injection, live ephemeral-port test harnesses, typed DI overrides, deterministic fakes, resource/leak isolation checks, and adapter conformance suites.
 
 ## Design Principles
 
 - **Zero third-party runtime dependencies**: Runner-agnostic — works identically with Vitest, `node:test`, or standalone `node:assert` scripts.
-- **No second application model**: Built directly on `@rovixjs-internal/core`, `@rovixjs-internal/http`, `@rovixjs-internal/router`, `@rovixjs-internal/node`, and `@rovixjs-internal/database`.
+- **No second application model**: Built directly on `@rovixjs/core`, `@rovixjs/http`, `@rovixjs/router`, `@rovixjs/node`, and `@rovixjs/database`.
 - **Safe test isolation**: Every test application owns an isolated container, router, configuration snapshot, and cleanup lifecycle with zero shared global state.
 - **Dual transport**: Dispatch requests in-memory via `app.inject()` / `app.client` without binding TCP sockets, or call `await app.listen()` (or `withTestServer`) to exercise real Node.js sockets on ephemeral port `0`.
 
@@ -20,8 +20,8 @@ import {
   defineProvider,
   type FeatureHandlerContext,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
-import type { NodeHttpRequest, RouteContext } from "@rovixjs-internal/node";
+} from "@rovixjs/core";
+import type { NodeHttpRequest, RouteContext } from "@rovixjs/node";
 import {
   assertCleanShutdown,
   assertJsonResponse,
@@ -29,7 +29,7 @@ import {
   createTestApplication,
   overrideValue,
   withTestApplication,
-} from "@rovixjs-internal/testing";
+} from "@rovixjs/testing";
 
 const CLOCK_TOKEN = createToken<{ now(): string }>("Clock");
 
@@ -80,14 +80,9 @@ assertCleanShutdown(manualApp);
 ### 2. Class Controller & DI Override Parity
 
 ```ts
-import {
-  createToken,
-  defineFeature,
-  defineProvider,
-  type ProviderDefinition,
-} from "@rovixjs-internal/core";
-import type { NodeHttpRequest, RouteContext } from "@rovixjs-internal/node";
-import { assertJsonResponse, overrideClass, withTestApplication } from "@rovixjs-internal/testing";
+import { createToken, defineFeature, defineProvider, type ProviderDefinition } from "@rovixjs/core";
+import type { NodeHttpRequest, RouteContext } from "@rovixjs/node";
+import { assertJsonResponse, overrideClass, withTestApplication } from "@rovixjs/testing";
 
 interface Greeter {
   greet(name: string): string;
@@ -152,8 +147,8 @@ await withTestApplication(
 ### 3. Testing an Existing `createApplication()` Factory Over Real Sockets
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
-import { assertJsonResponse, withTestServer } from "@rovixjs-internal/testing";
+import { createApplication } from "@rovixjs/node";
+import { assertJsonResponse, withTestServer } from "@rovixjs/testing";
 
 const app = createApplication();
 app.get("/ping", (ctx) => ctx.json({ pong: true }));
@@ -167,12 +162,12 @@ await withTestServer(app, async ({ client }) => {
 ### 4. Adapter Conformance Suites
 
 ```ts
-import { createNodeHttpServer } from "@rovixjs-internal/node";
+import { createNodeHttpServer } from "@rovixjs/node";
 import {
   createMockDatabaseAdapter,
   runDatabaseAdapterContractSuite,
   runHttpAdapterContractSuite,
-} from "@rovixjs-internal/testing";
+} from "@rovixjs/testing";
 
 const httpReport = await runHttpAdapterContractSuite((opts) =>
   createNodeHttpServer({

@@ -4,7 +4,7 @@ import {
   type HttpResponse,
   type HttpResponseHeaderValue,
   type HttpServerAddress,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";
 
 import { TestHarnessError } from "./errors.js";
 import {
@@ -16,7 +16,7 @@ import {
   type TestResponse,
 } from "./request.js";
 
-import type { NodeHttpRequest } from "@rovixjs-internal/node";
+import type { NodeHttpRequest } from "@rovixjs/node";
 
 /**
  * Request options accepted by {@link TestClient} method helpers.

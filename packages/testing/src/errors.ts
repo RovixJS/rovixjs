@@ -1,5 +1,5 @@
 /**
- * Base error thrown by `@rovixjs-internal/testing` harnesses when test setup,
+ * Base error thrown by `@rovixjs/testing` harnesses when test setup,
  * request construction, or lifecycle preconditions are invalid.
  */
 export class TestHarnessError extends Error {

@@ -15,7 +15,7 @@ import {
   type ProviderOverride,
   type ProviderToken,
   type RequestScopeContainer,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 import {
   bodyParser,
   createHttpErrorHandler,
@@ -26,7 +26,7 @@ import {
   type HttpResponse,
   type HttpServerAddress,
   type HttpServerConfigurationInput,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";
 import {
   createNodeHttpServer,
   type NodeHttpApplication,
@@ -34,7 +34,7 @@ import {
   type NodeHttpHandler,
   type NodeHttpRequest,
   type NodeHttpServerAdapter,
-} from "@rovixjs-internal/node";
+} from "@rovixjs/node";
 import {
   createRouter,
   registerController,
@@ -48,7 +48,7 @@ import {
   type RouteMiddleware,
   type RouteRegistrationOptions,
   type RouteRegistry,
-} from "@rovixjs-internal/router";
+} from "@rovixjs/router";
 
 import { assertCleanShutdown } from "./assertions.js";
 import { createTestClient, type TestClient } from "./client.js";

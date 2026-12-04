@@ -6,18 +6,14 @@ import {
   defineFeature,
   defineProvider,
   type FeatureHandlerContext,
-} from "@rovixjs-internal/core";
-import {
-  createHttpErrorHandler,
-  UnauthorizedError,
-  type HttpResponse,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/core";
+import { createHttpErrorHandler, UnauthorizedError, type HttpResponse } from "@rovixjs/http";
 import {
   createNodeHttpApplication,
   type NodeHttpApplication,
   type NodeHttpRequest,
-} from "@rovixjs-internal/node";
-import { createRouter, type RouteContext, type RouteMiddleware } from "@rovixjs-internal/router";
+} from "@rovixjs/node";
+import { createRouter, type RouteContext, type RouteMiddleware } from "@rovixjs/router";
 import {
   cors,
   csrf,
@@ -27,8 +23,8 @@ import {
   requestTimeout,
   securityHeaders,
   securityPreset,
-} from "@rovixjs-internal/security";
-import { createValidationMiddleware, getValidatedData } from "@rovixjs-internal/validation";
+} from "@rovixjs/security";
+import { createValidationMiddleware, getValidatedData } from "@rovixjs/validation";
 import { afterEach, describe, expect, it } from "vitest";
 
 interface TestResponse {

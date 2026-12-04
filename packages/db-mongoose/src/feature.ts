@@ -5,7 +5,7 @@ import {
   type FeatureDefinition,
   type ProviderDefinition,
   type Token,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 import {
   createUnavailableConnection,
   DatabaseConnectionError,
@@ -13,7 +13,7 @@ import {
   normalizeConnectionName,
   redactDatabaseError,
   type DatabaseConnection,
-} from "@rovixjs-internal/database";
+} from "@rovixjs/database";
 
 import { createMongooseAdapter } from "./adapter.js";
 import { registerMongooseModel } from "./models.js";

@@ -1,9 +1,25 @@
+import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { compileProjectPlan, parseCliArguments, printHelp } from "./args.js";
 import { printPlanSummary, printSuccessSummary, printWelcomeBanner } from "./diagnostics.js";
 import { generateProject } from "./generator.js";
 import { runInteractiveWizard } from "./wizard.js";
 
 import type { ProjectPlan } from "./types.js";
+
+async function getInitializerVersion(): Promise<string> {
+  try {
+    const currentDir = dirname(fileURLToPath(import.meta.url));
+    const pkgPath = join(currentDir, "..", "package.json");
+    const content = await readFile(pkgPath, "utf8");
+    const parsed = JSON.parse(content) as { version?: string };
+    return parsed.version ?? "0.1.0";
+  } catch {
+    return "0.1.0";
+  }
+}
 
 export type * from "./types.js";
 export * from "./validator.js";
@@ -28,7 +44,7 @@ export async function runCli(argv: readonly string[] = process.argv.slice(2)): P
   }
 
   if (options.version) {
-    console.log("create-rovixjs v0.0.0");
+    console.log(`create-rovixjs v${await getInitializerVersion()}`);
     return;
   }
 

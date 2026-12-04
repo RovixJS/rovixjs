@@ -1,10 +1,10 @@
 import { get as httpGet } from "node:http";
 import { Writable } from "node:stream";
 
-import { createApplication, defineFeature, LifecycleStateError } from "@rovixjs-internal/core";
-import { HttpError, type HttpRequest, type HttpResponse } from "@rovixjs-internal/http";
-import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs-internal/node";
-import { createRouter } from "@rovixjs-internal/router";
+import { createApplication, defineFeature, LifecycleStateError } from "@rovixjs/core";
+import { HttpError, type HttpRequest, type HttpResponse } from "@rovixjs/http";
+import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs/node";
+import { createRouter } from "@rovixjs/router";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -87,7 +87,7 @@ function createFakeHttpRequest(overrides: Partial<HttpRequest> = {}): HttpReques
   };
 }
 
-describe("Pino Logging Integration (@rovixjs-internal/logger-pino)", () => {
+describe("Pino Logging Integration (@rovixjs/logger-pino)", () => {
   describe("Logger creation and configuration", () => {
     it("creates a logger with default settings", () => {
       const { logger, stream } = createTestLogger();

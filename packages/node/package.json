@@ -1,21 +1,40 @@
 {
-  "name": "@rovixjs-internal/node",
-  "version": "0.0.0",
-  "private": true,
-  "description": "Private RovixJS Node.js HTTP server and lifecycle integration",
+  "name": "@rovixjs/node",
+  "version": "0.1.0",
+  "description": "Node.js HTTP server adapter, graceful socket drain, and application bootstrap for RovixJS",
+  "keywords": [
+    "rovixjs",
+    "nodejs",
+    "http",
+    "server",
+    "graceful-shutdown",
+    "typescript"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/RovixJS/rovixjs/tree/main/packages/node#readme",
+  "bugs": {
+    "url": "https://github.com/RovixJS/rovixjs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RovixJS/rovixjs.git",
+    "directory": "packages/node"
+  },
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "sideEffects": false,
-  "dependencies": {
-    "@rovixjs-internal/core": "workspace:*",
-    "@rovixjs-internal/http": "workspace:*",
-    "@rovixjs-internal/router": "workspace:*"
-  },
   "files": [
     "dist/**/*.d.ts",
     "dist/**/*.d.ts.map",
     "dist/**/*.js",
     "dist/**/*.js.map",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "exports": {
     ".": {
@@ -28,5 +47,10 @@
     "build": "tsc -b tsconfig.json",
     "clean": "tsc -b tsconfig.json --clean",
     "typecheck": "tsc -b tsconfig.json --pretty false"
+  },
+  "dependencies": {
+    "@rovixjs/core": "workspace:*",
+    "@rovixjs/http": "workspace:*",
+    "@rovixjs/router": "workspace:*"
   }
 }

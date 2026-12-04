@@ -1,8 +1,4 @@
-import {
-  HttpError,
-  type HttpMiddleware,
-  type HttpResponseHeaderValue,
-} from "@rovixjs-internal/http";
+import { HttpError, type HttpMiddleware, type HttpResponseHeaderValue } from "@rovixjs/http";
 
 export interface ContentSecurityPolicyOptions {
   readonly directives?: Readonly<Record<string, readonly string[] | string>> | undefined;

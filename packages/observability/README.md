@@ -1,4 +1,4 @@
-# `@rovixjs-internal/observability`
+# `@rovixjs/observability`
 
 Zero-dependency distributed tracing (W3C `traceparent` / `tracestate`), `AsyncLocalStorage` span propagation, metrics (`Counter`, `Gauge`, `Histogram`), Prometheus exposition, and telemetry secret redaction for **RovixJS** (`ADR-035`).
 
@@ -9,15 +9,15 @@ Zero-dependency distributed tracing (W3C `traceparent` / `tracestate`), `AsyncLo
 **File:** `src/observability-quickstart.ts`
 
 ```ts
-import type { HttpRequest } from "@rovixjs-internal/http";
-import { createApplication } from "@rovixjs-internal/node";
+import type { HttpRequest } from "@rovixjs/http";
+import { createApplication } from "@rovixjs/node";
 import {
   InMemorySpanExporter,
   createObservabilityManager,
   createPrometheusMetricsHandler,
   getActiveSpan,
   observability,
-} from "@rovixjs-internal/observability";
+} from "@rovixjs/observability";
 
 const spanExporter = new InMemorySpanExporter();
 const manager = createObservabilityManager({
@@ -72,11 +72,7 @@ await manager.shutdown();
 <summary>Practice Solution</summary>
 
 ```ts
-import {
-  MetricsRegistry,
-  formatPrometheus,
-  parseTraceParent,
-} from "@rovixjs-internal/observability";
+import { MetricsRegistry, formatPrometheus, parseTraceParent } from "@rovixjs/observability";
 
 console.log(parseTraceParent("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"));
 

@@ -1,4 +1,4 @@
-import { createToken, type Token } from "@rovixjs-internal/core";
+import { createToken, type Token } from "@rovixjs/core";
 
 import type { MetricsRegistry } from "./metrics.js";
 import type { ObservabilityManager } from "./middleware.js";

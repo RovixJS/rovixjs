@@ -38,7 +38,7 @@ async function collectBody(stream: AsyncIterable<Uint8Array>): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-describe("@rovixjs-internal/testing unit suite", () => {
+describe("@rovixjs/testing unit suite", () => {
   describe("createTestRequest and createTestResponse", () => {
     it("constructs frozen null-prototype headers, query parameters, and json body", async () => {
       const req = createTestRequest({

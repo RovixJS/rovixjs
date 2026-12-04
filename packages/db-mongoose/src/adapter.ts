@@ -7,7 +7,7 @@ import {
   type DatabaseAdapter,
   type DatabaseConnection,
   type DatabaseHealthStatus,
-} from "@rovixjs-internal/database";
+} from "@rovixjs/database";
 
 import { registerMongooseModels } from "./models.js";
 

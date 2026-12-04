@@ -166,7 +166,7 @@ function createTasksFeature() {
   });
 }
 
-describe("@rovixjs-internal/testing integration suite", () => {
+describe("@rovixjs/testing integration suite", () => {
   it("runs functional feature tests socket-free with deterministic overrides and manifest inspection", async () => {
     const fakeClock = createFakeClock(Date.UTC(2026, 10, 28, 9, 30, 0));
 

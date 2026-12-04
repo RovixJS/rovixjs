@@ -1,8 +1,32 @@
 {
-  "name": "@rovixjs-internal/security",
-  "version": "0.0.0",
-  "private": true,
-  "description": "Private RovixJS security headers, CORS, CSRF, proxy trust, request limits, and rate limiting",
+  "name": "@rovixjs/security",
+  "version": "0.1.0",
+  "description": "Security headers, CORS, CSRF, CIDR proxy trust, streaming limits, and sliding-window rate limiting for RovixJS",
+  "keywords": [
+    "rovixjs",
+    "security",
+    "cors",
+    "csrf",
+    "rate-limit",
+    "headers",
+    "nodejs"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/RovixJS/rovixjs/tree/main/packages/security#readme",
+  "bugs": {
+    "url": "https://github.com/RovixJS/rovixjs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RovixJS/rovixjs.git",
+    "directory": "packages/security"
+  },
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -10,7 +34,8 @@
     "dist/**/*.d.ts.map",
     "dist/**/*.js",
     "dist/**/*.js.map",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "exports": {
     ".": {
@@ -25,6 +50,6 @@
     "typecheck": "tsc -b tsconfig.json --pretty false"
   },
   "dependencies": {
-    "@rovixjs-internal/http": "workspace:*"
+    "@rovixjs/http": "workspace:*"
   }
 }

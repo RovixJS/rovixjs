@@ -1,9 +1,9 @@
-import type { Token } from "@rovixjs-internal/core";
+import type { Token } from "@rovixjs/core";
 import type {
   DatabaseConnectionOptions,
   DatabaseHealthStatus,
   DatabaseKind,
-} from "@rovixjs-internal/database";
+} from "@rovixjs/database";
 
 export interface MongooseClientSessionLike {
   abortTransaction?(): Promise<unknown>;

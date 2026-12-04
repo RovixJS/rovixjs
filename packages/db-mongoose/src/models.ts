@@ -1,4 +1,4 @@
-import { DatabaseInitializationError } from "@rovixjs-internal/database";
+import { DatabaseInitializationError } from "@rovixjs/database";
 
 import type {
   MongooseConnectionLike,

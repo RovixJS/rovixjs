@@ -1,4 +1,4 @@
-# `@rovixjs-internal/validation`
+# `@rovixjs/validation`
 
 Zero-dependency request validation engine supporting Standard Schema v1 (`~standard`), `ValidationSchema`, and `ValidatorFunction`, with `WeakMap` validated storage and RFC 7807 `ValidationError` (`ADR-030`).
 
@@ -11,13 +11,13 @@ Zero-dependency request validation engine supporting Standard Schema v1 (`~stand
 **File:** `src/validation-quickstart.ts`
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 import {
   createValidationMiddleware,
   getValidatedData,
   type ValidatedRequestData,
   type ValidationSchema,
-} from "@rovixjs-internal/validation";
+} from "@rovixjs/validation";
 
 interface ItemBody {
   readonly name: string;
@@ -76,7 +76,7 @@ await app.shutdown();
 <summary>Practice Solution</summary>
 
 ```ts
-import { ValidationError, validateRequest } from "@rovixjs-internal/validation";
+import { ValidationError, validateRequest } from "@rovixjs/validation";
 
 const positiveInt = (v: unknown): number => {
   if (typeof v !== "number" || !Number.isInteger(v) || v <= 0) {

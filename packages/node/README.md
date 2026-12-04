@@ -1,6 +1,6 @@
-# `@rovixjs-internal/node`
+# `@rovixjs/node`
 
-Node.js HTTP server adapter and full-stack application entry point uniting `@rovixjs-internal/core`, `@rovixjs-internal/http`, and `@rovixjs-internal/router` (`ADR-027`, `ADR-033`).
+Node.js HTTP server adapter and full-stack application entry point uniting `@rovixjs/core`, `@rovixjs/http`, and `@rovixjs/router` (`ADR-027`, `ADR-033`).
 
 ---
 
@@ -9,7 +9,7 @@ Node.js HTTP server adapter and full-stack application entry point uniting `@rov
 **File:** `src/node-quickstart.ts`
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 
 const app = createApplication({ bodyParser: true });
 
@@ -35,10 +35,10 @@ await app.shutdown();
 
 - **Application Factory**: `createNodeHttpApplication(options?)` and alias `createApplication(options?)` (`autoHead` defaults to `true`, `configuration` is optional, RFC 7807 `createHttpErrorHandler` attached by default).
 - **Low-Level Server Adapter**: `createNodeHttpServer({ handler, handleRequestError?, host?, port?, onError? })` exposing `.listen()`, `.close()`, `.nativeServer`, `.address`, `.state`.
-- **Re-Exports**: `createRouter`, `defineController`, `registerController`, all `HttpError` classes, `createHttpErrorHandler`, `HttpResponse` helpers, `parseQueryString`, and all streaming body parsing utilities from `@rovixjs-internal/http`.
+- **Re-Exports**: `createRouter`, `defineController`, `registerController`, all `HttpError` classes, `createHttpErrorHandler`, `HttpResponse` helpers, `parseQueryString`, and all streaming body parsing utilities from `@rovixjs/http`.
 
 > [!NOTE]
-> **Fluent Routing vs. Custom `options.handler`**: Omit `options.handler` when registering routes via `app.get(...)`, `options.routes`, `app.controller(...)`, or `features[].routes` so `@rovixjs-internal/node` compiles them automatically alongside `bodyParser` and `observability`. If you provide a custom `options.handler`, requests dispatch directly to that callback instead.
+> **Fluent Routing vs. Custom `options.handler`**: Omit `options.handler` when registering routes via `app.get(...)`, `options.routes`, `app.controller(...)`, or `features[].routes` so `@rovixjs/node` compiles them automatically alongside `bodyParser` and `observability`. If you provide a custom `options.handler`, requests dispatch directly to that callback instead.
 
 ---
 
@@ -49,7 +49,7 @@ await app.shutdown();
 **File:** `src/raw-node-server.ts`
 
 ```ts
-import { HttpResponse, createNodeHttpServer } from "@rovixjs-internal/node";
+import { HttpResponse, createNodeHttpServer } from "@rovixjs/node";
 
 const server = createNodeHttpServer({
   handler: (req) => HttpResponse.json({ method: req.method, url: req.url }),
@@ -72,7 +72,7 @@ await server.close();
 <summary>Practice Solution</summary>
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 
 const app = createApplication()
   .use(async (_ctx, next) => {

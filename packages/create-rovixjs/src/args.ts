@@ -133,7 +133,7 @@ export function compileProjectPlan(options: CliOptions): ProjectPlan {
   const initializeGit = options.git ?? true;
   const packageScope =
     options.packageScope ??
-    (process.env["ROVIXJS_PUBLIC_PACKAGES"] === "true" ? "@rovixjs" : "@rovixjs-internal");
+    (process.env["ROVIXJS_INTERNAL_PACKAGES"] === "true" ? "@rovixjs-internal" : "@rovixjs");
 
   return {
     database,
@@ -159,7 +159,7 @@ Options:
   -d, --database <orm>          Database ORM: 'prisma' | 'drizzle' | 'mongoose'
       --dialect <dialect>       SQL dialect: 'postgresql' | 'mysql' | 'sqlite'
   -p, --package-manager <pm>    Package manager: 'pnpm' | 'npm' | 'yarn'
-      --package-scope <scope>   Package import scope: '@rovixjs' | '@rovixjs-internal'
+      --package-scope <scope>   Package import scope: '@rovixjs' | '@rovixjs-internal' (default: '@rovixjs')
       --install                 Install dependencies automatically (default)
       --skip-install            Skip dependency installation
       --git                     Initialize git repository (default)

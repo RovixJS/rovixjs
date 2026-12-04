@@ -5,7 +5,7 @@ import type {
   MetricSnapshot,
 } from "./contracts.js";
 import type { MetricsRegistry } from "./metrics.js";
-import type { HttpResponse } from "@rovixjs-internal/http";
+import type { HttpResponse } from "@rovixjs/http";
 
 function sanitizeMetricName(name: string): string {
   return name.replace(/[^a-zA-Z0-9_:]/g, "_");

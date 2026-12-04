@@ -54,9 +54,9 @@ describe("Phase 12 CLI JSON protocol and static workspace inspector", () => {
         join(tempDir, "package.json"),
         JSON.stringify({
           dependencies: {
-            "@rovixjs-internal/core": "^0.0.0",
-            "@rovixjs-internal/node": "^0.0.0",
-            "@rovixjs-internal/router": "^0.0.0",
+            "@rovixjs/core": "^0.1.0",
+            "@rovixjs/node": "^0.1.0",
+            "@rovixjs/router": "^0.1.0",
           },
           name: "proto-doctor-app",
           type: "module",
@@ -76,7 +76,7 @@ describe("Phase 12 CLI JSON protocol and static workspace inspector", () => {
 
       expect(payload.command).toBe("doctor");
       expect(payload.protocolVersion).toBe(CLI_PROTOCOL_VERSION);
-      expect(payload.cliVersion).toBe("0.0.0");
+      expect(payload.cliVersion).toBe("0.1.0");
       expect(Array.isArray(payload.diagnostics)).toBe(true);
     } finally {
       await rm(tempDir, { force: true, recursive: true });
@@ -89,7 +89,7 @@ describe("Phase 12 CLI JSON protocol and static workspace inspector", () => {
       await writeFile(
         join(tempDir, "package.json"),
         JSON.stringify({
-          dependencies: { "@rovixjs-internal/core": "^0.0.0" },
+          dependencies: { "@rovixjs/core": "^0.1.0" },
           name: "gen-json-app",
         }),
         "utf8",
@@ -156,9 +156,9 @@ describe("Phase 12 CLI JSON protocol and static workspace inspector", () => {
         join(tempDir, "package.json"),
         JSON.stringify({
           dependencies: {
-            "@rovixjs-internal/core": "^0.0.0",
-            "@rovixjs-internal/node": "^0.0.0",
-            "@rovixjs-internal/router": "^0.0.0",
+            "@rovixjs/core": "^0.1.0",
+            "@rovixjs/node": "^0.1.0",
+            "@rovixjs/router": "^0.1.0",
           },
           name: "inspect-app",
           type: "module",
@@ -171,7 +171,7 @@ describe("Phase 12 CLI JSON protocol and static workspace inspector", () => {
       // Include a top-level throw to prove static inspection NEVER imports or executes project code.
       await writeFile(
         join(tempDir, "src", "features", "users", "users.feature.ts"),
-        `import { createToken, defineFeature } from "@rovixjs-internal/core";
+        `import { createToken, defineFeature } from "@rovixjs/core";
 
 export const USERS_SERVICE_TOKEN = createToken<UsersService>("UsersService");
 
@@ -215,7 +215,7 @@ throw new Error("MUST_NOT_EXECUTE_DURING_INSPECT");
 
       expect(report.protocolVersion).toBe(CLI_PROTOCOL_VERSION);
       expect(report.hasTypeScript).toBe(true);
-      expect(report.packageScope).toBe("@rovixjs-internal");
+      expect(report.packageScope).toBe("@rovixjs");
       expect(report.scannedFiles).toBe(1);
       expect(report.truncated).toBe(false);
 
@@ -331,7 +331,7 @@ throw new Error("MUST_NOT_EXECUTE_DURING_INSPECT");
 
   it("discovers routes inside nested routes.group() and defineController() without duplicates", () => {
     const source = `
-import { defineController } from "@rovixjs-internal/router";
+import { defineController } from "@rovixjs/router";
 
 export function registerApiRoutes(routes: any): void {
   routes.get("/health", () => ({ statusCode: 200 }));

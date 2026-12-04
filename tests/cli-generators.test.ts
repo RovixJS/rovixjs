@@ -365,13 +365,13 @@ describe("@rovixjs/cli feature generators", () => {
       // 1. Generate all generator types in the test project
       await generateFeature({
         name: "catalog",
-        packageScope: "@rovixjs-internal",
+        packageScope: "@rovixjs",
         projectRoot: tempDir,
         type: "feature",
       });
       await generateController({
         name: "catalog",
-        packageScope: "@rovixjs-internal",
+        packageScope: "@rovixjs",
         projectRoot: tempDir,
         style: "class",
         type: "controller",
@@ -379,14 +379,14 @@ describe("@rovixjs/cli feature generators", () => {
       await generateController({
         name: "catalog-func",
         directory: "src/controllers",
-        packageScope: "@rovixjs-internal",
+        packageScope: "@rovixjs",
         style: "functional",
         projectRoot: tempDir,
         type: "controller",
       });
       await generateService({
         name: "catalog",
-        packageScope: "@rovixjs-internal",
+        packageScope: "@rovixjs",
         projectRoot: tempDir,
         style: "class",
         type: "service",
@@ -394,14 +394,14 @@ describe("@rovixjs/cli feature generators", () => {
       await generateService({
         name: "catalog-func",
         directory: "src/services",
-        packageScope: "@rovixjs-internal",
+        packageScope: "@rovixjs",
         style: "functional",
         projectRoot: tempDir,
         type: "service",
       });
       await generateRepository({
         name: "catalog",
-        packageScope: "@rovixjs-internal",
+        packageScope: "@rovixjs",
         projectRoot: tempDir,
         style: "class",
         type: "repository",
@@ -409,14 +409,14 @@ describe("@rovixjs/cli feature generators", () => {
       await generateRepository({
         name: "catalog-func",
         directory: "src/repositories",
-        packageScope: "@rovixjs-internal",
+        packageScope: "@rovixjs",
         style: "functional",
         projectRoot: tempDir,
         type: "repository",
       });
       await generateMiddleware({
         name: "trace",
-        packageScope: "@rovixjs-internal",
+        packageScope: "@rovixjs",
         projectRoot: tempDir,
         style: "functional",
         type: "middleware",
@@ -424,14 +424,14 @@ describe("@rovixjs/cli feature generators", () => {
       await generateMiddleware({
         directory: "src/middleware",
         name: "trace-class",
-        packageScope: "@rovixjs-internal",
+        packageScope: "@rovixjs",
         projectRoot: tempDir,
         style: "class",
         type: "middleware",
       });
       await generateGuard({
         name: "api-key",
-        packageScope: "@rovixjs-internal",
+        packageScope: "@rovixjs",
         projectRoot: tempDir,
         style: "functional",
         type: "guard",
@@ -439,14 +439,14 @@ describe("@rovixjs/cli feature generators", () => {
       await generateGuard({
         directory: "src/guards",
         name: "api-key-class",
-        packageScope: "@rovixjs-internal",
+        packageScope: "@rovixjs",
         projectRoot: tempDir,
         style: "class",
         type: "guard",
       });
       await generateValidator({
         name: "product",
-        packageScope: "@rovixjs-internal",
+        packageScope: "@rovixjs",
         projectRoot: tempDir,
         style: "functional",
         type: "validator",
@@ -454,14 +454,14 @@ describe("@rovixjs/cli feature generators", () => {
       await generateValidator({
         directory: "src/validators",
         name: "product-class",
-        packageScope: "@rovixjs-internal",
+        packageScope: "@rovixjs",
         projectRoot: tempDir,
         style: "class",
         type: "validator",
       });
       await generateRoute({
         name: "product-route",
-        packageScope: "@rovixjs-internal",
+        packageScope: "@rovixjs",
         projectRoot: tempDir,
         style: "functional",
         type: "route",
@@ -469,7 +469,7 @@ describe("@rovixjs/cli feature generators", () => {
       await generateRoute({
         directory: "src/routes",
         name: "product-route-class",
-        packageScope: "@rovixjs-internal",
+        packageScope: "@rovixjs",
         projectRoot: tempDir,
         style: "class",
         type: "route",
@@ -487,20 +487,16 @@ describe("@rovixjs/cli feature generators", () => {
           noImplicitReturns: true,
           noUncheckedIndexedAccess: true,
           paths: {
-            "@rovixjs-internal/core": [join(monorepoRoot, "packages/core/dist/index.d.ts")],
-            "@rovixjs-internal/http": [join(monorepoRoot, "packages/http/dist/index.d.ts")],
-            "@rovixjs-internal/node": [join(monorepoRoot, "packages/node/dist/index.d.ts")],
-            "@rovixjs-internal/router": [join(monorepoRoot, "packages/router/dist/index.d.ts")],
-            "@rovixjs-internal/security": [join(monorepoRoot, "packages/security/dist/index.d.ts")],
-            "@rovixjs-internal/validation": [
-              join(monorepoRoot, "packages/validation/dist/index.d.ts"),
-            ],
-            "@rovixjs-internal/observability": [
+            "@rovixjs/core": [join(monorepoRoot, "packages/core/dist/index.d.ts")],
+            "@rovixjs/http": [join(monorepoRoot, "packages/http/dist/index.d.ts")],
+            "@rovixjs/node": [join(monorepoRoot, "packages/node/dist/index.d.ts")],
+            "@rovixjs/router": [join(monorepoRoot, "packages/router/dist/index.d.ts")],
+            "@rovixjs/security": [join(monorepoRoot, "packages/security/dist/index.d.ts")],
+            "@rovixjs/validation": [join(monorepoRoot, "packages/validation/dist/index.d.ts")],
+            "@rovixjs/observability": [
               join(monorepoRoot, "packages/observability/dist/index.d.ts"),
             ],
-            "@rovixjs-internal/logger-pino": [
-              join(monorepoRoot, "packages/logger-pino/dist/index.d.ts"),
-            ],
+            "@rovixjs/logger-pino": [join(monorepoRoot, "packages/logger-pino/dist/index.d.ts")],
           },
           rootDir: "./",
           strict: true,

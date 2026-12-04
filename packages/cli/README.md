@@ -10,7 +10,7 @@ For step-by-step end-to-end tutorials (scaffolding, database setup, building a c
 
 ## 1. Installation
 
-Scaffolded projects created by [`create-rovixjs`](../create-rovixjs/README.md) already include `@rovixjs/cli` (or `@rovixjs-internal/cli`) in `devDependencies` and a `"generate": "rovix"` script.
+Scaffolded projects created by [`create-rovixjs`](../create-rovixjs/README.md) already include `@rovixjs/cli` in `devDependencies` and a `"generate": "rovix"` script.
 
 To install it manually in an existing project:
 
@@ -63,7 +63,7 @@ yarn generate <command> [options]
 | `rovix inspect [options]`                | —                                 | Statically scan workspace routes, features, DI tokens, components, and diagnostics without executing code |
 | `rovix protocol [options]`               | —                                 | Output CLI protocol version (`v1.0.0`), commands, generator types, and IDE integration capabilities       |
 | `rovix help`                             | `--help`, `-h`                    | Display main CLI help                                                                                     |
-| `rovix version`                          | `--version`, `-v`                 | Display installed CLI version (`rovix v0.0.0`)                                                            |
+| `rovix version`                          | `--version`, `-v`                 | Display installed CLI version (`rovix v0.1.0`)                                                            |
 
 ---
 
@@ -284,7 +284,7 @@ pnpm exec rovix doctor --json
 2. **Dependency Consistency:** Checks required runtime packages (`core`, `node`, `router`), scope consistency (`@rovixjs` vs `@rovixjs-internal`), optional database adapters (`db-prisma`, `db-drizzle`, `db-mongoose`), observability (`observability`), logging (`logger-pino` + `pino`), security, and validation.
 3. **Configuration:** Validates `tsconfig.json` (`strict: true`, `NodeNext`/`Node16`/`ESNext` module target) and presence of `.env.example` / `.env` without reading secret values.
 4. **Project Structure:** Checks for `src/`, an application entry point (`src/server.ts`, `src/app.ts`, or `src/index.ts`), and `src/features/`.
-5. **Runtime Environment:** Checks Node.js version compatibility (`>= 18.3.0`), active package manager, and TypeScript dependency declaration.
+5. **Runtime Environment:** Checks Node.js version compatibility (`>= 20.18.0`), active package manager, and TypeScript dependency declaration.
 
 ### Output Categories & Exit Codes
 

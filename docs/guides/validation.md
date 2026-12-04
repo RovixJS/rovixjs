@@ -2,7 +2,7 @@
 
 ## 1. Introduction
 
-**RovixJS** (`@rovixjs-internal/validation`) provides zero-dependency request validation for bodies, query strings, route parameters, and headers. Rather than locking you into one schema library, RovixJS supports **Standard Schema v1** (`~standard`, supported by Zod, Valibot, and ArkType), structured `ValidationSchema` objects, and plain TypeScript validator functions equally.
+**RovixJS** (`@rovixjs/validation`) provides zero-dependency request validation for bodies, query strings, route parameters, and headers. Rather than locking you into one schema library, RovixJS supports **Standard Schema v1** (`~standard`, supported by Zod, Valibot, and ArkType), structured `ValidationSchema` objects, and plain TypeScript validator functions equally.
 
 Validation failures throw `ValidationError` (`400 Bad Request`), which the framework error boundary converts into RFC 7807 `application/problem+json` containing structured `invalidParams`. Validated payloads are stored cleanly in an internal `WeakMap` read via `getValidatedData()` so frozen `RouteContext` objects never break at runtime (`ADR-030`).
 
@@ -39,13 +39,13 @@ This zero-dependency example validates both route params and JSON body using typ
 **File:** `src/validation-quickstart.ts`
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 import {
   createValidationMiddleware,
   getValidatedData,
   type ValidatedRequestData,
   type ValidationSchema,
-} from "@rovixjs-internal/validation";
+} from "@rovixjs/validation";
 
 interface CreateNoteBody {
   readonly title: string;
@@ -152,7 +152,7 @@ Throws `ValidationError` on invalid input and returns the typed output `TOutput`
 - `compileValidator<TOutput>(validator)`: Normalizes any `SchemaValidator` once at setup time into `(value: unknown) => Promise<ValidationResult<TOutput>>`.
 - `isStandardSchema(value)`: Type guard checking `"~standard"` with callable `validate`.
 
-### `ValidationError` (`@rovixjs-internal/validation`)
+### `ValidationError` (`@rovixjs/validation`)
 
 Extends `BadRequestError` (`statusCode = 400`, `code = "ROVIX_VALIDATION_ERROR"`, `expose = true`). Exposes `readonly issues: readonly ValidationIssue[]`. When caught by `createHttpErrorHandler`, `issues` automatically renders under `invalidParams` in RFC 7807 responses.
 
@@ -173,7 +173,7 @@ import {
   createValidationMiddleware,
   getValidatedData,
   type ValidatedRequestData,
-} from "@rovixjs-internal/validation";
+} from "@rovixjs/validation";
 
 const RegisterBody = z.object({
   email: z.string().email(),
@@ -196,7 +196,7 @@ export function extractRegisterInput(ctx: object): RegisterInput {
 **File:** `src/validators/pagination.ts`
 
 ```ts
-import { type ValidatorFunction, validateRequest } from "@rovixjs-internal/validation";
+import { type ValidatorFunction, validateRequest } from "@rovixjs/validation";
 
 export interface Pagination {
   readonly limit: number;
@@ -248,13 +248,13 @@ console.log(ok); // { limit: 15, page: 2 }
 **Solution 1 (`src/exercises/ex1-params-query.ts`):**
 
 ```ts
-import { createHttpErrorHandler, type HttpRequest } from "@rovixjs-internal/http";
-import { createRouter } from "@rovixjs-internal/router";
+import { createHttpErrorHandler, type HttpRequest } from "@rovixjs/http";
+import { createRouter } from "@rovixjs/router";
 import {
   createValidationMiddleware,
   getValidatedData,
   type ValidatedRequestData,
-} from "@rovixjs-internal/validation";
+} from "@rovixjs/validation";
 
 const errorHandler = createHttpErrorHandler({ environment: "development" });
 
@@ -310,11 +310,7 @@ try {
 **Solution 2 (`src/exercises/ex2-standalone.ts`):**
 
 ```ts
-import {
-  ValidationError,
-  validateRequest,
-  type ValidationSchema,
-} from "@rovixjs-internal/validation";
+import { ValidationError, validateRequest, type ValidationSchema } from "@rovixjs/validation";
 
 const emailSchema: ValidationSchema<unknown, { readonly email: string }> = {
   validate(raw) {
@@ -362,7 +358,7 @@ validated-users/
 **File:** `src/user.schemas.ts`
 
 ```ts
-import type { ValidationIssue, ValidationSchema } from "@rovixjs-internal/validation";
+import type { ValidationIssue, ValidationSchema } from "@rovixjs/validation";
 
 export interface RegisterUserBody {
   readonly email: string;
@@ -429,12 +425,12 @@ export const userIdParamsSchema: ValidationSchema<unknown, UserIdParams> = {
 **File:** `src/server.ts`
 
 ```ts
-import { ConflictError, NotFoundError, createApplication } from "@rovixjs-internal/node";
+import { ConflictError, NotFoundError, createApplication } from "@rovixjs/node";
 import {
   createValidationMiddleware,
   getValidatedData,
   type ValidatedRequestData,
-} from "@rovixjs-internal/validation";
+} from "@rovixjs/validation";
 
 import {
   registerUserBodySchema,
@@ -520,4 +516,4 @@ try {
 
 - **HTTP Body Parsing**: [Request Body Parsing](../architecture/body-parsing.md)
 - **RFC 7807 Errors**: [HTTP and Error Handling](./http-and-error-handling.md)
-- **Validation Package Reference**: [`@rovixjs-internal/validation` README](../../packages/validation/README.md)
+- **Validation Package Reference**: [`@rovixjs/validation` README](../../packages/validation/README.md)

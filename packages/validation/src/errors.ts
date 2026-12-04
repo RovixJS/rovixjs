@@ -1,4 +1,4 @@
-import { BadRequestError } from "@rovixjs-internal/http";
+import { BadRequestError } from "@rovixjs/http";
 
 import type { ValidationIssue } from "./contracts.js";
 

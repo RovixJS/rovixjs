@@ -1,4 +1,4 @@
-# `@rovixjs-internal/security`
+# `@rovixjs/security`
 
 Zero-dependency security hardening middleware for **RovixJS**: precompiled security headers, strict CORS, `timingSafeEqual` double-submit CSRF protection, CIDR-verified proxy trust, sliding-window rate limiting, and request timeouts (`ADR-019`, `ADR-030`).
 
@@ -9,8 +9,8 @@ Zero-dependency security hardening middleware for **RovixJS**: precompiled secur
 **File:** `src/security-quickstart.ts`
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
-import { MemoryRateLimitStore, requestTimeout, securityPreset } from "@rovixjs-internal/security";
+import { createApplication } from "@rovixjs/node";
+import { MemoryRateLimitStore, requestTimeout, securityPreset } from "@rovixjs/security";
 
 const store = new MemoryRateLimitStore();
 
@@ -60,8 +60,8 @@ await app.shutdown();
 <summary>Practice Solution</summary>
 
 ```ts
-import { resolveClientIp } from "@rovixjs-internal/security";
-import type { HttpRequest } from "@rovixjs-internal/http";
+import { resolveClientIp } from "@rovixjs/security";
+import type { HttpRequest } from "@rovixjs/http";
 
 const req: HttpRequest = {
   body: (async function* () {})(),

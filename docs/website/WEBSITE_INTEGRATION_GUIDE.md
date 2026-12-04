@@ -18,7 +18,7 @@ Following the architectural audit completed in `docs/audits/WEBSITE_COMPATIBILIT
 | **Repository**   | `RovixJS/rovixjs`                                                                 | `RovixJS/rovixjs-website`                                                         |
 | **Local Path**   | `C:/Users/TONMOY/Documents/rovixjs`                                               | `C:/Users/TONMOY/Documents/rovixjs-website`                                       |
 | **Mission**      | Core engine, DI, HTTP adapter, router, security, database adapters, developer CLI | Official site, documentation engine, React 19 SSR, interactive CLI simulator, SEO |
-| **Runtime Role** | Upstream library provider (`@rovixjs-internal/*` -> `@rovixjs/*`)                 | Production consumer application powered by RovixJS HTTP & Router                  |
+| **Runtime Role** | Upstream library provider (`@rovixjs/*` -> `@rovixjs/*`)                          | Production consumer application powered by RovixJS HTTP & Router                  |
 | **Deployment**   | npm registry release (Phase 13)                                                   | Containerized Node.js service at `https://rovixjs.com`                            |
 
 ### Architectural Decoupling Principles
@@ -69,11 +69,11 @@ The website repository consumes framework packages as `.packages/*.tgz` tarballs
   "private": true,
   "type": "module",
   "dependencies": {
-    "@rovixjs-internal/core": "file:.packages/rovixjs-internal-core-0.0.0.tgz",
-    "@rovixjs-internal/http": "file:.packages/rovixjs-internal-http-0.0.0.tgz",
-    "@rovixjs-internal/router": "file:.packages/rovixjs-internal-router-0.0.0.tgz",
-    "@rovixjs-internal/node": "file:.packages/rovixjs-internal-node-0.0.0.tgz",
-    "@rovixjs-internal/security": "file:.packages/rovixjs-internal-security-0.0.0.tgz"
+    "@rovixjs/core": "^0.1.0",
+    "@rovixjs/http": "^0.1.0",
+    "@rovixjs/router": "^0.1.0",
+    "@rovixjs/node": "^0.1.0",
+    "@rovixjs/security": "^0.1.0"
   }
 }
 ```
@@ -115,7 +115,7 @@ if (!existsSync(targetDir)) {
 const pnpmBin = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 for (const pkg of packages) {
   const pkgDir = resolve("packages", pkg);
-  console.log(`Packing ${pkg === "create-rovixjs" ? pkg : `@rovixjs-internal/${pkg}`}...`);
+  console.log(`Packing ${pkg === "create-rovixjs" ? pkg : `@rovixjs/${pkg}`}...`);
   const res = spawnSync(pnpmBin, ["pack", "--pack-destination", targetDir], {
     cwd: pkgDir,
     encoding: "utf8",
@@ -158,18 +158,18 @@ When RovixJS reaches Phase 13 and publishes to npm under `@rovixjs/*`, migrating
 
 ### Production Dependencies
 
-| Package                      | Version          | Purpose                                                  |
-| :--------------------------- | :--------------- | :------------------------------------------------------- |
-| `@rovixjs-internal/core`     | `0.0.0` (packed) | Application lifecycle and configuration                  |
-| `@rovixjs-internal/http`     | `0.0.0` (packed) | Transport-neutral HTTP contracts & response creators     |
-| `@rovixjs-internal/router`   | `0.0.0` (packed) | High-performance radix-tree routing & middleware engine  |
-| `@rovixjs-internal/node`     | `0.0.0` (packed) | Native `node:http` server adapter with socket draining   |
-| `@rovixjs-internal/security` | `0.0.0` (packed) | CSP, HSTS, CORS, rate limiting, and security headers     |
-| `react`                      | `19.0.0`         | UI component tree and server rendering                   |
-| `react-dom`                  | `19.0.0`         | Server rendering (`react-dom/server`) & client hydration |
-| `react-router`               | `7.2.0`          | Declarative routing and active navigation state          |
-| `react-ssr-seo-toolkit`      | `1.2.0`          | Production SEO: `<SEOHead>`, meta tags, JSON-LD schemas  |
-| `pino`                       | `9.6.0`          | High-performance structured logging                      |
+| Package                 | Version  | Purpose                                                  |
+| :---------------------- | :------- | :------------------------------------------------------- |
+| `@rovixjs/core`         | `^0.1.0` | Application lifecycle and configuration                  |
+| `@rovixjs/http`         | `^0.1.0` | Transport-neutral HTTP contracts & response creators     |
+| `@rovixjs/router`       | `^0.1.0` | High-performance radix-tree routing & middleware engine  |
+| `@rovixjs/node`         | `^0.1.0` | Native `node:http` server adapter with socket draining   |
+| `@rovixjs/security`     | `^0.1.0` | CSP, HSTS, CORS, rate limiting, and security headers     |
+| `react`                 | `19.0.0` | UI component tree and server rendering                   |
+| `react-dom`             | `19.0.0` | Server rendering (`react-dom/server`) & client hydration |
+| `react-router`          | `7.2.0`  | Declarative routing and active navigation state          |
+| `react-ssr-seo-toolkit` | `1.2.0`  | Production SEO: `<SEOHead>`, meta tags, JSON-LD schemas  |
+| `pino`                  | `9.6.0`  | High-performance structured logging                      |
 
 ### Development Dependencies
 
@@ -220,10 +220,10 @@ The website backend runs directly on RovixJS using `createNodeHttpServer` and `c
 ### Complete Server Bootstrap Example (`src/server/main.ts`)
 
 ```ts
-import { HttpResponse } from "@rovixjs-internal/http";
-import { createNodeHttpServer, type NodeHttpRequest } from "@rovixjs-internal/node";
-import { createRouter } from "@rovixjs-internal/router";
-import { rateLimit, securityHeaders } from "@rovixjs-internal/security";
+import { HttpResponse } from "@rovixjs/http";
+import { createNodeHttpServer, type NodeHttpRequest } from "@rovixjs/node";
+import { createRouter } from "@rovixjs/router";
+import { rateLimit, securityHeaders } from "@rovixjs/security";
 import { pino } from "pino";
 import { handleSearchQuery } from "./search.js";
 import { generateLlmsTxt, generateRobotsTxt, generateSitemapXml } from "./seo.js";
@@ -444,7 +444,7 @@ Static assets must be served with strict path-traversal protection and RFC-compl
 ```ts
 import { readFile, stat } from "node:fs/promises";
 import { extname, normalize, resolve } from "node:path";
-import { HttpResponse, type HttpRequest } from "@rovixjs-internal/http";
+import { HttpResponse, type HttpRequest } from "@rovixjs/http";
 
 const STATIC_ROOT = resolve(process.cwd(), "dist", "client");
 

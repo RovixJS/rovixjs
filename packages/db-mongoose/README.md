@@ -1,4 +1,4 @@
-# `@rovixjs-internal/db-mongoose`
+# `@rovixjs/db-mongoose`
 
 Official **Mongoose** ODM adapter for **RovixJS**. Creates isolated `mongoose.createConnection()` pools per application instance (avoiding global singleton state), registers typed models cleanly in DI, and closes connections cleanly during graceful shutdown (`ADR-017`, `ADR-031`).
 
@@ -13,8 +13,8 @@ Official **Mongoose** ODM adapter for **RovixJS**. Creates isolated `mongoose.cr
 
 ```ts
 import mongoose, { Schema, type HydratedDocument, type Model } from "mongoose";
-import { createMongooseFeature, getMongooseModelToken } from "@rovixjs-internal/db-mongoose";
-import { createApplication } from "@rovixjs-internal/node";
+import { createMongooseFeature, getMongooseModelToken } from "@rovixjs/db-mongoose";
+import { createApplication } from "@rovixjs/node";
 
 interface UserDoc {
   readonly email: string;
@@ -55,7 +55,7 @@ await app.shutdown();
 **File:** `src/mongoose-structural.ts`
 
 ```ts
-import { defineFeature, type FeatureHandlerContext } from "@rovixjs-internal/core";
+import { defineFeature, type FeatureHandlerContext } from "@rovixjs/core";
 import {
   createMongooseFeature,
   getMongooseModel,
@@ -63,8 +63,8 @@ import {
   isMongooseModelAvailable,
   type MongooseConnectionLike,
   type MongooseModelLike,
-} from "@rovixjs-internal/db-mongoose";
-import { createApplication, type NodeHttpRequest, type RouteContext } from "@rovixjs-internal/node";
+} from "@rovixjs/db-mongoose";
+import { createApplication, type NodeHttpRequest, type RouteContext } from "@rovixjs/node";
 
 interface ActivityModel extends MongooseModelLike {
   count(): number;
@@ -136,10 +136,10 @@ await app.shutdown();
 
 ## Troubleshooting
 
-| Symptom                                     | Cause                                             | Solution                                                                                                    |
-| :------------------------------------------ | :------------------------------------------------ | :---------------------------------------------------------------------------------------------------------- |
-| Type error passing bare `createApplication` | Core `createApplication` requires `configuration` | Import `createApplication` from `@rovixjs-internal/node` for HTTP apps, or provide `configuration` to Core. |
-| Model queries hang until 10s timeout        | MongoDB unreachable or URI missing                | Start MongoDB, inspect `MONGODB_URI`, or set `optional: true` + check `isMongooseModelAvailable`.           |
+| Symptom                                     | Cause                                             | Solution                                                                                           |
+| :------------------------------------------ | :------------------------------------------------ | :------------------------------------------------------------------------------------------------- |
+| Type error passing bare `createApplication` | Core `createApplication` requires `configuration` | Import `createApplication` from `@rovixjs/node` for HTTP apps, or provide `configuration` to Core. |
+| Model queries hang until 10s timeout        | MongoDB unreachable or URI missing                | Start MongoDB, inspect `MONGODB_URI`, or set `optional: true` + check `isMongooseModelAvailable`.  |
 
 ---
 
