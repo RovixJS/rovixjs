@@ -14,7 +14,7 @@ export const colors = {
 
 export function printWelcomeBanner(): void {
   console.log(
-    `\n${colors.bold(colors.cyan("RovixJS"))} ${colors.dim("— Official Project Initializer")}\n`,
+    `\n  ${colors.bold(colors.cyan("RovixJS"))}\n  ${colors.dim("Official Project Initializer")}\n`,
   );
 }
 

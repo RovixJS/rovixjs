@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { access, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -104,21 +104,24 @@ try {
   }
 
   const localPackageSpecifiers = Object.fromEntries(
-    packageDirectories.map((packageDirectory) => {
-      const tarballName =
-        packageDirectory === "rovixjs"
-          ? "rovixjs-0.1.1.tgz"
-          : `rovixjs-${packageDirectory}-0.1.0.tgz`;
-      const packageName =
-        packageDirectory === "rovixjs" ? "rovixjs" : `@rovixjs/${packageDirectory}`;
-      const tarball = tarballs.find((candidate) => candidate.endsWith(tarballName));
+    await Promise.all(
+      packageDirectories.map(async (packageDirectory) => {
+        const manifest = JSON.parse(
+          await readFile(join(workspaceRoot, "packages", packageDirectory, "package.json"), "utf8"),
+        );
+        const tarballName =
+          packageDirectory === "rovixjs"
+            ? `rovixjs-${manifest.version}.tgz`
+            : `rovixjs-${packageDirectory}-${manifest.version}.tgz`;
+        const tarball = tarballs.find((candidate) => candidate.endsWith(tarballName));
 
-      if (tarball === undefined) {
-        throw new Error(`Packed tarball for ${packageDirectory} was not found.`);
-      }
+        if (tarball === undefined) {
+          throw new Error(`Packed tarball for ${packageDirectory} was not found.`);
+        }
 
-      return [packageName, `file:${tarball.replaceAll("\\", "/")}`];
-    }),
+        return [manifest.name, `file:${tarball.replaceAll("\\", "/")}`];
+      }),
+    ),
   );
 
   const consumerDirectory = join(temporaryRoot, "consumer");

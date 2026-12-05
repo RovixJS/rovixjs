@@ -5,6 +5,7 @@ import { PassThrough } from "node:stream";
 
 import {
   compileProjectPlan,
+  consumeKeyTokens,
   detectPackageManager,
   parseCliArguments,
   printHelp,
@@ -432,6 +433,116 @@ describe("rovixjs unit tests", () => {
       input.write("\n");
 
       await expect(promise).resolves.toBe("npm");
+    });
+
+    it("handles split escape sequence chunks and ignores invalid keys without crashing", async () => {
+      const { input, output, rawModes } = createMockTtyStreams();
+      const rendered: string[] = [];
+      output.on("data", (chunk: Buffer) => {
+        rendered.push(chunk.toString("utf8"));
+      });
+
+      const promise = selectOption({
+        title: "Select your ORM/ODM",
+        choices: [
+          { value: "prisma", label: "Prisma", description: "Type-safe ORM" },
+          { value: "drizzle", label: "Drizzle ORM", description: "Lightweight SQL ORM" },
+          { value: "mongoose", label: "Mongoose", description: "MongoDB ODM" },
+        ],
+        input: input as unknown as NodeJS.ReadStream,
+        output: output as unknown as NodeJS.WriteStream,
+      });
+
+      // Unknown keys and escape sequences should be safely ignored
+      input.write("xyz\x1b[C\x1b[D\x1b[5~");
+      // Split Arrow Down across two chunks
+      input.write("\x1b");
+      input.write("[B");
+      input.write("\r");
+
+      await expect(promise).resolves.toBe("drizzle");
+      expect(rawModes).toEqual([true, false]);
+      const fullOutput = rendered.join("");
+      expect(fullOutput).toContain("Select your ORM/ODM");
+      expect(fullOutput).toContain("↑/↓ Navigate");
+      expect(fullOutput).toContain("Enter Select");
+      expect(fullOutput).toContain("Ctrl+C Cancel");
+      expect(fullOutput).toContain("✔");
+    });
+
+    it("supports multiple sequential menus independently with clean state restoration", async () => {
+      const { input, output, rawModes } = createMockTtyStreams();
+
+      const first = selectOption({
+        title: "Select a starter template",
+        choices: [
+          { value: "minimal", label: "Minimal Starter" },
+          { value: "database", label: "Database Starter" },
+        ],
+        input: input as unknown as NodeJS.ReadStream,
+        output: output as unknown as NodeJS.WriteStream,
+      });
+      input.write("\x1b[B\r");
+      await expect(first).resolves.toBe("database");
+
+      const second = selectOption({
+        title: "Select your database",
+        choices: [
+          { value: "postgresql", label: "PostgreSQL" },
+          { value: "mysql", label: "MySQL" },
+          { value: "sqlite", label: "SQLite" },
+        ],
+        input: input as unknown as NodeJS.ReadStream,
+        output: output as unknown as NodeJS.WriteStream,
+      });
+      input.write("\x1b[F\r"); // End -> sqlite
+      await expect(second).resolves.toBe("sqlite");
+
+      expect(rawModes).toEqual([true, false, true, false]);
+    });
+
+    it("retries on invalid choice in non-TTY mode", async () => {
+      const input = new PassThrough();
+      const output = new PassThrough();
+      const chunks: string[] = [];
+      output.on("data", (chunk: Buffer) => {
+        chunks.push(chunk.toString("utf8"));
+      });
+
+      const promise = selectOption({
+        title: "Select package manager:",
+        choices: [
+          { value: "pnpm", label: "pnpm" },
+          { value: "npm", label: "npm" },
+        ],
+        input: input as unknown as NodeJS.ReadStream,
+        output: output as unknown as NodeJS.WriteStream,
+      });
+
+      input.write("9\n");
+      input.write("2\n");
+
+      await expect(promise).resolves.toBe("npm");
+      expect(chunks.join("")).toContain("Invalid choice");
+    });
+
+    it("parses batched, SS3, and rxvt Home/End key sequences via consumeKeyTokens", () => {
+      const parsed = consumeKeyTokens("\x1bOA\x1b[B\x1b[1~\x1b[4~\x1b[7~\x1b[8~\x1b[<0;1;1M\r\n");
+      expect(parsed.pending).toBe("");
+      expect(parsed.tokens.map((t) => t.type)).toEqual([
+        "up",
+        "down",
+        "home",
+        "end",
+        "home",
+        "end",
+        "unknown",
+        "enter",
+      ]);
+
+      const partial = consumeKeyTokens("\x1b[");
+      expect(partial.pending).toBe("\x1b[");
+      expect(partial.tokens).toEqual([]);
     });
   });
 });

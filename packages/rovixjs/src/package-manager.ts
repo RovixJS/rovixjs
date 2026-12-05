@@ -7,11 +7,20 @@ const execFileAsync = promisify(execFile);
 
 function hasBinary(binaryName: string): boolean {
   try {
-    const result = spawnSync(binaryName, ["--version"], {
-      encoding: "utf8",
-      shell: process.platform === "win32",
-      windowsHide: true,
-    });
+    const result =
+      process.platform === "win32"
+        ? spawnSync(
+            process.env["ComSpec"] ?? "cmd.exe",
+            ["/d", "/s", "/c", `${binaryName} --version`],
+            {
+              encoding: "utf8",
+              windowsHide: true,
+            },
+          )
+        : spawnSync(binaryName, ["--version"], {
+            encoding: "utf8",
+            windowsHide: true,
+          });
     return result.status === 0;
   } catch {
     return false;
@@ -51,16 +60,25 @@ export async function runPackageManagerInstall(
   targetDirectory: string,
 ): Promise<InstallResult> {
   const binary = packageManager;
-  const args = ["install"];
 
   try {
-    // On Windows, npm/pnpm/yarn are cmd batch scripts, so shell execution is needed on Windows
-    await execFileAsync(binary, args, {
-      cwd: targetDirectory,
-      maxBuffer: 10 * 1024 * 1024,
-      shell: process.platform === "win32",
-      windowsHide: true,
-    });
+    if (process.platform === "win32") {
+      await execFileAsync(
+        process.env["ComSpec"] ?? "cmd.exe",
+        ["/d", "/s", "/c", `${binary} install`],
+        {
+          cwd: targetDirectory,
+          maxBuffer: 10 * 1024 * 1024,
+          windowsHide: true,
+        },
+      );
+    } else {
+      await execFileAsync(binary, ["install"], {
+        cwd: targetDirectory,
+        maxBuffer: 10 * 1024 * 1024,
+        windowsHide: true,
+      });
+    }
     return { success: true };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
