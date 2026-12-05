@@ -9,15 +9,21 @@ import { runInteractiveWizard } from "./wizard.js";
 
 import type { ProjectPlan } from "./types.js";
 
-async function getInitializerVersion(): Promise<string> {
+async function getInitializerPackageInfo(): Promise<{
+  readonly name: string;
+  readonly version: string;
+}> {
   try {
     const currentDir = dirname(fileURLToPath(import.meta.url));
     const pkgPath = join(currentDir, "..", "package.json");
     const content = await readFile(pkgPath, "utf8");
-    const parsed = JSON.parse(content) as { version?: string };
-    return parsed.version ?? "0.1.1";
+    const parsed = JSON.parse(content) as { name?: string; version?: string };
+    return {
+      name: parsed.name ?? "rovixjs",
+      version: parsed.version ?? "0.1.2",
+    };
   } catch {
-    return "0.1.1";
+    return { name: "rovixjs", version: "0.1.2" };
   }
 }
 
@@ -44,7 +50,8 @@ export async function runCli(argv: readonly string[] = process.argv.slice(2)): P
   }
 
   if (options.version) {
-    console.log(`rovixjs v${await getInitializerVersion()}`);
+    const pkg = await getInitializerPackageInfo();
+    console.log(`${pkg.name} v${pkg.version}`);
     return;
   }
 
