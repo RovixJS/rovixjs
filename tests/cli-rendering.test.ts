@@ -27,7 +27,7 @@ describe("rovixjs template rendering", () => {
     expect(filePaths).toContain(".gitignore");
     expect(filePaths).toContain("README.md");
     expect(filePaths).toContain("src/server.ts");
-    expect(filePaths).toContain("src/config.ts");
+    expect(filePaths).not.toContain("src/config.ts");
     expect(filePaths).toContain("src/app.ts");
     expect(filePaths).toContain("src/features/health/health.feature.ts");
     expect(filePaths).toContain("src/features/greeting/greeting.feature.ts");
@@ -59,7 +59,7 @@ describe("rovixjs template rendering", () => {
 
     // Verify scripts use official rovix start / build / generate CLI commands
     expect(scripts["generate"]).toBe("rovix");
-    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.0");
+    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.1");
     expect(scripts["start"]).toBe("rovix start");
     expect(scripts["start:dev"]).toBe("rovix start --watch");
     expect(scripts["start:debug"]).toBe("rovix start --debug --watch");
@@ -67,20 +67,22 @@ describe("rovixjs template rendering", () => {
     expect(scripts["build"]).toBe("rovix build");
     expect(scripts["dev"]).toBe("rovix start --watch");
 
-    // Verify app.ts contains securityPreset with maxRequests
+    // Verify app.ts uses clean createApp with rateLimit and features (no manual wiring/casts)
     const appFile = files.find((f) => f.path === "src/app.ts");
     expect(appFile).toBeDefined();
-    expect(appFile?.content).toContain("securityPreset");
+    expect(appFile?.content).toContain("createRovixApp");
+    expect(appFile?.content).toContain("features: [healthFeature, greetingFeature]");
     expect(appFile?.content).toContain("maxRequests: 100");
-    expect(appFile?.content).not.toContain("timeout: 30_000");
-    expect(appFile?.content).toContain("createHttpErrorHandler");
+    expect(appFile?.content).not.toContain("createHttpErrorHandler");
+    expect(appFile?.content).not.toContain("as AppConfig");
 
-    // Verify health checks and RouteRegistry
+    // Verify health checks use embedded feature routes and context.json
     const healthFile = files.find((f) => f.path === "src/features/health/health.feature.ts");
     expect(healthFile).toBeDefined();
     expect(healthFile?.content).toContain('routes.get("/health/live"');
     expect(healthFile?.content).toContain('routes.get("/health/ready"');
-    expect(healthFile?.content).toContain("RouteRegistry");
+    expect(healthFile?.content).toContain("defineFeature");
+    expect(healthFile?.content).toContain("context.json");
     expect(healthFile?.content).not.toContain("RouterBuilder");
   });
 
@@ -118,7 +120,7 @@ describe("rovixjs template rendering", () => {
     expect(scripts["db:generate"]).toBe("prisma generate");
     expect(scripts["db:migrate"]).toBe("prisma migrate dev");
     expect(scripts["generate"]).toBe("rovix");
-    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.0");
+    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.1");
 
     const schemaFile = files.find((f) => f.path === "prisma/schema.prisma");
     expect(schemaFile?.content).toContain('provider = "postgresql"');
@@ -127,12 +129,14 @@ describe("rovixjs template rendering", () => {
     expect(userServiceFile?.content).toContain("getPrismaToken()");
 
     const userFeatureFile = files.find((f) => f.path === "src/features/users/users.feature.ts");
-    expect(userFeatureFile?.content).toContain("RouteRegistry");
+    expect(userFeatureFile?.content).toContain("defineFeature");
+    expect(userFeatureFile?.content).toContain("container.get(UserService)");
     expect(userFeatureFile?.content).not.toContain("RouterBuilder");
 
     const appFile = files.find((f) => f.path === "src/app.ts");
-    expect(appFile?.content).toContain("(v: unknown): AppConfig => v as AppConfig");
-    expect(appFile?.content).toContain("routes:");
+    expect(appFile?.content).toContain("features: [databaseFeature, healthFeature, usersFeature]");
+    expect(appFile?.content).not.toContain("as AppConfig");
+    expect(appFile?.content).not.toContain("application.container?.get");
     expect(appFile?.content).not.toContain("handler: (req) => router.handle(req)");
   });
 
@@ -169,7 +173,7 @@ describe("rovixjs template rendering", () => {
     expect(deps["drizzle-orm"]).toBeDefined();
     expect(deps["pg"]).toBeDefined();
     expect(devDeps["drizzle-kit"]).toBeDefined();
-    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.0");
+    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.1");
     expect(scripts["db:generate"]).toBe("drizzle-kit generate");
     expect(scripts["generate"]).toBe("rovix");
 
@@ -179,12 +183,13 @@ describe("rovixjs template rendering", () => {
     // Verify Drizzle health check uses sql tagged template
     const healthFile = files.find((f) => f.path === "src/features/health/health.feature.ts");
     expect(healthFile?.content).toContain("sql`SELECT 1`");
-    expect(healthFile?.content).toContain("RouteRegistry");
+    expect(healthFile?.content).toContain("getDrizzleClient");
     expect(healthFile?.content).not.toContain("RouterBuilder");
 
     const appFile = files.find((f) => f.path === "src/app.ts");
-    expect(appFile?.content).toContain("(v: unknown): AppConfig => v as AppConfig");
-    expect(appFile?.content).toContain("routes:");
+    expect(appFile?.content).toContain("features: [databaseFeature, healthFeature, usersFeature]");
+    expect(appFile?.content).not.toContain("as AppConfig");
+    expect(appFile?.content).not.toContain("application.container?.get");
     expect(appFile?.content).not.toContain("handler: (req) => router.handle(req)");
   });
 
@@ -274,18 +279,19 @@ describe("rovixjs template rendering", () => {
     expect(deps["@rovixjs/db-mongoose"]).toBeDefined();
     expect(deps["mongoose"]).toBeDefined();
     expect(scripts["generate"]).toBe("rovix");
-    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.0");
+    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.1");
 
     const userServiceFile = files.find((f) => f.path === "src/features/users/users.service.ts");
     expect(userServiceFile?.content).toContain("getMongooseModelToken(");
 
     const healthFile = files.find((f) => f.path === "src/features/health/health.feature.ts");
-    expect(healthFile?.content).toContain("RouteRegistry");
+    expect(healthFile?.content).toContain("getMongooseClient(container)");
     expect(healthFile?.content).not.toContain("RouterBuilder");
 
     const appFile = files.find((f) => f.path === "src/app.ts");
-    expect(appFile?.content).toContain("(v: unknown): AppConfig => v as AppConfig");
-    expect(appFile?.content).toContain("routes:");
+    expect(appFile?.content).toContain("features: [databaseFeature, healthFeature, usersFeature]");
+    expect(appFile?.content).not.toContain("as AppConfig");
+    expect(appFile?.content).not.toContain("application.container?.get");
     expect(appFile?.content).not.toContain("handler: (req) => router.handle(req)");
   });
 
@@ -303,10 +309,9 @@ describe("rovixjs template rendering", () => {
 
     const files = composeTemplateFiles(plan);
     const appFile = files.find((f) => f.path === "src/app.ts");
+    const healthFile = files.find((f) => f.path === "src/features/health/health.feature.ts");
     expect(appFile?.content).toContain('from "@rovixjs-internal/node"');
-    expect(appFile?.content).toContain('from "@rovixjs-internal/router"');
-    expect(appFile?.content).toContain('from "@rovixjs-internal/security"');
-    expect(appFile?.content).toContain('from "@rovixjs-internal/http"');
+    expect(healthFile?.content).toContain('from "@rovixjs-internal/node"');
 
     const packageJson = composePackageJson(plan);
     const deps = packageJson["dependencies"] as Record<string, string>;
@@ -315,7 +320,7 @@ describe("rovixjs template rendering", () => {
     expect(deps["@rovixjs-internal/node"]).toBeDefined();
     expect(deps["@rovixjs-internal/router"]).toBeDefined();
     expect(deps["@rovixjs/core"]).toBeUndefined();
-    expect(devDeps["@rovixjs-internal/cli"]).toBe("^0.1.0");
+    expect(devDeps["@rovixjs-internal/cli"]).toBe("^0.1.1");
     expect(devDeps["@rovixjs/cli"]).toBeUndefined();
   });
 

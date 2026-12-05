@@ -16,6 +16,10 @@ export interface HttpResponse {
   readonly statusCode: number;
 }
 
+export interface TypedHttpResponse<TData = unknown> extends HttpResponse {
+  readonly __bodyType?: TData;
+}
+
 export interface HttpResponseInit {
   readonly headers?:
     Readonly<Record<string, HttpResponseHeaderValue>> | Record<string, HttpResponseHeaderValue>;
@@ -63,7 +67,10 @@ function normalizeResponseHeaders(
   return Object.freeze(result);
 }
 
-export function jsonResponse(data: unknown, init?: HttpResponseInit | number): HttpResponse {
+export function jsonResponse<TData = unknown>(
+  data: TData,
+  init?: HttpResponseInit | number,
+): TypedHttpResponse<TData> {
   const statusCode = typeof init === "number" ? init : (init?.statusCode ?? 200);
   const customHeaders = typeof init === "number" ? undefined : init?.headers;
   const headers = normalizeResponseHeaders(customHeaders, {
@@ -417,6 +424,42 @@ export {
   type TextBodyOptions,
   type UrlEncodedBodyOptions,
 } from "./body.js";
+
+export {
+  ValidationError,
+  compileValidator,
+  createValidationMiddleware,
+  getValidatedData,
+  isStandardSchema,
+  setValidatedData,
+  validateRequest,
+  type InferSchemaOutput,
+  type InferValidatedFromOptions,
+  type RequestValidationOptions,
+  type SchemaValidator,
+  type StandardSchemaV1,
+  type StandardSchemaV1Issue,
+  type StandardSchemaV1Result,
+  type ValidatedContext,
+  type ValidatedRequestData,
+  type ValidationIssue,
+  type ValidationMiddleware,
+  type ValidationMiddlewareContext,
+  type ValidationResult,
+  type ValidationSchema,
+  type ValidatorFunction,
+} from "./validation.js";
+export { redactSecrets } from "./redact.js";
+export {
+  createPaginationMeta,
+  normalizePagination,
+  paginate,
+  parsePaginationQuery,
+  type NormalizedPagination,
+  type PaginatedResult,
+  type PaginationInput,
+  type PaginationMeta,
+} from "./pagination.js";
 
 export const defaultHttpServerConfiguration: HttpServerConfiguration = Object.freeze({
   host: "127.0.0.1",

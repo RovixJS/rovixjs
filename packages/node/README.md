@@ -33,7 +33,8 @@ await app.shutdown();
 
 ## Exported API Summary
 
-- **Application Factory**: `createNodeHttpApplication(options?)` and alias `createApplication(options?)` (`autoHead` defaults to `true`, `configuration` is optional, RFC 7807 `createHttpErrorHandler` attached by default).
+- **Application Factory**: `createApp(options?)` (minimal zero-boilerplate entry with automatic security headers, RFC 7807 error redaction, observability, `bodyParser`, feature route/controller mounting, and `.start()` graceful shutdown), `createNodeHttpApplication(options?)` and alias `createApplication(options?)`.
+- **Feature & Controller Helpers**: `defineFeature`, `mountApplicationFeatures`, `defineController`, `registerController`.
 - **Low-Level Server Adapter**: `createNodeHttpServer({ handler, handleRequestError?, host?, port?, onError? })` exposing `.listen()`, `.close()`, `.nativeServer`, `.address`, `.state`.
 - **Re-Exports**: `createRouter`, `defineController`, `registerController`, all `HttpError` classes, `createHttpErrorHandler`, `HttpResponse` helpers, `parseQueryString`, and all streaming body parsing utilities from `@rovixjs/http`.
 

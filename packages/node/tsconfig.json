@@ -7,5 +7,11 @@
     "types": ["node"]
   },
   "include": ["src/**/*.ts"],
-  "references": [{ "path": "../core" }, { "path": "../http" }, { "path": "../router" }]
+  "references": [
+    { "path": "../core" },
+    { "path": "../http" },
+    { "path": "../observability" },
+    { "path": "../router" },
+    { "path": "../security" }
+  ]
 }

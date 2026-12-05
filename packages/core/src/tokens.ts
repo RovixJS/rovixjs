@@ -7,7 +7,8 @@ export interface Token<T = unknown> {
   toString(): string;
 }
 
-export type ClassConstructor<T = unknown> = new (...arguments_: never[]) => T;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type ClassConstructor<T = unknown> = new (...arguments_: any[]) => T;
 
 export type ProviderToken<T = unknown> = Token<T> | ClassConstructor<T> | string | symbol;
 

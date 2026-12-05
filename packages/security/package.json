@@ -1,6 +1,6 @@
 {
   "name": "@rovixjs/security",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Security headers, CORS, CSRF, CIDR proxy trust, streaming limits, and sliding-window rate limiting for RovixJS",
   "keywords": [
     "rovixjs",

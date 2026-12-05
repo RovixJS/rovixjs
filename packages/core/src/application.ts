@@ -28,6 +28,7 @@ import type { ClassConstructor } from "./tokens.js";
 export interface ApplicationInitializationContext<T> {
   readonly configuration: ConfigurationSnapshot<T>;
   readonly container: ApplicationContainer;
+  readonly features: readonly FeatureDefinition[];
   readonly registerResource: (resource: DisposableResource) => void;
   readonly routes: readonly CompiledFeatureRoute[];
 }
@@ -48,6 +49,7 @@ export interface CoreApplication<T> {
   readonly configuration: ConfigurationSnapshot<T> | undefined;
   readonly container: ApplicationContainer | undefined;
   readonly failure: ApplicationInitializationError | ApplicationShutdownError | undefined;
+  readonly features: readonly FeatureDefinition[];
   readonly routes: readonly CompiledFeatureRoute[];
   readonly state: ApplicationState;
   initialize(): Promise<void>;
@@ -74,6 +76,7 @@ class CoreApplicationImplementation<T> implements CoreApplication<T> {
   #configuration: ConfigurationSnapshot<T> | undefined;
   #container: CompiledProviderGraph | undefined;
   #failure: ApplicationInitializationError | ApplicationShutdownError | undefined;
+  #features: readonly FeatureDefinition[] = [];
   #initializationPromise: Promise<void> | undefined;
   #routes: readonly CompiledFeatureRoute[] = [];
   #startupRollbackCompleted = false;
@@ -97,6 +100,10 @@ class CoreApplicationImplementation<T> implements CoreApplication<T> {
 
   get failure(): ApplicationInitializationError | ApplicationShutdownError | undefined {
     return this.#failure;
+  }
+
+  get features(): readonly FeatureDefinition[] {
+    return this.#features;
   }
 
   get routes(): readonly CompiledFeatureRoute[] {
@@ -159,6 +166,7 @@ class CoreApplicationImplementation<T> implements CoreApplication<T> {
       });
 
       this.#container = graph;
+      this.#features = features;
       await graph.initialize(this.#resources);
 
       this.#routes = compileFeatureRoutes(features, graph);
@@ -180,6 +188,7 @@ class CoreApplicationImplementation<T> implements CoreApplication<T> {
       await this.#options.initialize?.({
         configuration: this.#configuration,
         container: graph,
+        features,
         registerResource: (resource) => {
           this.#resources.register(resource);
         },

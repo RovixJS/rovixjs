@@ -145,7 +145,7 @@ export function registerController<TRequest extends HttpRequest = HttpRequest>(
 
 ```ts
 import { createToken } from "@rovixjs/core";
-import { defineController, type ClassConstructor, type RouteContext } from "@rovixjs/node";
+import { defineController, type RouteContext } from "@rovixjs/node";
 
 export interface HealthChecker {
   check(): { readonly ok: boolean; readonly region: string };
@@ -169,7 +169,7 @@ export class HealthController {
 export const healthController = defineController({
   name: "health",
   prefix: "/health",
-  controller: HealthController as unknown as ClassConstructor,
+  controller: HealthController,
   routes: {
     "GET /live": "live",
   },
@@ -370,12 +370,7 @@ product-catalog/
 
 ```ts
 import { createToken } from "@rovixjs/core";
-import {
-  NotFoundError,
-  defineController,
-  type ClassConstructor,
-  type RouteContext,
-} from "@rovixjs/node";
+import { NotFoundError, defineController, type RouteContext } from "@rovixjs/node";
 
 export interface Product {
   readonly id: string;
@@ -445,7 +440,7 @@ export class ProductsController {
 export const productsController = defineController({
   name: "products",
   prefix: "/products",
-  controller: ProductsController as unknown as ClassConstructor,
+  controller: ProductsController,
   routes: {
     "GET /": "list",
     "GET /:id": "getOne",

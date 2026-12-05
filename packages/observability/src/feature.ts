@@ -1,9 +1,4 @@
-import {
-  defineFeature,
-  defineProvider,
-  type FeatureDefinition,
-  type ProviderDefinition,
-} from "@rovixjs/core";
+import { defineFeature, defineProvider, type FeatureDefinition } from "@rovixjs/core";
 
 import { createObservabilityManager, type ObservabilityManager } from "./middleware.js";
 import { METRICS_TOKEN, OBSERVABILITY_TOKEN, TRACER_TOKEN } from "./tokens.js";
@@ -53,10 +48,6 @@ export function createObservabilityFeature(
     exports: [OBSERVABILITY_TOKEN, TRACER_TOKEN, METRICS_TOKEN],
     global: isGlobal,
     name: featureName,
-    providers: [
-      managerProvider as unknown as ProviderDefinition,
-      tracerProvider as unknown as ProviderDefinition,
-      metricsProvider as unknown as ProviderDefinition,
-    ],
+    providers: [managerProvider, tracerProvider, metricsProvider],
   });
 }

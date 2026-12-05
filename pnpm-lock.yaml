@@ -259,9 +259,15 @@ importers:
       '@rovixjs/http':
         specifier: workspace:*
         version: link:../http
+      '@rovixjs/observability':
+        specifier: workspace:*
+        version: link:../observability
       '@rovixjs/router':
         specifier: workspace:*
         version: link:../router
+      '@rovixjs/security':
+        specifier: workspace:*
+        version: link:../security
 
   packages/observability:
     dependencies:

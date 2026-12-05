@@ -133,15 +133,30 @@ export function sanitizeHeaders(
 }
 
 /**
- * Redacts database URLs and bearer tokens in strings (e.g. error messages).
+ * Redacts database URLs, bearer tokens, JWTs, query secrets, cookies, and secret key/value pairs in strings.
  */
 export function redactSecretsInString(text: string): string {
-  // Bearer tokens
-  let result = text.replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [REDACTED]");
+  // Bearer / Basic / Token headers
+  let result = text.replace(/\b(Bearer|Basic|Token)\s+[A-Za-z0-9._~+/-]+=*/gi, "$1 [REDACTED]");
   // Connection strings with credentials: scheme://user:pass@host
   result = result.replace(
     /([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)([^:@\s]+):([^@\s]+)@/g,
     "$1[REDACTED]:[REDACTED]@",
+  );
+  // Query parameter secrets
+  result = result.replace(
+    /([?&](?:password|pwd|passwd|secret|token|accessToken|refreshToken|access_token|refresh_token|apiKey|api_key|auth|authorization|credential|client_secret)=)([^&#\s]+)/gi,
+    "$1[REDACTED]",
+  );
+  // Quoted and unquoted key/value secret pairs
+  result = result.replace(
+    /(["'](?:password|pwd|passwd|secret|token|access_token|accessToken|refresh_token|refreshToken|api_key|apiKey|x-api-key|x-auth-token|authorization|credential|client_secret|private_key|connectionString|databaseUrl)["']\s*:\s*["'])([^"']*)(["'])/gi,
+    "$1[REDACTED]$3",
+  );
+  // JWT tokens
+  result = result.replace(
+    /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\b/g,
+    "[REDACTED]",
   );
   return result;
 }

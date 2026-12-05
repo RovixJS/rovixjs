@@ -260,7 +260,8 @@ describe("@rovixjs/cli feature generators", () => {
       );
       expect(content).toContain("billingFeature");
       expect(content).toContain("defineFeature");
-      expect(content).toContain("registerBillingRoutes");
+      expect(content).toContain("routes(routes)");
+      expect(content).toContain('routes.get("/api/billing"');
     } finally {
       await rm(tempDir, { force: true, recursive: true });
     }

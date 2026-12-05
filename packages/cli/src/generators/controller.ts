@@ -20,49 +20,36 @@ import type { NodeHttpRequest } from "${scope}/node";
 import type { RouteContext } from "${scope}/router";
 
 export class ${pascalName}Controller {
+  static readonly prefix = "/api/${kebabName}";
+  static readonly routes = {
+    "GET /": "list",
+    "GET /:id": "getById",
+  } as const;
+
   async list(context: RouteContext<NodeHttpRequest>): Promise<HttpResponse> {
-    void context;
-    return {
-      body: JSON.stringify({ message: "List ${kebabName} items", timestamp: Date.now() }),
-      headers: { "content-type": "application/json" },
-      statusCode: 200,
-    };
+    return context.json({ message: "List ${kebabName} items", timestamp: Date.now() });
   }
 
   async getById(context: RouteContext<NodeHttpRequest>): Promise<HttpResponse> {
     const id = context.params["id"];
-
-    return {
-      body: JSON.stringify({ id, message: "Get ${kebabName} by id" }),
-      headers: { "content-type": "application/json" },
-      statusCode: 200,
-    };
+    return context.json({ id, message: "Get ${kebabName} by id" });
   }
 }
 `;
   } else {
-    content = `import type { HttpResponse } from "${scope}/http";
-import type { NodeHttpRequest } from "${scope}/node";
+    content = `import type { NodeHttpRequest } from "${scope}/node";
 import type { RouteRegistry } from "${scope}/router";
 
 export function register${pascalName}Controller(
   routes: RouteRegistry<NodeHttpRequest>,
 ): void {
-  routes.get("/api/${kebabName}", async (): Promise<HttpResponse> => {
-    return {
-      body: JSON.stringify({ message: "List ${kebabName} items", timestamp: Date.now() }),
-      headers: { "content-type": "application/json" },
-      statusCode: 200,
-    };
-  });
+  routes.get("/api/${kebabName}", (context) =>
+    context.json({ message: "List ${kebabName} items", timestamp: Date.now() }),
+  );
 
-  routes.get("/api/${kebabName}/:id", async (context): Promise<HttpResponse> => {
-    return {
-      body: JSON.stringify({ id: context.params["id"], message: "Get ${kebabName} by id" }),
-      headers: { "content-type": "application/json" },
-      statusCode: 200,
-    };
-  });
+  routes.get("/api/${kebabName}/:id", (context) =>
+    context.json({ id: context.params.id, message: "Get ${kebabName} by id" }),
+  );
 }
 `;
   }

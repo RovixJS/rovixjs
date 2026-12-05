@@ -3,7 +3,6 @@ import {
   defineProvider,
   type Container,
   type FeatureDefinition,
-  type ProviderDefinition,
 } from "@rovixjs/core";
 import {
   createUnavailableConnection,
@@ -168,10 +167,7 @@ export function createDrizzleFeature<TDatabase extends DrizzleDatabaseLike = Dri
     exports: [clientToken, connectionToken],
     global: isGlobal,
     name: `database:${connectionName}`,
-    providers: [
-      connectionProvider as unknown as ProviderDefinition,
-      clientProvider as unknown as ProviderDefinition,
-    ],
+    providers: [connectionProvider, clientProvider],
   });
 }
 

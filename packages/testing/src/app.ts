@@ -29,6 +29,7 @@ import {
 } from "@rovixjs/http";
 import {
   createNodeHttpServer,
+  mountApplicationFeatures,
   type NodeHttpApplication,
   type NodeHttpApplicationOptions,
   type NodeHttpHandler,
@@ -143,16 +144,29 @@ export function createTestApplication<T = unknown>(
   let listenRequested = false;
 
   const pendingOverrides: ApplicationOverride[] = [...(options.overrides ?? [])];
-  const routeActions: ((routes: RouteRegistry<NodeHttpRequest>, container?: unknown) => void)[] =
-    [];
+  const routeActions: ((
+    routes: RouteRegistry<NodeHttpRequest>,
+    container?: ApplicationContainer,
+  ) => void)[] = [];
   const globalMiddleware: (
     RouteMiddleware<NodeHttpRequest> | HttpMiddleware<RouteContext<NodeHttpRequest>>
-  )[] = [];
+  )[] = [...(options.middleware ?? [])];
+
+  if (options.controllers !== undefined && options.controllers.length > 0) {
+    const appControllers = [...options.controllers];
+    routeActions.push((routes, container) => {
+      for (const ctrl of appControllers) {
+        registerController(routes, ctrl as ControllerDefinition<NodeHttpRequest>, {
+          ...(container !== undefined ? { container } : {}),
+        });
+      }
+    });
+  }
 
   if (options.routes !== undefined) {
     const customRoutes = options.routes;
-    routeActions.push((routes) => {
-      customRoutes(routes);
+    routeActions.push((routes, container) => {
+      customRoutes(routes, container);
     });
   }
 
@@ -162,7 +176,7 @@ export function createTestApplication<T = unknown>(
       environment,
     });
 
-  const compileAppRouter = (container?: unknown): HttpRouter<NodeHttpRequest> => {
+  const compileAppRouter = (container?: ApplicationContainer): HttpRouter<NodeHttpRequest> => {
     if (compiledRouter !== undefined) {
       return compiledRouter;
     }
@@ -183,21 +197,10 @@ export function createTestApplication<T = unknown>(
           routes.use(mw);
         }
 
+        mountApplicationFeatures(routes, coreApp?.features ?? [], coreApp?.routes ?? [], container);
+
         for (const action of routeActions) {
           action(routes, container);
-        }
-
-        const compiledFeatureRoutes = coreApp?.routes ?? [];
-        if (compiledFeatureRoutes.length > 0) {
-          for (const fRoute of compiledFeatureRoutes) {
-            const mws = fRoute.middleware as readonly RouteMiddleware<NodeHttpRequest>[];
-            routes.on(
-              fRoute.method,
-              fRoute.path,
-              { middleware: mws },
-              fRoute.handler as RouteHandler<NodeHttpRequest>,
-            );
-          }
         }
       },
       {
@@ -353,6 +356,9 @@ export function createTestApplication<T = unknown>(
     get failure(): CoreApplication<T>["failure"] {
       return coreApp?.failure;
     },
+    get features(): CoreApplication<T>["features"] {
+      return coreApp?.features ?? Object.freeze([]);
+    },
     get isDisposed(): boolean {
       return (
         coreApp?.state === "stopped" &&
@@ -403,6 +409,10 @@ export function createTestApplication<T = unknown>(
         await app.initialize();
       }
       return server.listen(override);
+    },
+
+    async start(port = 0, host = "127.0.0.1"): Promise<HttpServerAddress> {
+      return testApp.listen(port, host);
     },
 
     url(path = "/"): string {

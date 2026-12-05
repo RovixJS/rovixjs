@@ -6,87 +6,51 @@ import type { TemplateFile } from "./types.js";
 export function generateMinimalFiles(plan: ProjectPlan): TemplateFile[] {
   const pkgScope = getPackageScope(plan);
 
-  const appTsContent = `import { createNodeHttpApplication, type NodeHttpRequest } from "${pkgScope}/node";
-import type { RouteRegistry } from "${pkgScope}/router";
-import { securityPreset } from "${pkgScope}/security";
-import { createHttpErrorHandler } from "${pkgScope}/http";
-import { observability } from "${pkgScope}/observability";
-import { healthFeature, registerHealthRoutes } from "./features/health/health.feature.js";
-import { greetingFeature, registerGreetingRoutes } from "./features/greeting/greeting.feature.js";
-import type { AppConfig } from "./config.js";
+  const appTsContent = `import { createApp as createRovixApp, type CreateAppOptions } from "${pkgScope}/node";
+import { greetingFeature } from "./features/greeting/greeting.feature.js";
+import { healthFeature } from "./features/health/health.feature.js";
 
-export function createApp(config: AppConfig) {
-  const errorHandler = createHttpErrorHandler({
-    environment: config.isDevelopment ? "development" : "production",
-  });
-
-  return createNodeHttpApplication({
-    bodyParser: true,
-    configuration: { input: config, validate: (v: unknown): AppConfig => v as AppConfig },
+export function createApp(options: CreateAppOptions = {}) {
+  return createRovixApp({
     features: [healthFeature, greetingFeature],
-    http: {
-      handleRequestError: errorHandler,
-      host: config.host,
-      port: config.port,
+    rateLimit: {
+      maxRequests: 100,
+      windowMs: 60_000,
     },
-    observability: observability(),
-    routes: (routes: RouteRegistry<NodeHttpRequest>) => {
-      // 1. Centralized security preset (CORS, security headers, rate limiting)
-      routes.use(
-        securityPreset({
-          cors: {
-            credentials: true,
-            origin: config.corsOrigin,
-          },
-          rateLimit: {
-            maxRequests: 100,
-            windowMs: 60_000,
-          },
-        }),
-      );
-
-      // 2. Mount domain feature routes
-      registerHealthRoutes(routes);
-      registerGreetingRoutes(routes);
-    },
+    ...options,
   });
 }
+
+export default createApp;
 `;
 
-  const healthFeatureTsContent = `import { defineFeature } from "${pkgScope}/core";
-import type { NodeHttpRequest } from "${pkgScope}/node";
-import type { RouteRegistry } from "${pkgScope}/router";
+  const healthFeatureTsContent = `import { defineFeature } from "${pkgScope}/node";
 
 export const healthFeature = defineFeature({
   name: "health",
+  routes(routes) {
+    // Liveness probe: checks event-loop responsiveness only. Must NOT check external services!
+    routes.get("/health/live", (context) =>
+      context.json({ status: "ok", timestamp: Date.now() }),
+    );
+
+    // Readiness probe: indicates whether application is ready to accept traffic.
+    routes.get("/health/ready", (context) =>
+      context.json({ status: "ready", timestamp: Date.now() }),
+    );
+  },
 });
-
-export function registerHealthRoutes(routes: RouteRegistry<NodeHttpRequest>): void {
-  // Liveness probe: checks event-loop responsiveness only. Must NOT check external services!
-  routes.get("/health/live", () => ({
-    body: JSON.stringify({ status: "ok", timestamp: Date.now() }),
-    headers: { "content-type": "application/json" },
-    statusCode: 200,
-  }));
-
-  // Readiness probe: indicates whether application is ready to accept traffic.
-  routes.get("/health/ready", () => ({
-    body: JSON.stringify({ status: "ready", timestamp: Date.now() }),
-    headers: { "content-type": "application/json" },
-    statusCode: 200,
-  }));
-}
 `;
 
   const healthTestTsContent = `import { describe, expect, it } from "vitest";
+import { mountApplicationFeatures, type NodeHttpRequest } from "${pkgScope}/node";
 import { createRouter } from "${pkgScope}/router";
-import type { NodeHttpRequest } from "${pkgScope}/node";
-import { registerHealthRoutes } from "./health.feature.js";
+import { healthFeature } from "./health.feature.js";
 
 describe("Health Feature", () => {
   it("provides liveness and readiness probe routes", async () => {
     const router = createRouter<NodeHttpRequest>((routes) => {
-      registerHealthRoutes(routes);
+      mountApplicationFeatures(routes, [healthFeature]);
     });
 
     const liveRes = await router.handle({
@@ -114,51 +78,46 @@ describe("Health Feature", () => {
 });
 `;
 
-  const greetingFeatureTsContent = `import { defineFeature } from "${pkgScope}/core";
-import type { NodeHttpRequest } from "${pkgScope}/node";
-import type { RouteRegistry } from "${pkgScope}/router";
+  const greetingFeatureTsContent = `import { defineFeature } from "${pkgScope}/node";
 
 export const greetingFeature = defineFeature({
   name: "greeting",
-});
-
-export function registerGreetingRoutes(routes: RouteRegistry<NodeHttpRequest>): void {
-  routes.get("/api/greeting", () => ({
-    body: JSON.stringify({
-      message: "Hello from RovixJS!",
-      timestamp: Date.now(),
-    }),
-    headers: { "content-type": "application/json" },
-    statusCode: 200,
-  }));
-
-  routes.post("/api/greeting", async (context) => {
-    const rawBody =
-      typeof context.body === "object" && context.body !== null
-        ? context.body
-        : { received: context.body ?? null };
-    return {
-      body: JSON.stringify({
-        data: rawBody,
-        message: "Greeting received!",
+  routes(routes) {
+    routes.get("/api/greeting", (context) =>
+      context.json({
+        message: "Hello from RovixJS!",
         timestamp: Date.now(),
       }),
-      headers: { "content-type": "application/json" },
-      statusCode: 201,
-    };
-  });
-}
+    );
+
+    routes.post("/api/greeting", (context) => {
+      const rawBody =
+        typeof context.body === "object" && context.body !== null
+          ? context.body
+          : { received: context.body ?? null };
+
+      return context.json(
+        {
+          data: rawBody,
+          message: "Greeting received!",
+          timestamp: Date.now(),
+        },
+        201,
+      );
+    });
+  },
+});
 `;
 
   const greetingTestTsContent = `import { describe, expect, it } from "vitest";
+import { mountApplicationFeatures, type NodeHttpRequest } from "${pkgScope}/node";
 import { createRouter } from "${pkgScope}/router";
-import type { NodeHttpRequest } from "${pkgScope}/node";
-import { registerGreetingRoutes } from "./greeting.feature.js";
+import { greetingFeature } from "./greeting.feature.js";
 
 describe("Greeting Feature", () => {
   it("responds with greeting message", async () => {
     const router = createRouter<NodeHttpRequest>((routes) => {
-      registerGreetingRoutes(routes);
+      mountApplicationFeatures(routes, [greetingFeature]);
     });
 
     const res = await router.handle({
@@ -178,16 +137,13 @@ describe("Greeting Feature", () => {
   const appTestTsContent = `import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { request as httpRequest } from "node:http";
 import { createApp } from "../src/app.js";
-import { loadConfiguration } from "../src/config.js";
-import type { NodeHttpApplication } from "${pkgScope}/node";
 
 describe("Application E2E", () => {
-  let app: NodeHttpApplication<unknown>;
+  let app: ReturnType<typeof createApp>;
   let port: number;
 
   beforeEach(async () => {
-    const config = { ...loadConfiguration(), port: 0 };
-    app = createApp(config);
+    app = createApp({ port: 0 });
     await app.initialize();
     port = app.address?.port ?? 0;
   });
@@ -269,9 +225,8 @@ The server will start listening at \`http://127.0.0.1:3000\`.
 
 ## Architecture & Project Structure
 
-- \`src/server.ts\` — Entry point: initializes configuration, binds signal listeners, and starts HTTP server.
-- \`src/app.ts\` — Application factory: configures router, security preset, error handlers, and feature composition.
-- \`src/config.ts\` — Type-safe environment configuration with sensible defaults.
+- \`src/server.ts\` — Entry point: starts the application and binds graceful shutdown signals.
+- \`src/app.ts\` — Application factory: composes domain features with automatic security, error handling, and observability defaults.
 - \`src/features/health/\` — Health check probes (\`/health/live\` for liveness, \`/health/ready\` for readiness).
 - \`src/features/greeting/\` — Domain feature slice demonstrating routing and responses.
 `;

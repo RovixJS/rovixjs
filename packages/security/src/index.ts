@@ -26,8 +26,13 @@ export {
 } from "./proxy.js";
 export {
   MemoryRateLimitStore,
+  RedisRateLimitStore,
   rateLimit,
+  type MemoryRateLimitStoreOptions,
+  type RateLimitFailureMode,
   type RateLimitOptions,
   type RateLimitResult,
   type RateLimitStore,
+  type RedisClientLike,
+  type RedisRateLimitStoreOptions,
 } from "./rate-limit.js";

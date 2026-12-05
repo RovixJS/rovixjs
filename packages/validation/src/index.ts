@@ -1,6 +1,7 @@
 export {
   compileValidator,
   isStandardSchema,
+  type InferSchemaOutput,
   type SchemaValidator,
   type StandardSchemaV1,
   type StandardSchemaV1Issue,
@@ -14,8 +15,12 @@ export { ValidationError } from "./errors.js";
 export {
   createValidationMiddleware,
   getValidatedData,
+  setValidatedData,
   validateRequest,
+  type InferValidatedFromOptions,
   type RequestValidationOptions,
   type ValidatedContext,
   type ValidatedRequestData,
+  type ValidationMiddleware,
+  type ValidationMiddlewareContext,
 } from "./validate.js";

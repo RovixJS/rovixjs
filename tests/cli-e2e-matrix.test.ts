@@ -149,29 +149,29 @@ describe("Phase 09.4 End-to-End Verification Matrix", () => {
           expect(manifest.scripts["start:prod"]).toBe("rovix start --prod");
           expect(manifest.scripts["generate"]).toBe("rovix");
           expect(manifest.scripts["test"]).toBe("vitest run");
-          expect(manifest.devDependencies["@rovixjs/cli"]).toBe("^0.1.0");
+          expect(manifest.devDependencies["@rovixjs/cli"]).toBe("^0.1.1");
 
           // Verify core framework dependencies
-          expect(manifest.dependencies["@rovixjs/core"]).toBe("^0.1.0");
-          expect(manifest.dependencies["@rovixjs/node"]).toBe("^0.1.0");
-          expect(manifest.dependencies["@rovixjs/router"]).toBe("^0.1.0");
-          expect(manifest.dependencies["@rovixjs/observability"]).toBe("^0.1.0");
-          expect(manifest.dependencies["@rovixjs/logger-pino"]).toBe("^0.1.0");
+          expect(manifest.dependencies["@rovixjs/core"]).toBe("^0.1.1");
+          expect(manifest.dependencies["@rovixjs/node"]).toBe("^0.1.1");
+          expect(manifest.dependencies["@rovixjs/router"]).toBe("^0.1.1");
+          expect(manifest.dependencies["@rovixjs/observability"]).toBe("^0.1.1");
+          expect(manifest.dependencies["@rovixjs/logger-pino"]).toBe("^0.1.1");
 
           // Verify database specific files and dependencies
           if (config.database === "prisma") {
-            expect(manifest.dependencies["@rovixjs/db-prisma"]).toBe("^0.1.0");
+            expect(manifest.dependencies["@rovixjs/db-prisma"]).toBe("^0.1.1");
             expect(manifest.dependencies["@prisma/client"]).toBeDefined();
             await access(join(targetDir, "prisma", "schema.prisma"));
             await access(join(targetDir, "src", "database", "prisma.ts"));
           } else if (config.database === "drizzle") {
-            expect(manifest.dependencies["@rovixjs/db-drizzle"]).toBe("^0.1.0");
+            expect(manifest.dependencies["@rovixjs/db-drizzle"]).toBe("^0.1.1");
             expect(manifest.dependencies["drizzle-orm"]).toBeDefined();
             await access(join(targetDir, "drizzle.config.ts"));
             await access(join(targetDir, "src", "database", "schema.ts"));
             await access(join(targetDir, "src", "database", "connection.ts"));
           } else if (config.database === "mongoose") {
-            expect(manifest.dependencies["@rovixjs/db-mongoose"]).toBe("^0.1.0");
+            expect(manifest.dependencies["@rovixjs/db-mongoose"]).toBe("^0.1.1");
             expect(manifest.dependencies["mongoose"]).toBeDefined();
             await access(join(targetDir, "src", "database", "connection.ts"));
             await access(join(targetDir, "src", "database", "models", "user.model.ts"));

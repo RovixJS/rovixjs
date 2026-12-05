@@ -12,7 +12,7 @@ import {
 import { InMemorySpanExporter } from "./exporter.js";
 import { MetricsRegistry } from "./metrics.js";
 import { SimpleSpanProcessor } from "./processor.js";
-import { DEFAULT_REDACT_QUERY_KEYS, sanitizeQueryString } from "./redact.js";
+import { DEFAULT_REDACT_QUERY_KEYS, redactSecretsInString, sanitizeQueryString } from "./redact.js";
 import { ALWAYS_ON, ParentBasedSampler } from "./sampler.js";
 import { Tracer } from "./tracer.js";
 import { parseTraceParent, parseTraceState, serializeTraceParent } from "./w3c.js";
@@ -103,9 +103,12 @@ function extractRoutePattern(context: unknown): string {
  * Observability middleware for RovixJS HTTP request lifecycle.
  */
 export function observability<
-  TContext extends { readonly request: HttpRequest; route?: { path?: string } } = {
+  TContext extends {
     readonly request: HttpRequest;
-    route?: { path?: string };
+    route?: { readonly path?: string | undefined } | undefined;
+  } = {
+    readonly request: HttpRequest;
+    route?: { readonly path?: string | undefined } | undefined;
   },
 >(options: ObservabilityOptions | ObservabilityManager = {}): HttpMiddleware<TContext> {
   const manager: ObservabilityManager =
@@ -217,7 +220,9 @@ export function observability<
       if (!isFinished && !span.ended) {
         span.addEvent("request.aborted", {
           "abort.reason":
-            request.signal.reason !== undefined ? String(request.signal.reason) : "aborted",
+            request.signal.reason !== undefined
+              ? redactSecretsInString(String(request.signal.reason))
+              : "aborted",
         });
         span.setStatus({ code: SpanStatusCode.ERROR, message: "Request aborted by client" });
       }
@@ -242,7 +247,8 @@ export function observability<
       span.recordException(cause);
       span.setStatus({
         code: SpanStatusCode.ERROR,
-        message: cause instanceof Error ? cause.message : "Internal Server Error",
+        message:
+          cause instanceof Error ? redactSecretsInString(cause.message) : "Internal Server Error",
       });
 
       // Record metrics

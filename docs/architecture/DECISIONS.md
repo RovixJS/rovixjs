@@ -443,3 +443,7 @@ This record documents the private manual routing/middleware prototype without ap
 ## Phase 13 ADR
 
 - [ADR-039: Official `rovixjs` initializer package identity](./adr/adr-039-rovixjs-initializer-package-name.md)
+
+## Architecture & DX Evolution ADR
+
+- [ADR-040: Minimal DX composition, end-to-end type safety, and production hardening](./adr/adr-040-minimal-dx-type-safety-evolution.md)

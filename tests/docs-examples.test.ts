@@ -65,7 +65,7 @@ describe("Phase 11 Documentation Reliability & Executable Examples", () => {
       readonly packages: readonly string[];
     };
 
-    expect(versions.currentVersion).toBe("0.1.0");
+    expect(versions.currentVersion).toBe("0.1.1");
 
     const pkgDirs = readdirSync(join(workspaceRoot, "packages")).sort();
     expect(pkgDirs.length).toBe(15);

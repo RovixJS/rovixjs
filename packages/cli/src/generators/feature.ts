@@ -1,12 +1,6 @@
 import { join } from "node:path";
 
-import {
-  toCamelCase,
-  toKebabCase,
-  toPascalCase,
-  validateGeneratorName,
-  writeGeneratedFiles,
-} from "./common.js";
+import { toCamelCase, toKebabCase, validateGeneratorName, writeGeneratedFiles } from "./common.js";
 
 import type { GeneratedFile, GenerateOptions, GenerateResult } from "../types.js";
 
@@ -15,27 +9,18 @@ export async function generateFeature(options: GenerateOptions): Promise<Generat
 
   const kebabName = toKebabCase(options.name);
   const camelName = toCamelCase(options.name);
-  const pascalName = toPascalCase(options.name);
   const scope = options.packageScope ?? "@rovixjs";
 
-  const content = `import { defineFeature } from "${scope}/core";
-import type { HttpResponse } from "${scope}/http";
-import type { NodeHttpRequest } from "${scope}/node";
-import type { RouteRegistry } from "${scope}/router";
+  const content = `import { defineFeature } from "${scope}/node";
 
 export const ${camelName}Feature = defineFeature({
   name: "${kebabName}",
+  routes(routes) {
+    routes.get("/api/${kebabName}", (context) =>
+      context.json({ feature: "${kebabName}", status: "ok", timestamp: Date.now() }),
+    );
+  },
 });
-
-export function register${pascalName}Routes(routes: RouteRegistry<NodeHttpRequest>): void {
-  routes.get("/api/${kebabName}", async (): Promise<HttpResponse> => {
-    return {
-      body: JSON.stringify({ feature: "${kebabName}", status: "ok", timestamp: Date.now() }),
-      headers: { "content-type": "application/json" },
-      statusCode: 200,
-    };
-  });
-}
 `;
 
   const targetDir = options.directory ? options.directory : join("src", "features", kebabName);

@@ -146,9 +146,10 @@ export class CompiledProviderGraph implements ApplicationContainer {
       this.#singletonValues.set(provider.token, value);
 
       if (provider.dispose !== undefined) {
-        const disposer = provider.dispose;
         resources.register({
-          dispose: (signal) => disposer(value, signal),
+          dispose: async (signal) => {
+            await provider.dispose?.(value, signal);
+          },
           name: `provider:${tokenName(provider.token)}`,
         });
       }
@@ -258,8 +259,9 @@ export class CompiledProviderGraph implements ApplicationContainer {
           requestValues.set(token, value);
 
           if (provider.dispose !== undefined) {
-            const disposer = provider.dispose;
-            disposers.push((signal) => disposer(value, signal));
+            disposers.push(async (signal) => {
+              await provider.dispose?.(value, signal);
+            });
           }
 
           return value as T;
@@ -285,7 +287,7 @@ export class CompiledProviderGraph implements ApplicationContainer {
       return Reflect.apply(provider.factory, undefined, dependencies);
     }
 
-    return Reflect.construct(provider.useClass, dependencies) as unknown;
+    return Reflect.construct(provider.useClass, dependencies);
   }
 
   #constructSyncOrPromise(provider: ConcreteProvider, dependencies: readonly unknown[]): unknown {
@@ -297,7 +299,7 @@ export class CompiledProviderGraph implements ApplicationContainer {
       return Reflect.apply(provider.factory, undefined, dependencies);
     }
 
-    return Reflect.construct(provider.useClass, dependencies) as unknown;
+    return Reflect.construct(provider.useClass, dependencies);
   }
 
   #resolveTransient(

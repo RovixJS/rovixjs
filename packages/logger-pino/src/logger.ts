@@ -9,7 +9,12 @@ import {
   type LoggerOptions,
   type PrettyOptions,
 } from "./contracts.js";
-import { redactSecrets, resolveRedaction } from "./redact.js";
+import {
+  redactSecrets,
+  resolveRedaction,
+  sanitizeLogValue,
+  type ResolvedRedaction,
+} from "./redact.js";
 import { frameworkErrorSerializer, requestSerializer, responseSerializer } from "./serializers.js";
 
 import type { CoreLogger } from "@rovixjs/core";
@@ -93,9 +98,11 @@ function buildPrettyTransport(pretty: boolean | PrettyOptions): unknown {
 
 class RovixLogger implements Logger, CoreLogger {
   readonly #raw: PinoLogger;
+  readonly #redaction: ResolvedRedaction | undefined;
 
-  constructor(rawLogger: PinoLogger) {
+  constructor(rawLogger: PinoLogger, redaction?: ResolvedRedaction) {
     this.#raw = rawLogger;
+    this.#redaction = redaction;
   }
 
   get level(): LogLevel {
@@ -140,35 +147,45 @@ class RovixLogger implements Logger, CoreLogger {
   };
 
   #log(level: Exclude<LogLevel, "silent">, first: unknown, args: readonly unknown[]): void {
+    const sanitizedArgs = args.map((arg) =>
+      typeof arg === "string"
+        ? redactSecrets(arg)
+        : arg instanceof Error || (typeof arg === "object" && arg !== null)
+          ? sanitizeLogValue(arg, this.#redaction)
+          : arg,
+    );
+
     if (first instanceof Error) {
       const msg =
         typeof args[0] === "string" ? redactSecrets(args[0]) : redactSecrets(first.message);
-      const remainingArgs = typeof args[0] === "string" ? args.slice(1) : args;
+      const remainingArgs = typeof args[0] === "string" ? sanitizedArgs.slice(1) : sanitizedArgs;
       this.#raw[level]({ err: first }, msg, ...remainingArgs);
       return;
     }
 
     if (typeof first === "string") {
-      this.#raw[level](redactSecrets(first), ...args);
+      this.#raw[level](redactSecrets(first), ...sanitizedArgs);
       return;
     }
 
     if (typeof first === "object" && first !== null) {
+      const safeFirst = sanitizeLogValue(first, this.#redaction);
       if (typeof args[0] === "string") {
-        this.#raw[level](first, redactSecrets(args[0]), ...args.slice(1));
+        this.#raw[level](safeFirst, redactSecrets(args[0]), ...sanitizedArgs.slice(1));
       } else if (args.length === 0) {
-        this.#raw[level](first);
+        this.#raw[level](safeFirst);
       } else {
-        this.#raw[level](first, String(args[0]), ...args.slice(1));
+        this.#raw[level](safeFirst, redactSecrets(String(args[0])), ...sanitizedArgs.slice(1));
       }
       return;
     }
 
-    this.#raw[level](String(first), ...(args as unknown[]));
+    this.#raw[level](redactSecrets(String(first)), ...sanitizedArgs);
   }
 
   child(bindings: LogBindings, options?: ChildLoggerOptions): Logger {
     const childOpts: Record<string, unknown> = {};
+    let childRedaction = this.#redaction;
 
     if (options?.level !== undefined) {
       if (!isValidLevel(options.level)) {
@@ -182,16 +199,17 @@ class RovixLogger implements Logger, CoreLogger {
     }
 
     if (options?.redact !== undefined) {
-      const redaction = resolveRedaction(options.redact);
+      childRedaction = resolveRedaction(options.redact);
       childOpts["redact"] = {
-        censor: redaction.censor,
-        paths: [...redaction.paths],
-        remove: redaction.remove,
+        censor: childRedaction.censor,
+        paths: [...childRedaction.paths],
+        remove: childRedaction.remove,
       };
     }
 
-    const childRaw = this.#raw.child(bindings, childOpts);
-    return new RovixLogger(childRaw);
+    const sanitizedBindings = sanitizeLogValue(bindings, childRedaction) as LogBindings;
+    const childRaw = this.#raw.child(sanitizedBindings, childOpts);
+    return new RovixLogger(childRaw, childRedaction);
   }
 
   flush(): Promise<void> {
@@ -279,5 +297,5 @@ export function createLogger(options: LoggerOptions = {}): Logger {
     rawLogger = pinoFactory(pinoOptions);
   }
 
-  return new RovixLogger(rawLogger);
+  return new RovixLogger(rawLogger, redaction);
 }

@@ -1,6 +1,6 @@
 {
   "name": "@rovixjs/observability",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-dependency observability, W3C distributed tracing, metrics, and Prometheus exposition for RovixJS",
   "keywords": [
     "rovixjs",

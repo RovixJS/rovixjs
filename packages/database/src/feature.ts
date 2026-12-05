@@ -1,10 +1,4 @@
-import {
-  defineFeature,
-  defineProvider,
-  type FeatureDefinition,
-  type ProviderDefinition,
-  type Token,
-} from "@rovixjs/core";
+import { defineFeature, defineProvider, type FeatureDefinition, type Token } from "@rovixjs/core";
 
 import { createUnavailableConnection } from "./connection.js";
 import { DatabaseInitializationError } from "./errors.js";
@@ -88,10 +82,7 @@ export function createDatabaseFeature<
     exports: [clientToken, connectionToken],
     global: isGlobal,
     name: `database:${connectionName}`,
-    providers: [
-      connectionProvider as unknown as ProviderDefinition,
-      clientProvider as unknown as ProviderDefinition,
-    ],
+    providers: [connectionProvider, clientProvider],
   });
 }
 

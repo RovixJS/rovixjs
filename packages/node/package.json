@@ -1,6 +1,6 @@
 {
   "name": "@rovixjs/node",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Node.js HTTP server adapter, graceful socket drain, and application bootstrap for RovixJS",
   "keywords": [
     "rovixjs",
@@ -51,6 +51,8 @@
   "dependencies": {
     "@rovixjs/core": "workspace:*",
     "@rovixjs/http": "workspace:*",
-    "@rovixjs/router": "workspace:*"
+    "@rovixjs/observability": "workspace:*",
+    "@rovixjs/router": "workspace:*",
+    "@rovixjs/security": "workspace:*"
   }
 }

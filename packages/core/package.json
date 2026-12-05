@@ -1,6 +1,6 @@
 {
   "name": "@rovixjs/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Core application lifecycle, dependency injection container, feature boundaries, configuration, and base errors for RovixJS",
   "keywords": [
     "rovixjs",
