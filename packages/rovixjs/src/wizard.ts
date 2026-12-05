@@ -41,10 +41,7 @@ async function askLine(
   }
 }
 
-function formatChoiceLine<T extends string>(
-  choice: SelectChoice<T>,
-  isSelected: boolean,
-): string {
+function formatChoiceLine<T extends string>(choice: SelectChoice<T>, isSelected: boolean): string {
   const desc = choice.description ? ` ${colors.dim(choice.description)}` : "";
   if (isSelected) {
     return `  ${colors.cyan("❯")} ${colors.bold(colors.cyan(choice.label))}${desc}`;
@@ -52,9 +49,7 @@ function formatChoiceLine<T extends string>(
   return `    ${choice.label}${desc}`;
 }
 
-export async function selectOption<T extends string>(
-  prompt: SelectPromptOptions<T>,
-): Promise<T> {
+export async function selectOption<T extends string>(prompt: SelectPromptOptions<T>): Promise<T> {
   const { title, choices } = prompt;
   if (choices.length === 0) {
     throw new Error("selectOption requires at least one choice.");
@@ -73,24 +68,31 @@ export async function selectOption<T extends string>(
   if (!input.isTTY || typeof input.setRawMode !== "function") {
     output.write(`\n${colors.bold(title)}\n`);
     for (let i = 0; i < choices.length; i++) {
-      const choice = choices[i]!;
+      const choice = choices.at(i);
+      if (choice === undefined) {
+        continue;
+      }
       const desc = choice.description ? ` ${colors.dim(choice.description)}` : "";
-      output.write(`  ${colors.cyan(`${i + 1})`)} ${choice.label}${desc}\n`);
+      output.write(`  ${colors.cyan(`${String(i + 1)})`)} ${choice.label}${desc}\n`);
     }
 
     const defaultNumber = initialIndex + 1;
     for (;;) {
       const answer = await askLine(
-        `Choose [1-${choices.length}] ${colors.dim(`(${defaultNumber})`)}: `,
+        `Choose [1-${String(choices.length)}] ${colors.dim(`(${String(defaultNumber)})`)}: `,
         input,
         output,
       );
       const trimmed = answer.trim();
       const chosenIndex = trimmed === "" ? initialIndex : Number(trimmed) - 1;
-      if (Number.isInteger(chosenIndex) && chosenIndex >= 0 && chosenIndex < choices.length) {
-        return choices[chosenIndex]!.value;
+      const chosen =
+        Number.isInteger(chosenIndex) && chosenIndex >= 0 ? choices.at(chosenIndex) : undefined;
+      if (chosen !== undefined) {
+        return chosen.value;
       }
-      output.write(`  ${colors.red("✖")} Invalid choice. Enter a number from 1 to ${choices.length}.\n`);
+      output.write(
+        `  ${colors.red("✖")} Invalid choice. Enter a number from 1 to ${String(choices.length)}.\n`,
+      );
     }
   }
 
@@ -98,10 +100,14 @@ export async function selectOption<T extends string>(
 
   const renderChoices = (isInitial: boolean): void => {
     if (!isInitial) {
-      output.write(`\x1b[${choices.length}A`);
+      output.write(`\x1b[${String(choices.length)}A`);
     }
     for (let i = 0; i < choices.length; i++) {
-      const line = formatChoiceLine(choices[i]!, i === selectedIndex);
+      const choice = choices.at(i);
+      if (choice === undefined) {
+        continue;
+      }
+      const line = formatChoiceLine(choice, i === selectedIndex);
       output.write(`\r\x1b[2K${line}\n`);
     }
   };
@@ -111,27 +117,66 @@ export async function selectOption<T extends string>(
   renderChoices(true);
 
   return await new Promise<T>((resolve, reject) => {
+    let cleanedUp = false;
+
     const cleanup = (): void => {
+      if (cleanedUp) {
+        return;
+      }
+      cleanedUp = true;
       input.removeListener("data", onData);
+      input.removeListener("end", onEnd);
+      input.removeListener("error", onError);
+      output.removeListener("resize", onResize);
+      process.removeListener("SIGINT", onSigint);
       output.write("\x1b[?25h");
-      input.setRawMode(false);
+      try {
+        input.setRawMode(false);
+      } catch {
+        // Ignore if stream is already closed
+      }
       input.pause();
+    };
+
+    const cancelPrompt = (reason: string): void => {
+      cleanup();
+      output.write("\n");
+      reject(new Error(reason));
+    };
+
+    const onResize = (): void => {
+      renderChoices(false);
+    };
+
+    const onSigint = (): void => {
+      cancelPrompt("Prompt cancelled by user.");
+    };
+
+    const onEnd = (): void => {
+      cancelPrompt("Input stream closed before selection.");
+    };
+
+    const onError = (error: Error): void => {
+      cleanup();
+      output.write("\n");
+      reject(error);
     };
 
     const onData = (chunk: Buffer | string): void => {
       const key = typeof chunk === "string" ? chunk : chunk.toString("utf8");
 
       if (key === "\x03") {
-        cleanup();
-        output.write("\n");
-        reject(new Error("Prompt cancelled by user."));
+        cancelPrompt("Prompt cancelled by user.");
         return;
       }
 
       if (key === "\r" || key === "\n" || key === "\r\n") {
-        const chosen = choices[selectedIndex]!;
+        const chosen = choices.at(selectedIndex);
+        if (chosen === undefined) {
+          return;
+        }
         cleanup();
-        output.write(`\x1b[${choices.length + 1}A\r\x1b[J`);
+        output.write(`\x1b[${String(choices.length + 1)}A\r\x1b[J`);
         output.write(`${colors.green("✔")} ${colors.bold(title)} ${colors.cyan(chosen.label)}\n`);
         resolve(chosen.value);
         return;
@@ -149,6 +194,18 @@ export async function selectOption<T extends string>(
         return;
       }
 
+      if (key === "\x1b[H" || key === "\x1bOH") {
+        selectedIndex = 0;
+        renderChoices(false);
+        return;
+      }
+
+      if (key === "\x1b[F" || key === "\x1bOF") {
+        selectedIndex = choices.length - 1;
+        renderChoices(false);
+        return;
+      }
+
       const num = Number(key);
       if (key.length === 1 && Number.isInteger(num) && num >= 1 && num <= choices.length) {
         selectedIndex = num - 1;
@@ -159,6 +216,10 @@ export async function selectOption<T extends string>(
     input.setRawMode(true);
     input.resume();
     input.on("data", onData);
+    input.once("end", onEnd);
+    input.once("error", onError);
+    output.on("resize", onResize);
+    process.once("SIGINT", onSigint);
   });
 }
 

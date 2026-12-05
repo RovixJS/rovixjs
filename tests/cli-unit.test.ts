@@ -325,5 +325,113 @@ describe("rovixjs unit tests", () => {
 
       await expect(promise).resolves.toBe("yarn");
     });
+
+    it("selects default option on immediate Enter in TTY mode", async () => {
+      const { input, output, rawModes } = createMockTtyStreams();
+
+      const promise = selectOption({
+        title: "Select starter:",
+        defaultIndex: 1,
+        choices: [
+          { value: "minimal", label: "Minimal Starter" },
+          { value: "database", label: "Database Starter" },
+        ],
+        input: input as unknown as NodeJS.ReadStream,
+        output: output as unknown as NodeJS.WriteStream,
+      });
+
+      input.write("\r");
+
+      await expect(promise).resolves.toBe("database");
+      expect(rawModes).toEqual([true, false]);
+    });
+
+    it("wraps around on Arrow Down from the last option and supports Home/End", async () => {
+      const { input, output } = createMockTtyStreams();
+
+      const promise = selectOption({
+        title: "Select dialect:",
+        choices: [
+          { value: "postgresql", label: "PostgreSQL" },
+          { value: "mysql", label: "MySQL" },
+          { value: "sqlite", label: "SQLite" },
+        ],
+        input: input as unknown as NodeJS.ReadStream,
+        output: output as unknown as NodeJS.WriteStream,
+      });
+
+      input.write("\x1b[F"); // End -> sqlite
+      input.write("\x1b[B"); // Down -> wraps to postgresql
+      input.write("\x1b[B"); // Down -> mysql
+      input.write("\x1b[H"); // Home -> postgresql
+      input.write("\r");
+
+      await expect(promise).resolves.toBe("postgresql");
+    });
+
+    it("handles Ctrl+C cancellation and restores raw mode and cursor", async () => {
+      const { input, output, rawModes } = createMockTtyStreams();
+      const chunks: string[] = [];
+      output.on("data", (chunk: Buffer) => {
+        chunks.push(chunk.toString("utf8"));
+      });
+
+      const promise = selectOption({
+        title: "Select starter:",
+        choices: [
+          { value: "minimal", label: "Minimal" },
+          { value: "database", label: "Database" },
+        ],
+        input: input as unknown as NodeJS.ReadStream,
+        output: output as unknown as NodeJS.WriteStream,
+      });
+
+      input.write("\x03");
+
+      await expect(promise).rejects.toThrow("Prompt cancelled by user.");
+      expect(rawModes).toEqual([true, false]);
+      expect(chunks.join("")).toContain("\x1b[?25h");
+    });
+
+    it("handles terminal resize events cleanly in TTY mode", async () => {
+      const { input, output } = createMockTtyStreams();
+
+      const promise = selectOption({
+        title: "Select starter:",
+        choices: [
+          { value: "minimal", label: "Minimal" },
+          { value: "database", label: "Database" },
+        ],
+        input: input as unknown as NodeJS.ReadStream,
+        output: output as unknown as NodeJS.WriteStream,
+      });
+
+      output.emit("resize");
+      input.write("\x1b[B");
+      input.write("\r");
+
+      await expect(promise).resolves.toBe("database");
+    });
+
+    it("selects default option on empty Enter in non-TTY mode", async () => {
+      const input = new PassThrough();
+      const output = new PassThrough();
+
+      const promise = selectOption({
+        title: "Select package manager:",
+        defaultIndex: 1,
+        choices: [
+          { value: "pnpm", label: "pnpm" },
+          { value: "npm", label: "npm" },
+          { value: "yarn", label: "yarn" },
+        ],
+        input: input as unknown as NodeJS.ReadStream,
+        output: output as unknown as NodeJS.WriteStream,
+      });
+
+      input.write("\n");
+
+      await expect(promise).resolves.toBe("npm");
+    });
   });
 });
