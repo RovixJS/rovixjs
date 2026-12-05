@@ -597,10 +597,27 @@ setInterval(() => {}, 1000);
         }),
         "utf8",
       );
-      // Minimal stub loader verifying node --import <tsxLoaderUrl> works on Windows & POSIX
+      // Minimal stub loader verifying node --import <tsxLoaderUrl> works on Windows & POSIX (Node 22 & 24)
+      await writeFile(
+        join(tsxEsmDir, "hook.mjs"),
+        `import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+export async function load(url, context, nextLoad) {
+  if (url.endsWith(".ts")) {
+    const source = await readFile(fileURLToPath(url), "utf8");
+    return { format: "module", shortCircuit: true, source };
+  }
+  return nextLoad(url, context);
+}
+`,
+        "utf8",
+      );
       await writeFile(
         join(tsxEsmDir, "index.mjs"),
-        `process.env["TSX_STUB_LOADED"] = "yes";\n`,
+        `import { register } from "node:module";
+process.env["TSX_STUB_LOADED"] = "yes";
+register(new URL("./hook.mjs", import.meta.url));
+`,
         "utf8",
       );
       await writeFile(

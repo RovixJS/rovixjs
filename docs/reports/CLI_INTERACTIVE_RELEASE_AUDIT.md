@@ -45,6 +45,8 @@ Key behaviors:
 - `packages/rovixjs/src/wizard.ts` — Hardened `selectOption` (`resize`, `SIGINT`, `end`/`error`, `Home`/`End`, idempotent `cleanup()`), removed all non-null assertions (`!`) and unsafe template-literal number interpolations, formatted with Prettier.
 - `tests/cli-unit.test.ts` — Added 5 new `selectOption` unit tests covering default selection on immediate Enter, Arrow Down wrapping + `Home`/`End`, `Ctrl+C` cancellation + raw-mode/cursor restoration, terminal `resize`, and non-TTY empty-Enter default selection.
 - `.github/workflows/release.yml` — Added automated npm release workflow triggered on GitHub `release` (`published`) or `workflow_dispatch`, with `id-token: write` for npm OIDC provenance, full `pnpm validate` + `pnpm verify:docs` gates, and duplicate-version skipping.
+- `packages/cli/src/utils/process-runner.ts` — Normalized backslash paths to POSIX separators in `resolveSafeProjectFile` so Windows-style traversal (`..\\..\\secret.ts`) and relative paths (`src\\server.ts`) are enforced identically on Linux/macOS and Windows.
+- `tests/cli-start-build.test.ts` — Added a `node:module` `register()` `.ts` loader hook in the `tsx` test stub so Node 22.14.0 (which lacks default TypeScript type stripping) loads the `.ts` test entry cleanly.
 - `docs/reports/CLI_INTERACTIVE_RELEASE_AUDIT.md` — This audit report.
 
 ---
@@ -61,6 +63,9 @@ Running the CI checks from `.github/workflows/ci.yml` against `dev` (`2aa0958`) 
      - 4x `@typescript-eslint/no-non-null-assertion` (`choices[i]!`, `choices[chosenIndex]!`, `choices[selectedIndex]!`).
      - 6x `@typescript-eslint/restrict-template-expressions` (unwrapped `number` values in template literals).
    - **Root cause**: `wizard.ts` used non-null assertions and raw numeric template interpolations disallowed by the strict ESLint config.
+3. **GitHub Actions Ubuntu / Node 22.14.0 test failures (`tests/cli-start-build.test.ts`)**:
+   - `tests/cli-start-build.test.ts:174`: `resolveSafeProjectFile(projectDir, "..\\..\\secret.ts")` did not throw on Ubuntu because `\` is treated as a literal filename character on POSIX rather than a path separator.
+   - `tests/cli-start-build.test.ts:647` (Node 22.14.0): `runStart` exited with code `1` because the stub `tsx/dist/esm/index.mjs` loader did not register a `.ts` loader hook, and Node 22.14.0 does not execute `.ts` files natively by default (unlike Node 24.20.0).
 
 ---
 
@@ -69,7 +74,10 @@ Running the CI checks from `.github/workflows/ci.yml` against `dev` (`2aa0958`) 
 1. Replaced indexed non-null assertions in `packages/rovixjs/src/wizard.ts` with safe `.at(...)` lookups and explicit `undefined` guards.
 2. Wrapped numeric template literal expressions in `String(...)`.
 3. Ran `prettier --write` on modified files and verified `pnpm format:check` and `pnpm lint` (`--max-warnings 0`) pass with exit code `0`.
-4. Added `.github/workflows/release.yml` for gated, idempotent npm publishing.
+4. Normalized backslashes in `resolveSafeProjectFile` (`packages/cli/src/utils/process-runner.ts`).
+5. Added a `node:module` `register()` `.ts` hook in the `tsx` test stub (`tests/cli-start-build.test.ts`) for Node 22 compatibility.
+6. Added `.github/workflows/release.yml` for gated, idempotent npm publishing.
+7. Verified green GitHub Actions run `CI #55` (`https://github.com/RovixJS/rovixjs/actions/runs/47494436146`) on `dev` (`b4c5cbb`): both `Node 22.14.0 validation` and `Node 24.20.0 validation` passed.
 
 ---
 
@@ -109,7 +117,9 @@ Full `pnpm validate` executed after all code and workflow edits:
 ## 9. Git Commit Hashes
 
 - `d20e6de2dc2bb82dc3e15f9c9ff3cacb4d26bea5` (`dev`) — `fix(rovixjs): harden arrow-key wizard, fix lint/format, add release workflow`
-- `625a3fc2d4cc5ba7f4b7fbab76e9f6a51be6e1f7` (`main`) — Merge of `dev` into `main` (prior to adding this audit report; updated with audit report commit in the following commit).
+- `a1ed4b1` (`dev`) — `docs(reports): add CLI interactive navigation and release audit`
+- `b4c5cbb61bdf84876a2d578ea56cdd93e3107dcb` (`dev`) — `fix(cli): normalize backslash paths on POSIX and register .ts loader hook in tsx test stub`
+- `main` — Synchronized with `dev` after green `CI #55`.
 
 ---
 
@@ -148,5 +158,3 @@ Current npm registry state observed via `npm view`:
    - Running `pnpm publish --access public --no-git-checks` in `packages/rovixjs` failed with `ERR_PNPM_OTP_NON_INTERACTIVE` because npm requires 2FA OTP in a non-interactive shell.
    - Additionally, per `ADR-039` and `npm view rovixjs`, `rovixjs` was unpublished at `2026-12-04T18:04:47.938Z`, so npm's 24-hour cooldown blocks new versions of `rovixjs` until `2026-12-05T18:04:47Z` (`2026-12-06T00:04:47+06:00`).
    - **Action required**: Once the 24-hour cooldown expires, either run `pnpm --filter rovixjs publish --access public` interactively with 2FA OTP, or configure `NPM_TOKEN` / npm Trusted Publishing (OIDC) on GitHub and trigger `.github/workflows/release.yml` via a GitHub Release.
-2. **Remote GitHub Actions Status Inspection**:
-   - The `RovixJS/rovixjs` GitHub repository is private (unauthenticated HTTP requests return `404`) and `gh` CLI is not installed in this environment, so remote GitHub Actions run conclusions could not be queried from the terminal. All CI steps (`format:check`, `lint`, `typecheck`, `build`, `test`, `validate:packages`, `validate:workspace`, `verify:docs`) were verified locally with exit code `0`.
