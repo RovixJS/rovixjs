@@ -1,7 +1,7 @@
-import { cors } from "@rovixjs-internal/security";
+import { cors } from "@rovixjs/security";
 import { describe, expect, it } from "vitest";
 
-import type { HttpRequest, HttpResponse } from "@rovixjs-internal/http";
+import type { HttpRequest, HttpResponse } from "@rovixjs/http";
 
 function createMockRequest(headers: Record<string, string>, method = "GET"): HttpRequest {
   return {

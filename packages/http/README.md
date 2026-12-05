@@ -1,9 +1,9 @@
-# `@rovixjs-internal/http`
+# `@rovixjs/http`
 
 Transport-neutral HTTP contracts, response builders, guarded async middleware composition, RFC 7807 `HttpError` hierarchy, and streaming zero-dependency body parsers for **RovixJS**.
 
 - **Runtime dependencies**: Zero.
-- **Architectural boundary**: Free of `node:http` types (`@rovixjs-internal/node` adapts these contracts to Node.js streams).
+- **Architectural boundary**: Free of `node:http` types (`@rovixjs/node` adapts these contracts to Node.js streams).
 
 ---
 
@@ -18,7 +18,7 @@ import {
   composeMiddleware,
   createHttpErrorHandler,
   type HttpRequest,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";
 
 const errorHandler = createHttpErrorHandler({ environment: "development" });
 
@@ -71,7 +71,7 @@ try {
 **File:** `src/http-utils.ts`
 
 ```ts
-import { HttpResponse, HttpResponseError, parseQueryString } from "@rovixjs-internal/http";
+import { HttpResponse, HttpResponseError, parseQueryString } from "@rovixjs/http";
 
 const query = parseQueryString("?tag=core&tag=http&__proto__=ignored");
 console.log(query["tag"]); // ["core", "http"]
@@ -94,7 +94,7 @@ try {
 <summary>Practice Solutions</summary>
 
 ```ts
-import { HttpResponse, createHttpErrorHandler, type HttpRequest } from "@rovixjs-internal/http";
+import { HttpResponse, createHttpErrorHandler, type HttpRequest } from "@rovixjs/http";
 
 console.log(HttpResponse.redirect("/v2", 301).headers?.["location"]);
 

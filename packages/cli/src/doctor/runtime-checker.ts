@@ -11,18 +11,18 @@ export function checkRuntime(context: ProjectContext): readonly DoctorDiagnostic
     const major = Number(match[1]);
     const minor = Number(match[2]);
 
-    if (major > 18 || (major === 18 && minor >= 3)) {
+    if (major > 20 || (major === 20 && minor >= 18)) {
       diagnostics.push({
         category: "runtime",
-        message: `Node.js runtime version ${version} satisfies engine requirement (>= 18.3.0).`,
+        message: `Node.js runtime version ${version} satisfies engine requirement (>= 20.18.0).`,
         status: "pass",
         title: "Node.js Runtime Version",
       });
     } else {
       diagnostics.push({
         category: "runtime",
-        message: `Node.js runtime version ${version} is below the recommended version (>= 18.3.0).`,
-        remediation: "Upgrade Node.js to an active LTS version (Node.js 20+ or 22+).",
+        message: `Node.js runtime version ${version} is below the recommended version (>= 20.18.0).`,
+        remediation: "Upgrade Node.js to an active LTS version (Node.js 20.18+ or 22+).",
         status: "error",
         title: "Node.js Runtime Version",
       });

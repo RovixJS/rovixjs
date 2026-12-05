@@ -3,7 +3,7 @@ import {
   defineProvider,
   type FeatureDefinition,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 
 import { createLogger } from "./logger.js";
 import { getLoggerToken, LOGGER_TOKEN, REQUEST_LOGGER_TOKEN } from "./tokens.js";

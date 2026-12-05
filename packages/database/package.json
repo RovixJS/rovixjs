@@ -1,8 +1,31 @@
 {
-  "name": "@rovixjs-internal/database",
-  "version": "0.0.0",
-  "private": true,
-  "description": "Private RovixJS database core contracts, tokens, connection management, and health check infrastructure",
+  "name": "@rovixjs/database",
+  "version": "0.1.0",
+  "description": "Database core contracts, typed tokens, connection lifecycle management, and health check infrastructure for RovixJS",
+  "keywords": [
+    "rovixjs",
+    "database",
+    "lifecycle",
+    "healthcheck",
+    "nodejs",
+    "typescript"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/RovixJS/rovixjs/tree/main/packages/database#readme",
+  "bugs": {
+    "url": "https://github.com/RovixJS/rovixjs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RovixJS/rovixjs.git",
+    "directory": "packages/database"
+  },
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -10,7 +33,8 @@
     "dist/**/*.d.ts.map",
     "dist/**/*.js",
     "dist/**/*.js.map",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "exports": {
     ".": {
@@ -25,6 +49,6 @@
     "typecheck": "tsc -b tsconfig.json --pretty false"
   },
   "dependencies": {
-    "@rovixjs-internal/core": "workspace:*"
+    "@rovixjs/core": "workspace:*"
   }
 }

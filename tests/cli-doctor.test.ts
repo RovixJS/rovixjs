@@ -18,11 +18,11 @@ describe("@rovixjs/cli doctor diagnostic tool", () => {
           name: "healthy-app",
           type: "module",
           dependencies: {
-            "@rovixjs-internal/core": "^0.0.0",
-            "@rovixjs-internal/node": "^0.0.0",
-            "@rovixjs-internal/router": "^0.0.0",
-            "@rovixjs-internal/database": "^0.0.0",
-            "@rovixjs-internal/db-prisma": "^0.0.0",
+            "@rovixjs/core": "^0.1.0",
+            "@rovixjs/node": "^0.1.0",
+            "@rovixjs/router": "^0.1.0",
+            "@rovixjs/database": "^0.1.0",
+            "@rovixjs/db-prisma": "^0.1.0",
             "@prisma/client": "^5.22.0",
           },
           devDependencies: {
@@ -77,8 +77,8 @@ describe("@rovixjs/cli doctor diagnostic tool", () => {
           name: "broken-app",
           type: "module",
           dependencies: {
-            "@rovixjs-internal/core": "^0.0.0",
-            // Missing @rovixjs-internal/node and router
+            "@rovixjs/core": "^0.1.0",
+            // Missing @rovixjs/node and router
           },
         }),
         "utf8",
@@ -89,9 +89,7 @@ describe("@rovixjs/cli doctor diagnostic tool", () => {
       expect(report.isHealthy).toBe(false);
       expect(report.errorCount).toBeGreaterThan(0);
 
-      const missingNode = report.diagnostics.find(
-        (d) => d.title === "Dependency: @rovixjs-internal/node",
-      );
+      const missingNode = report.diagnostics.find((d) => d.title === "Dependency: @rovixjs/node");
       expect(missingNode?.status).toBe("error");
       expect(missingNode?.remediation).toBeDefined();
     } finally {
@@ -108,13 +106,13 @@ describe("@rovixjs/cli doctor diagnostic tool", () => {
           name: "obs-app",
           type: "module",
           dependencies: {
-            "@rovixjs-internal/core": "^0.0.0",
-            "@rovixjs-internal/node": "^0.0.0",
-            "@rovixjs-internal/router": "^0.0.0",
-            "@rovixjs-internal/observability": "^0.0.0",
-            "@rovixjs-internal/logger-pino": "^0.0.0",
-            "@rovixjs-internal/security": "^0.0.0",
-            "@rovixjs-internal/validation": "^0.0.0",
+            "@rovixjs/core": "^0.1.0",
+            "@rovixjs/node": "^0.1.0",
+            "@rovixjs/router": "^0.1.0",
+            "@rovixjs/observability": "^0.1.0",
+            "@rovixjs/logger-pino": "^0.1.0",
+            "@rovixjs/security": "^0.1.0",
+            "@rovixjs/validation": "^0.1.0",
             pino: "^9.6.0",
           },
         }),
@@ -175,9 +173,9 @@ describe("@rovixjs/cli doctor diagnostic tool", () => {
         JSON.stringify({
           name: "secret-app",
           dependencies: {
-            "@rovixjs-internal/core": "^0.0.0",
-            "@rovixjs-internal/node": "^0.0.0",
-            "@rovixjs-internal/router": "^0.0.0",
+            "@rovixjs/core": "^0.1.0",
+            "@rovixjs/node": "^0.1.0",
+            "@rovixjs/router": "^0.1.0",
           },
         }),
         "utf8",
@@ -207,9 +205,9 @@ describe("@rovixjs/cli doctor diagnostic tool", () => {
         JSON.stringify({
           name: "json-test-app",
           dependencies: {
-            "@rovixjs-internal/core": "^0.0.0",
-            "@rovixjs-internal/node": "^0.0.0",
-            "@rovixjs-internal/router": "^0.0.0",
+            "@rovixjs/core": "^0.1.0",
+            "@rovixjs/node": "^0.1.0",
+            "@rovixjs/router": "^0.1.0",
           },
         }),
         "utf8",

@@ -19,11 +19,12 @@ const packageDirectories = [
   "db-mongoose",
   "logger-pino",
   "observability",
-  "create-rovixjs",
+  "testing",
+  "rovixjs",
   "cli",
 ];
 const packageNames = packageDirectories.map((name) =>
-  name === "create-rovixjs" ? "create-rovixjs" : `@rovixjs-internal/${name}`,
+  name === "rovixjs" ? "rovixjs" : `@rovixjs/${name}`,
 );
 const temporaryRoot = await mkdtemp(join(tmpdir(), "rovixjs-package-validation-"));
 const expectedTemporaryParent = resolve(tmpdir()) + sep;
@@ -105,13 +106,11 @@ try {
   const localPackageSpecifiers = Object.fromEntries(
     packageDirectories.map((packageDirectory) => {
       const tarballName =
-        packageDirectory === "create-rovixjs"
-          ? "create-rovixjs-0.0.0.tgz"
-          : `rovixjs-internal-${packageDirectory}-0.0.0.tgz`;
+        packageDirectory === "rovixjs"
+          ? "rovixjs-0.1.1.tgz"
+          : `rovixjs-${packageDirectory}-0.1.0.tgz`;
       const packageName =
-        packageDirectory === "create-rovixjs"
-          ? "create-rovixjs"
-          : `@rovixjs-internal/${packageDirectory}`;
+        packageDirectory === "rovixjs" ? "rovixjs" : `@rovixjs/${packageDirectory}`;
       const tarball = tarballs.find((candidate) => candidate.endsWith(tarballName));
 
       if (tarball === undefined) {
@@ -133,8 +132,8 @@ try {
   const runtimeImports = packageNames.map((name) => `await import(${JSON.stringify(name)});`);
   const typeImports = packageNames.map((name) => `import ${JSON.stringify(name)};`);
   const coreRuntimeSmoke = `
-const { createNodeHttpApplication } = await import("@rovixjs-internal/node");
-const { createRouter } = await import("@rovixjs-internal/router");
+const { createNodeHttpApplication } = await import("@rovixjs/node");
+const { createRouter } = await import("@rovixjs/router");
 const router = createRouter((routes) => {
   routes.get("/packed/:value", ({ params, queryString }) => ({
     body: params.value + "|" + queryString,
@@ -163,12 +162,27 @@ const responseBody = await new Promise((resolve, reject) => {
   request.once("error", reject);
 });
 if (responseBody !== "http|consumer=esm") throw new Error("Unexpected packed HTTP response.");
-await application.shutdown();`;
+await application.shutdown();
+const { withTestApplication } = await import("@rovixjs/testing");
+await withTestApplication(
+  {
+    routes: (routes) => {
+      routes.get("/packed-test", (ctx) => ctx.json({ packed: true }));
+    },
+  },
+  async ({ client }) => {
+    const res = await client.get("/packed-test");
+    if (res.statusCode !== 200 || res.json().packed !== true) {
+      throw new Error("Packed @rovixjs/testing injection failed.");
+    }
+  },
+);`;
   const coreTypeSmoke = `
-import { createApplication, type ApplicationState } from "@rovixjs-internal/core";
-import { type HttpResponse, resolveHttpServerConfiguration, type HttpMiddleware } from "@rovixjs-internal/http";
-import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs-internal/node";
-import { createRouter, type RouteContext } from "@rovixjs-internal/router";
+import { createApplication, type ApplicationState } from "@rovixjs/core";
+import { type HttpResponse, resolveHttpServerConfiguration, type HttpMiddleware } from "@rovixjs/http";
+import { createNodeHttpApplication, type NodeHttpRequest } from "@rovixjs/node";
+import { createRouter, type RouteContext } from "@rovixjs/router";
+import { createTestApplication, type TestApplication } from "@rovixjs/testing";
 const application = createApplication({
   configuration: { input: { consumer: "packed" }, validate: (value) => value },
 });
@@ -184,9 +198,11 @@ const httpApplication = createNodeHttpApplication({
   handler: router.handle,
   http: resolveHttpServerConfiguration({ port: 0 }),
 });
+const testApplication: TestApplication = createTestApplication();
 void state;
 void response;
-void httpApplication;`;
+void httpApplication;
+void testApplication;`;
 
   await mkdir(consumerDirectory);
 

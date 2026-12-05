@@ -6,7 +6,7 @@ import {
   RequestTimeoutError,
   type HttpMiddleware,
   type HttpRequest,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";
 
 export interface ReadBodyOptions {
   readonly maxBytes?: number | undefined;

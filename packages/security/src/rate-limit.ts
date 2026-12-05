@@ -3,7 +3,7 @@ import {
   type HttpMiddleware,
   type HttpRequest,
   type HttpResponseHeaderValue,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";
 
 import { type ProxyTrustConfig, resolveClientIp } from "./proxy.js";
 

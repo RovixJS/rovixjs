@@ -1,0 +1,34 @@
+{
+  "currentVersion": "0.1.0",
+  "channel": "public-prerelease",
+  "packageScope": "@rovixjs",
+  "nodeBaseline": ">=20.18.0",
+  "ciVerifiedNodeVersions": ["22.14.0", "24.20.0"],
+  "versions": [
+    {
+      "id": "0.1.0",
+      "label": "0.1.0 (Public Pre-Release)",
+      "status": "active",
+      "branch": "dev",
+      "packageScope": "@rovixjs",
+      "docsPath": "/docs"
+    }
+  ],
+  "packages": [
+    "@rovixjs/core",
+    "@rovixjs/http",
+    "@rovixjs/router",
+    "@rovixjs/node",
+    "@rovixjs/validation",
+    "@rovixjs/security",
+    "@rovixjs/database",
+    "@rovixjs/db-prisma",
+    "@rovixjs/db-drizzle",
+    "@rovixjs/db-mongoose",
+    "@rovixjs/logger-pino",
+    "@rovixjs/observability",
+    "@rovixjs/testing",
+    "@rovixjs/cli",
+    "rovixjs"
+  ]
+}

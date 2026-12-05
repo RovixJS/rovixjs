@@ -1,7 +1,7 @@
 import { compileValidator, type SchemaValidator, type ValidationIssue } from "./contracts.js";
 import { ValidationError } from "./errors.js";
 
-import type { HttpMiddleware, HttpRequest } from "@rovixjs-internal/http";
+import type { HttpMiddleware, HttpRequest } from "@rovixjs/http";
 
 export interface RequestValidationOptions<
   TBody = unknown,

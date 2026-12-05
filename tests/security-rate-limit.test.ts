@@ -1,5 +1,5 @@
-import { TooManyRequestsError, type HttpRequest } from "@rovixjs-internal/http";
-import { MemoryRateLimitStore, rateLimit, securityPreset } from "@rovixjs-internal/security";
+import { TooManyRequestsError, type HttpRequest } from "@rovixjs/http";
+import { MemoryRateLimitStore, rateLimit, securityPreset } from "@rovixjs/security";
 import { describe, expect, it } from "vitest";
 
 function createMockRequest(headers: Record<string, string> = {}): HttpRequest {

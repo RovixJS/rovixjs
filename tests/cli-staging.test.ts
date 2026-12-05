@@ -6,10 +6,10 @@ import {
   createStagingSession,
   evaluateDestinationDirectory,
   verifyStagingIntegrity,
-} from "create-rovixjs";
+} from "rovixjs";
 import { describe, expect, it } from "vitest";
 
-describe("create-rovixjs filesystem staging and directory policy", () => {
+describe("rovixjs filesystem staging and directory policy", () => {
   it("allows non-existent target directory", async () => {
     const parent = await mkdtemp(join(tmpdir(), "rovix-dir-test-"));
     try {

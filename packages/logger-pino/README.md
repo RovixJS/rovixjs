@@ -1,4 +1,4 @@
-# `@rovixjs-internal/logger-pino`
+# `@rovixjs/logger-pino`
 
 Official structured **Pino** logging integration for **RovixJS**: child loggers per request, W3C `traceId`/`spanId` correlation, framework error serializers, deep path secret redaction, and graceful log flushing on shutdown.
 
@@ -11,8 +11,8 @@ Official structured **Pino** logging integration for **RovixJS**: child loggers 
 ```ts
 import { Writable } from "node:stream";
 
-import { createLogger, getRequestLogger, requestLogger } from "@rovixjs-internal/logger-pino";
-import { createApplication } from "@rovixjs-internal/node";
+import { createLogger, getRequestLogger, requestLogger } from "@rovixjs/logger-pino";
+import { createApplication } from "@rovixjs/node";
 
 const entries: string[] = [];
 const destination = new Writable({
@@ -66,8 +66,8 @@ console.log("Last entry:", entries.at(-1));
 <summary>Practice Solution</summary>
 
 ```ts
-import { createApplication } from "@rovixjs-internal/core";
-import { LOGGER_TOKEN, createLoggingFeature, redactSecrets } from "@rovixjs-internal/logger-pino";
+import { createApplication } from "@rovixjs/core";
+import { LOGGER_TOKEN, createLoggingFeature, redactSecrets } from "@rovixjs/logger-pino";
 
 console.log(redactSecrets("Authorization: Bearer topsecret"));
 

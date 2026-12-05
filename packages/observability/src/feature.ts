@@ -3,7 +3,7 @@ import {
   defineProvider,
   type FeatureDefinition,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 
 import { createObservabilityManager, type ObservabilityManager } from "./middleware.js";
 import { METRICS_TOKEN, OBSERVABILITY_TOKEN, TRACER_TOKEN } from "./tokens.js";

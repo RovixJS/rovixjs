@@ -1,4 +1,4 @@
-import { createToken, type Token } from "@rovixjs-internal/core";
+import { createToken, type Token } from "@rovixjs/core";
 
 import type { Logger } from "./contracts.js";
 

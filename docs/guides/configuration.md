@@ -2,7 +2,7 @@
 
 ## 1. Introduction
 
-Production applications fail safely only when configuration is validated **before** opening HTTP ports or database pools—and when secrets such as database passwords or signing keys never leak into JSON dumps, crash diagnostics, or structured logs. **RovixJS** (`@rovixjs-internal/core`) handles this with `createConfigurationSnapshot` and `ConfigurationSnapshot<T>` (`ADR-024`).
+Production applications fail safely only when configuration is validated **before** opening HTTP ports or database pools—and when secrets such as database passwords or signing keys never leak into JSON dumps, crash diagnostics, or structured logs. **RovixJS** (`@rovixjs/core`) handles this with `createConfigurationSnapshot` and `ConfigurationSnapshot<T>` (`ADR-024`).
 
 Configuration snapshots merge defaults and inputs defensively, reject prototype pollution keys (`__proto__`, `constructor`, `prototype`), validate strictly, deeply freeze every nested object/array, and redact configured secret paths automatically on JSON serialization.
 
@@ -22,7 +22,7 @@ Configuration snapshots merge defaults and inputs defensively, reject prototype 
 **File:** `src/config-quickstart.ts`
 
 ```ts
-import { createConfigurationSnapshot } from "@rovixjs-internal/core";
+import { createConfigurationSnapshot } from "@rovixjs/core";
 
 interface AppConfig {
   readonly port: number;
@@ -60,7 +60,7 @@ Safe log output: {"port":8080,"database":{"url":"[REDACTED]"}}
 
 ## 4. Function & Class Reference
 
-### `createConfigurationSnapshot` (`@rovixjs-internal/core`)
+### `createConfigurationSnapshot` (`@rovixjs/core`)
 
 Merges optional `defaults` and `input`, executes `validate`, and returns a deeply frozen `ConfigurationSnapshot<T>`.
 
@@ -77,7 +77,7 @@ export async function createConfigurationSnapshot<T>(
   - `validate` (`(input: unknown) => Promise<T> | T`, **required**): Validation/coercion function turning untrusted merged input into typed `T`.
 - **Throws**: `ConfigurationValueError` on unsafe input or cyclic/non-plain objects; `ConfigurationValidationError` when `validate()` throws or rejects.
 
-### `ConfigurationSnapshot<T>` (`@rovixjs-internal/core`)
+### `ConfigurationSnapshot<T>` (`@rovixjs/core`)
 
 Immutable container wrapping validated runtime configuration and secret redaction rules.
 
@@ -105,7 +105,7 @@ export class ConfigurationSnapshot<T> {
 **File:** `src/config/load-config.ts`
 
 ```ts
-import { type ConfigurationDefinition } from "@rovixjs-internal/core";
+import { type ConfigurationDefinition } from "@rovixjs/core";
 
 export interface ServiceConfig {
   readonly env: "development" | "production" | "test";
@@ -178,7 +178,7 @@ export function loadServiceConfig(
 **Solution 1 (`src/exercises/ex1-redact-array.ts`):**
 
 ```ts
-import { ConfigurationSnapshot } from "@rovixjs-internal/core";
+import { ConfigurationSnapshot } from "@rovixjs/core";
 
 const snapshot = new ConfigurationSnapshot(
   { service: "billing", webhooks: [{ secret: "whsec_123" }] },
@@ -196,7 +196,7 @@ import {
   ApplicationInitializationError,
   ConfigurationValidationError,
   createApplication,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 
 const app = createApplication({
   configuration: {
@@ -252,8 +252,8 @@ import {
   defineProvider,
   type ConfigurationDefinition,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
-import { createApplication } from "@rovixjs-internal/node";
+} from "@rovixjs/core";
+import { createApplication } from "@rovixjs/node";
 
 interface RuntimeConfig {
   readonly serviceName: string;
@@ -335,4 +335,4 @@ await app.shutdown();
 - **Lifecycle Validation Timing**: [Application and Lifecycle](./application-and-lifecycle.md)
 - **Database Credential Redaction**: [Database Integration](./database.md)
 - **Security Hardening**: [Security](./security.md)
-- **Core Package Reference**: [`@rovixjs-internal/core` README](../../packages/core/README.md)
+- **Core Package Reference**: [`@rovixjs/core` README](../../packages/core/README.md)

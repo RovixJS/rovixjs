@@ -16,7 +16,7 @@ import {
   UnsupportedMediaTypeError,
   createHttpErrorHandler,
   type HttpRequest,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";
 import { describe, expect, it, vi } from "vitest";
 
 function createMockRequest(

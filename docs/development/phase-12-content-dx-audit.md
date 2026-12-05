@@ -3,7 +3,7 @@
 Status: Completed  
 Date: 2026-11-24  
 Framework Baseline: `c51111c` / `2031853840e8c92fc9b0afcc9124eb14c2fd247d` (14 packages, branch `dev`)  
-Website Repository: `C:\Users\TONMOY\Documents\rovixjs-website` (branch `dev`)  
+Website Repository: `C:\Users\TONMOY\Documents\rovixjs-website` (branch `dev`)
 
 ---
 
@@ -12,6 +12,7 @@ Website Repository: `C:\Users\TONMOY\Documents\rovixjs-website` (branch `dev`)
 Phase 12 conducts a rigorous content, architectural accuracy, and developer experience (DX) audit across the entire official RovixJS documentation suite (`rovixjs-website`). The audit ensures that every published guide, concept, code example, configuration setting, and tutorial is 100% faithful to the implemented 14-package Node.js framework monorepo without inventing non-existent APIs or promoting deferred/planned features.
 
 Key achievements delivered in Phase 12:
+
 - **Comprehensive API Accuracy Audit**: Rectified inaccurate import paths, corrected Mongoose model registration contracts, updated `RouteContext` parameter parsing, and aligned application creation options with installed package signatures.
 - **Beginner Learning Experience**: Established a progressive pedagogical path from installation and core concepts through to a complete end-to-end tutorial.
 - **Complete Users CRUD Tutorial**: Designed, authored, and verified a 13-section, production-grade Users CRUD guide using Drizzle ORM, Zod Standard Schema validation, constructor dependency injection, typed HTTP error handling, and Vitest endpoint testing.
@@ -26,13 +27,14 @@ Key achievements delivered in Phase 12:
 Every API documented across all 13 documentation chapters was audited against actual source exports in `packages/*`. The following discrepancies were identified and resolved:
 
 ### 2.1 Mongoose Model Registration Contract
+
 - **Discrepancy**: Documentation previously demonstrated registering Mongoose models using an object dictionary:
   ```ts
   // INCORRECT PREVIOUS EXAMPLE
   defineMongooseFeature({
     connectionString: "mongodb://127.0.0.1:27017/rovix_app",
-    models: { User: userSchema }
-  })
+    models: { User: userSchema },
+  });
   ```
 - **Source Verification**: In `packages/db-mongoose/src/index.ts`, `MongooseFeatureOptions` requires `models?: readonly MongooseModelDefinition[]`, where each element is an object `{ name: string; schema: Schema }`.
 - **Resolution**: Updated `docs-data.ts` to the correct contract:
@@ -40,28 +42,30 @@ Every API documented across all 13 documentation chapters was audited against ac
   // VERIFIED CONTRACT
   defineMongooseFeature({
     connectionString: "mongodb://127.0.0.1:27017/rovix_app",
-    models: [
-      { name: "User", schema: userSchema }
-    ]
-  })
+    models: [{ name: "User", schema: userSchema }],
+  });
   ```
 
 ### 2.2 HTTP Response Helper Import Paths
+
 - **Discrepancy**: Several code snippets imported response helpers (`json`, `text`, `empty`, `redirect`, `html`) from `@rovixjs/node`.
 - **Source Verification**: Response helpers are transport-neutral HTTP response builders exported by `@rovixjs/http` (and `@rovixjs-internal/http`). The `@rovixjs/node` package exports server adapters (`createNodeHttpServer`, `createNodeHttpApplication`, `NodeHttpRequest`), not response constructors.
 - **Resolution**: Fixed all import statements across `docs-data.ts` and test fixtures to import response primitives from `@rovixjs/http`.
 
 ### 2.3 RouteContext Query Parameter Handling
+
 - **Discrepancy**: Certain examples attempted to read query parameters via `ctx.query.page`.
 - **Source Verification**: In `packages/router/src/index.ts`, `RouteContext<T>` provides `queryString: string` representing the raw percent-encoded query segment, while structured parsing is achieved through `new URLSearchParams(ctx.queryString)` or schema validation middleware.
 - **Resolution**: Updated all query parameter examples to use `new URLSearchParams(ctx.queryString)` or standard schema validation via `createValidationMiddleware()`.
 
 ### 2.4 NodeHttpApplicationOptions Signatures
+
 - **Discrepancy**: Some examples omitted the mandatory `configuration: { input, validate }` configuration contract required by earlier baseline builds of `createNodeHttpApplication`.
 - **Source Verification**: `NodeHttpApplicationOptions<T>` expects explicit configuration snapshot parameters when building full application instances.
 - **Resolution**: Added standard configuration snapshot definitions to all full application bootstrap examples.
 
 ### 2.5 Reaffirmation of ORM Independence (ADR-017)
+
 - **Verification**: Verified that documentation consistently adheres to ADR-017. RovixJS never introduces synthetic query facades, universal repository wrappers, or proprietary ORM abstractions. Native clients (`drizzle` database instance, `PrismaClient`, `Mongoose.Connection` / `Model`) are exposed directly to developers via dependency injection tokens.
 
 ---
@@ -71,7 +75,9 @@ Every API documented across all 13 documentation chapters was audited against ac
 The documentation structure was audited from the perspective of both newcomer Node.js developers and seasoned backend engineers transitioning from Express, Fastify, or NestJS.
 
 ### 3.1 Progressive Learning Sequence
+
 The documentation sequence was restructured to ensure a smooth, progressive learning curve:
+
 1. **Overview (`/docs/overview`)**: High-level value proposition, philosophy, architectural topology diagram, and value priorities ($\text{Performance} \succ \text{Security} \succ \text{DX}$).
 2. **Installation (`/docs/installation`)**: Prerequisites (Node.js >= 20.18, package managers), installation via `create-rovixjs`, and verification.
 3. **Project Structure (`/docs/project-structure`)**: Feature-first folder conventions, separation of domain features (`src/features/*`), configuration, and tests.
@@ -80,6 +86,7 @@ The documentation sequence was restructured to ensure a smooth, progressive lear
 6. **In-Depth Guides**: HTTP & Routing, Application Lifecycle, Configuration, Security Suite, Database Integration, Logging & Error Handling, Testing, and Production Deployment.
 
 ### 3.2 Pedagogical Standards Enforced
+
 - **Prerequisites Declared**: Every guide explicitly lists Node.js versions, dependencies, and environment setup requirements before presenting code.
 - **Complete, Working Code**: Snippets provide full imports, explicit typing, and zero placeholder ellipsis comments (`// ...`) that frustrate learners.
 - **Terminal Verification**: Every section includes exact `curl` commands with expected JSON responses and HTTP status codes.
@@ -92,6 +99,7 @@ The documentation sequence was restructured to ensure a smooth, progressive lear
 A comprehensive, production-grade Users CRUD Tutorial was implemented and published at route `/docs/crud-tutorial`.
 
 ### 4.1 Tutorial Structure (13 Sections)
+
 1. **Architecture & Design Principles**: Explaining the clean separation between database schema, domain service, route controller, and feature registration.
 2. **Scaffolding the Project**: Using `npx create-rovixjs billing-service --database drizzle`.
 3. **Database Schema Definition**: Declaring PostgreSQL schema using Drizzle ORM (`pgTable`, `uuid`, `varchar`, `timestamp`).
@@ -107,6 +115,7 @@ A comprehensive, production-grade Users CRUD Tutorial was implemented and publis
 13. **Production Best Practices**: Connection pool tuning, index optimization, and graceful shutdown.
 
 ### 4.2 Automated Testing & Verification Evidence
+
 - **Virtual TypeScript Compilation**: Added `project:crud-tutorial-users` in `test/docs-verification/runner.ts`, compiling all 7 tutorial components (`schema.ts`, `connection.ts`, `validator.ts`, `service.ts`, `controller.ts`, `feature.ts`, `app.ts`) with zero type errors.
 - **Live HTTP Execution Fixture**: Added `verifyUsersCrudLifecycle` in `test/docs-verification/fixtures.ts`. The fixture spins up an ephemeral HTTP server on port 0, binds the `UserController` and `UserService`, and verifies:
   - Initial GET `/api/users` -> `200 OK` (empty array)
@@ -126,16 +135,16 @@ A comprehensive, production-grade Users CRUD Tutorial was implemented and publis
 
 The database documentation chapter (`/docs/database-integration`) was updated to clearly distinguish supported, pattern-supported, planned, and prohibited database integrations:
 
-| Engine / Adapter | Status | Package | Capabilities Verified |
-| :--- | :--- | :--- | :--- |
-| **Drizzle ORM (PostgreSQL)** | Fully Supported | `@rovixjs/db-drizzle` | Native client DI, multi-connection registry, automatic pool drain, health check, credential redaction, transactions. |
-| **Drizzle ORM (MySQL)** | Fully Supported | `@rovixjs/db-drizzle` | Native client DI, connection pooling (`mysql2`), health checks, secret redaction. |
-| **Drizzle ORM (SQLite)** | Fully Supported | `@rovixjs/db-drizzle` | File/in-memory SQLite (`better-sqlite3`), health check ping, native client DI. |
-| **Prisma (PostgreSQL, MySQL, SQLite, MongoDB)** | Fully Supported | `@rovixjs/db-prisma` | Native `PrismaClient` DI, transaction routing, diagnostic ping, credential redaction, optional failure resilience. |
-| **Mongoose (MongoDB)** | Fully Supported | `@rovixjs/db-mongoose` | Document MongoDB, native `Connection` & `Model` DI, model overwrite prevention, multi-document transactions, health checks. |
-| **Raw Connection Pools (`pg`, `mysql2`)** | Pattern-Supported | N/A | Registerable via `defineProvider` with custom teardown in reverse resource manager. |
-| **Redis / Key-Value Cache** | Planned | `@rovixjs/cache` (Planned) | Slated for post-v1.0 ecosystem roadmap; currently implemented via custom DI providers. |
-| **TypeORM / Decorator ORMs** | **Prohibited** | N/A | Violates ADR-001/ADR-029 (`reflect-metadata` and mandatory decorator prohibitions). |
+| Engine / Adapter                                | Status            | Package                    | Capabilities Verified                                                                                                       |
+| :---------------------------------------------- | :---------------- | :------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| **Drizzle ORM (PostgreSQL)**                    | Fully Supported   | `@rovixjs/db-drizzle`      | Native client DI, multi-connection registry, automatic pool drain, health check, credential redaction, transactions.        |
+| **Drizzle ORM (MySQL)**                         | Fully Supported   | `@rovixjs/db-drizzle`      | Native client DI, connection pooling (`mysql2`), health checks, secret redaction.                                           |
+| **Drizzle ORM (SQLite)**                        | Fully Supported   | `@rovixjs/db-drizzle`      | File/in-memory SQLite (`better-sqlite3`), health check ping, native client DI.                                              |
+| **Prisma (PostgreSQL, MySQL, SQLite, MongoDB)** | Fully Supported   | `@rovixjs/db-prisma`       | Native `PrismaClient` DI, transaction routing, diagnostic ping, credential redaction, optional failure resilience.          |
+| **Mongoose (MongoDB)**                          | Fully Supported   | `@rovixjs/db-mongoose`     | Document MongoDB, native `Connection` & `Model` DI, model overwrite prevention, multi-document transactions, health checks. |
+| **Raw Connection Pools (`pg`, `mysql2`)**       | Pattern-Supported | N/A                        | Registerable via `defineProvider` with custom teardown in reverse resource manager.                                         |
+| **Redis / Key-Value Cache**                     | Planned           | `@rovixjs/cache` (Planned) | Slated for post-v1.0 ecosystem roadmap; currently implemented via custom DI providers.                                      |
+| **TypeORM / Decorator ORMs**                    | **Prohibited**    | N/A                        | Violates ADR-001/ADR-029 (`reflect-metadata` and mandatory decorator prohibitions).                                         |
 
 ---
 
@@ -161,35 +170,36 @@ Both repositories underwent strict verification commands:
 
 ### 7.1 Documentation Website (`rovixjs-website`)
 
-| Check | Command | Result |
-| :--- | :--- | :--- |
-| Strict TypeScript | `npm run typecheck` | **Passed** (0 errors) |
-| Production Client Build | `npm run build:client` | **Passed** (78 modules transformed) |
-| Production SSR Build | `npm run build:server` | **Passed** (30 modules transformed) |
-| Unit Security Suite | `test/test-unit-security.mjs` | **11/11 passed** |
-| Fetch/Node Bridge Suite | `test/test-bridge.mjs` | **7/7 passed** |
-| React 19 Hydration Suite | `test/test-hydration.mjs` | **5/5 passed** |
-| Live SSR & HTTP Integration | `test/test-live-integration.mjs` | **72/72 passed** (all 14 routes verified) |
-| Real Browser (Chromium/Edge) | `test/test-real-browser.mjs` | **31/31 passed** |
-| Real Browser Theme Switcher | `test/test-theme-switcher.mjs` | **13/13 passed** |
-| Doc Code Example Verification | `npm run verify:docs` | **87/87 assertions passed** (9/9 runtime executions, 7/7 virtual TS compilations) |
-| Whitespace & Conflict Check | `git diff --check` | **Passed** (clean, zero issues) |
-| Aggregate Test Result | `npm test` | **7/7 test suites passed (100%)** |
+| Check                         | Command                          | Result                                                                            |
+| :---------------------------- | :------------------------------- | :-------------------------------------------------------------------------------- |
+| Strict TypeScript             | `npm run typecheck`              | **Passed** (0 errors)                                                             |
+| Production Client Build       | `npm run build:client`           | **Passed** (78 modules transformed)                                               |
+| Production SSR Build          | `npm run build:server`           | **Passed** (30 modules transformed)                                               |
+| Unit Security Suite           | `test/test-unit-security.mjs`    | **11/11 passed**                                                                  |
+| Fetch/Node Bridge Suite       | `test/test-bridge.mjs`           | **7/7 passed**                                                                    |
+| React 19 Hydration Suite      | `test/test-hydration.mjs`        | **5/5 passed**                                                                    |
+| Live SSR & HTTP Integration   | `test/test-live-integration.mjs` | **72/72 passed** (all 14 routes verified)                                         |
+| Real Browser (Chromium/Edge)  | `test/test-real-browser.mjs`     | **31/31 passed**                                                                  |
+| Real Browser Theme Switcher   | `test/test-theme-switcher.mjs`   | **13/13 passed**                                                                  |
+| Doc Code Example Verification | `npm run verify:docs`            | **87/87 assertions passed** (9/9 runtime executions, 7/7 virtual TS compilations) |
+| Whitespace & Conflict Check   | `git diff --check`               | **Passed** (clean, zero issues)                                                   |
+| Aggregate Test Result         | `npm test`                       | **7/7 test suites passed (100%)**                                                 |
 
 ### 7.2 Framework Monorepo (`rovixjs`)
 
-| Check | Command | Result |
-| :--- | :--- | :--- |
-| Strict TypeScript | `pnpm typecheck` | **Passed** (0 errors across 14 packages) |
-| Monorepo Build | `pnpm build` | **Passed** (`tsc -b` completed cleanly) |
-| Unit Test Suite | `pnpm test:unit` | **561/561 passed** across 39 test files |
-| Whitespace & Conflict Check | `git diff --check` | **Passed** (clean, zero issues) |
+| Check                       | Command            | Result                                   |
+| :-------------------------- | :----------------- | :--------------------------------------- |
+| Strict TypeScript           | `pnpm typecheck`   | **Passed** (0 errors across 14 packages) |
+| Monorepo Build              | `pnpm build`       | **Passed** (`tsc -b` completed cleanly)  |
+| Unit Test Suite             | `pnpm test:unit`   | **561/561 passed** across 39 test files  |
+| Whitespace & Conflict Check | `git diff --check` | **Passed** (clean, zero issues)          |
 
 ---
 
 ## 8. Files Changed Across Both Repositories
 
 ### 8.1 Documentation Website (`rovixjs-website`)
+
 - `src/shared/docs-data.ts`: Updated all documentation chapters, added complete Users CRUD tutorial (`slug: "crud-tutorial"`), corrected Mongoose model contract, fixed HTTP response helper import paths, added auth guard and pagination guides, and added database compatibility matrix.
 - `src/shared/routes.tsx`: Registered `/docs/crud-tutorial` route with lazy SSR component resolution and JSON-LD breadcrumb metadata.
 - `src/shared/components/FrameworkEcosystemGrid.tsx`: Added CRUD tutorial and database ecosystem reference cards.
@@ -199,6 +209,7 @@ Both repositories underwent strict verification commands:
 - `test/docs-verification/executor.ts`: Registered `verifyUsersCrudLifecycle` in the verification execution sequence.
 
 ### 8.2 Framework Monorepo (`rovixjs`)
+
 - `docs/development/phase-12-content-dx-audit.md`: This comprehensive audit report.
 - `PROJECT_STATUS.md`: Updated active delivery and verification status.
 - `ROADMAP.md`: Updated Phase 11/12 documentation progress and audit milestone.

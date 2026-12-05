@@ -34,6 +34,40 @@ Providers declared inside a `defineFeature(...)` module are **private to that fe
 1. Listed in the feature's `exports: [...]` array AND imported via `dependencies: [peerFeature]`, OR
 2. The exporting feature sets `global: true`.
 
+### 2.4 Plain JavaScript (`static inject`) Parity
+
+In plain `.mjs` JavaScript, declare `static inject = [...]` on a class or pass `inject: [...]` to `defineProvider` to achieve identical constructor DI without decorators or TypeScript-only syntax:
+
+**File:** `src/di-javascript.mjs`
+
+```js
+import assert from "node:assert/strict";
+import { createApplication, createToken, defineProvider } from "@rovixjs/core";
+
+const PREFIX_TOKEN = createToken("Prefix");
+
+class GreetingService {
+  static inject = [PREFIX_TOKEN];
+
+  constructor(prefix) {
+    this.prefix = prefix;
+  }
+
+  format(name) {
+    return `${this.prefix}, ${name}!`;
+  }
+}
+
+const app = createApplication({
+  configuration: { input: {}, validate: (v) => v },
+  providers: [defineProvider({ provide: PREFIX_TOKEN, useValue: "Hello" }), GreetingService],
+});
+
+await app.initialize();
+assert.equal(app.container?.get(GreetingService).format("RovixJS"), "Hello, RovixJS!");
+await app.shutdown();
+```
+
 ---
 
 ## 3. Quick Start
@@ -47,8 +81,8 @@ import {
   defineProvider,
   type FeatureHandlerContext,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
-import { createApplication, type NodeHttpRequest, type RouteContext } from "@rovixjs-internal/node";
+} from "@rovixjs/core";
+import { createApplication, type NodeHttpRequest, type RouteContext } from "@rovixjs/node";
 
 interface Clock {
   nowIso(): string;
@@ -124,7 +158,7 @@ await app.shutdown();
 
 ## 4. Function Reference
 
-### `createToken` (`@rovixjs-internal/core`)
+### `createToken` (`@rovixjs/core`)
 
 Creates a unique, branded DI token carrying TypeScript type `T`. Two `createToken("Clock")` calls produce distinct tokens (never colliding by string name).
 
@@ -135,7 +169,7 @@ export function createToken<T>(description: string): Token<T>;
 - **Parameters**: `description` (`string`, must be non-empty; throws `TypeError` otherwise).
 - **Returns**: Frozen `Token<T>` object with unique `symbol` identity and readable description.
 
-### `defineProvider` (`@rovixjs-internal/core`)
+### `defineProvider` (`@rovixjs/core`)
 
 Declares a frozen provider definition for value, alias, factory, or class bindings.
 
@@ -155,7 +189,7 @@ Defaults: `scope` defaults to `"singleton"`. Lifecycle hooks `initialize(instanc
 > [!NOTE]
 > **TypeScript Variance Note**: Because `initialize` and `dispose` accept `instance: T` contravariantly, concrete `ProviderDefinition<MyService>` values do not implicitly widen to `ProviderDefinition<unknown>` when placed directly inside `ApplicationOptions.providers`. Cast concrete definitions with `as ProviderDefinition` when mixing distinct provider types in the same array.
 
-### `defineFeature` (`@rovixjs-internal/core`)
+### `defineFeature` (`@rovixjs/core`)
 
 Defines a cohesive domain module with private providers, explicit dependencies, exported tokens, middleware, and routes.
 
@@ -177,11 +211,11 @@ export function defineFeature<TContext = unknown>(
   - `initialize` / `dispose`: Feature-level lifecycle hooks.
 
 > [!NOTE]
-> **Functional Feature Routes & Request Context**: When a feature supplies both `context` and a functional route map in `routes`, `compileFeatureRoutes` wraps the incoming `RouteContext` via `Object.create(base)` to attach `ctx.context`. In JavaScript, methods on `RouteContext` that read or write private ES fields (`ctx.readJson()`, `ctx.query`, `ctx.getQuery()`, `ctx.state`, `ctx.logger`, `ctx.container`) throw a `TypeError` on prototype-wrapped contexts. Inside functional `feature.routes` handlers with `feature.context`, read JSON bodies via `readJsonBody(ctx.request)` (from `@rovixjs-internal/node`, `@rovixjs-internal/router`, or `@rovixjs-internal/http`), or mount routes via `app.post(...)` / class controllers.
+> **Functional Feature Routes & Request Context**: When a feature supplies both `context` and a functional route map in `routes`, `compileFeatureRoutes` wraps the incoming `RouteContext` via `Object.create(base)` to attach `ctx.context`. In JavaScript, methods on `RouteContext` that read or write private ES fields (`ctx.readJson()`, `ctx.query`, `ctx.getQuery()`, `ctx.state`, `ctx.logger`, `ctx.container`) throw a `TypeError` on prototype-wrapped contexts. Inside functional `feature.routes` handlers with `feature.context`, read JSON bodies via `readJsonBody(ctx.request)` (from `@rovixjs/node`, `@rovixjs/router`, or `@rovixjs/http`), or mount routes via `app.post(...)` / class controllers.
 
-### `compileFeatureRoutes` (`@rovixjs-internal/core`)
+### `compileFeatureRoutes` (`@rovixjs/core`)
 
-Low-level compiler converting `FeatureDefinition[]` into `CompiledFeatureRoute[]` bound to a `Container`. Used internally by `@rovixjs-internal/node`; direct callers can inspect compiled routes in custom runners.
+Low-level compiler converting `FeatureDefinition[]` into `CompiledFeatureRoute[]` bound to a `Container`. Used internally by `@rovixjs/node`; direct callers can inspect compiled routes in custom runners.
 
 ---
 
@@ -196,7 +230,7 @@ Low-level compiler converting `FeatureDefinition[]` into `CompiledFeatureRoute[]
 **File:** `src/services/mailer.service.ts`
 
 ```ts
-import { createToken } from "@rovixjs-internal/core";
+import { createToken } from "@rovixjs/core";
 
 export interface MailConfig {
   readonly fromAddress: string;
@@ -230,12 +264,7 @@ Passing `[defineProvider({ provide: MAIL_CONFIG_TOKEN, useValue: { fromAddress: 
 **File:** `src/features/shared-audit.ts`
 
 ```ts
-import {
-  createToken,
-  defineFeature,
-  defineProvider,
-  type ProviderDefinition,
-} from "@rovixjs-internal/core";
+import { createToken, defineFeature, defineProvider, type ProviderDefinition } from "@rovixjs/core";
 
 export const AUDIT_LOG_TOKEN = createToken<string[]>("AuditLog");
 
@@ -297,7 +326,7 @@ import {
   createToken,
   defineProvider,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 
 const REQUEST_ID = createToken<string>("RequestId");
 
@@ -333,7 +362,7 @@ import {
   defineFeature,
   defineProvider,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 
 const INTERNAL_KEY = createToken<string>("InternalKey");
 const REPORT = createToken<string>("Report");
@@ -391,12 +420,7 @@ di-suite/
 **File:** `src/notifications.feature.ts`
 
 ```ts
-import {
-  createToken,
-  defineFeature,
-  defineProvider,
-  type ProviderDefinition,
-} from "@rovixjs-internal/core";
+import { createToken, defineFeature, defineProvider, type ProviderDefinition } from "@rovixjs/core";
 
 export interface DeliveryRecord {
   readonly recipient: string;
@@ -436,8 +460,8 @@ import {
   defineProvider,
   type FeatureHandlerContext,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
-import { readJsonBody, type NodeHttpRequest, type RouteContext } from "@rovixjs-internal/node";
+} from "@rovixjs/core";
+import { readJsonBody, type NodeHttpRequest, type RouteContext } from "@rovixjs/node";
 
 import {
   NOTIFICATION_TOKEN,
@@ -502,7 +526,7 @@ export const billingFeature = defineFeature<BillingContext>({
 **File:** `src/main.ts`
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 
 import { billingFeature } from "./billing.feature.js";
 import { NOTIFICATION_TOKEN, notificationsFeature } from "./notifications.feature.js";
@@ -542,4 +566,4 @@ await app.shutdown();
 - **Lifecycle Foundations**: [Application and Lifecycle](./application-and-lifecycle.md)
 - **Routing & Controllers**: [Routing and Middleware](./routing-and-middleware.md)
 - **Testing Overrides**: [Testing RovixJS Applications](./testing.md)
-- **Core Package Reference**: [`@rovixjs-internal/core` README](../../packages/core/README.md)
+- **Core Package Reference**: [`@rovixjs/core` README](../../packages/core/README.md)

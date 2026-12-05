@@ -1,4 +1,4 @@
-import { composeMiddleware, type HttpMiddleware } from "@rovixjs-internal/http";
+import { composeMiddleware, type HttpMiddleware } from "@rovixjs/http";
 
 import { cors, type CorsOptions } from "./cors.js";
 import { securityHeaders, type SecurityHeadersOptions } from "./headers.js";

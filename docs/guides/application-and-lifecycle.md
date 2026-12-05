@@ -4,7 +4,7 @@
 
 Production services must start deterministically, verify configuration and dependencies before serving traffic, roll back partial initialization when startup fails, and drain active requests safely during shutdown. **RovixJS** solves this through an explicit **six-state lifecycle state machine** and reverse-ordered **disposable resource ownership** (`ADR-023`, `ADR-027`).
 
-Use `@rovixjs-internal/core`'s `createApplication` when building workers, CLI runners, or headless services without HTTP sockets, and `@rovixjs-internal/node`'s `createApplication` (`createNodeHttpApplication`) when building HTTP APIs that pair Core lifecycle ownership with a managed Node.js server.
+Use `@rovixjs/core`'s `createApplication` when building workers, CLI runners, or headless services without HTTP sockets, and `@rovixjs/node`'s `createApplication` (`createNodeHttpApplication`) when building HTTP APIs that pair Core lifecycle ownership with a managed Node.js server.
 
 ---
 
@@ -34,8 +34,8 @@ If an async provider, feature hook, or `initialize(context)` callback throws dur
 
 ### 2.3 Core vs. Node Application
 
-- `@rovixjs-internal/core` exports `createApplication(options)`: requires an explicit `configuration` definition and starts zero sockets.
-- `@rovixjs-internal/node` exports `createNodeHttpApplication(options)` (aliased as `createApplication`): makes `configuration` optional, compiles the HTTP router, automatically registers `"http:node-server"` as a disposable resource, and manages graceful socket draining.
+- `@rovixjs/core` exports `createApplication(options)`: requires an explicit `configuration` definition and starts zero sockets.
+- `@rovixjs/node` exports `createNodeHttpApplication(options)` (aliased as `createApplication`): makes `configuration` optional, compiles the HTTP router, automatically registers `"http:node-server"` as a disposable resource, and manages graceful socket draining.
 
 ---
 
@@ -46,7 +46,7 @@ This standalone worker demonstrates Core lifecycle startup, resource registratio
 **File:** `src/lifecycle-quickstart.ts`
 
 ```ts
-import { createApplication } from "@rovixjs-internal/core";
+import { createApplication } from "@rovixjs/core";
 
 const events: string[] = [];
 
@@ -87,7 +87,7 @@ Events: [ 'init:email-dispatcher', 'dispose:queue-channel' ]
 
 ## 4. Function Reference
 
-### `createApplication` (`@rovixjs-internal/core`)
+### `createApplication` (`@rovixjs/core`)
 
 Creates an engine-neutral Core application instance with strict lifecycle, configuration, DI, and resource management.
 
@@ -107,7 +107,7 @@ export function createApplication<T>(options: ApplicationOptions<T>): CoreApplic
 - **Returns**: `CoreApplication<T>` (initially in `"created"` state).
 - **Throws**: `RangeError` for invalid timeouts; startup errors surface asynchronously from `initialize()` wrapped in `ApplicationInitializationError`.
 
-### `isLifecycleTransitionAllowed` (`@rovixjs-internal/core`)
+### `isLifecycleTransitionAllowed` (`@rovixjs/core`)
 
 Checks whether a state transition between two `ApplicationState` values is valid in RovixJS's finite state machine.
 
@@ -120,14 +120,14 @@ export function isLifecycleTransitionAllowed(from: ApplicationState, to: Applica
 **File:** `src/check-transitions.ts`
 
 ```ts
-import { isLifecycleTransitionAllowed } from "@rovixjs-internal/core";
+import { isLifecycleTransitionAllowed } from "@rovixjs/core";
 
 console.log(isLifecycleTransitionAllowed("created", "initializing")); // true
 console.log(isLifecycleTransitionAllowed("ready", "shuttingDown")); // true
 console.log(isLifecycleTransitionAllowed("stopped", "initializing")); // false
 ```
 
-### `createNodeHttpApplication` / `createApplication` (`@rovixjs-internal/node`)
+### `createNodeHttpApplication` / `createApplication` (`@rovixjs/node`)
 
 Creates a full HTTP-capable RovixJS application backed by Node's `node:http` server adapter.
 
@@ -182,7 +182,7 @@ shutdown(): Promise<void>
 **File:** `src/rollback-demo.ts`
 
 ```ts
-import { ApplicationInitializationError, createApplication } from "@rovixjs-internal/core";
+import { ApplicationInitializationError, createApplication } from "@rovixjs/core";
 
 const log: string[] = [];
 
@@ -216,7 +216,7 @@ try {
 **File:** `src/signal-shutdown.ts`
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 
 const app = createApplication({ shutdownTimeoutMs: 5_000 });
 
@@ -264,7 +264,7 @@ process.once("SIGTERM", handleSignal);
 **Solution 1 (`src/exercises/ex1-reverse-cleanup.ts`):**
 
 ```ts
-import { createApplication } from "@rovixjs-internal/core";
+import { createApplication } from "@rovixjs/core";
 
 const disposed: string[] = [];
 
@@ -294,7 +294,7 @@ console.log("Dispose order:", disposed); // ["second-resource", "first-resource"
 **Solution 2 (`src/exercises/ex2-abort-timeout.ts`):**
 
 ```ts
-import { ApplicationShutdownError, createApplication } from "@rovixjs-internal/core";
+import { ApplicationShutdownError, createApplication } from "@rovixjs/core";
 
 const app = createApplication({
   configuration: { input: {}, validate: (v) => v },
@@ -347,7 +347,7 @@ graceful-service/
 **File:** `src/telemetry-worker.ts`
 
 ```ts
-import type { DisposableResource } from "@rovixjs-internal/core";
+import type { DisposableResource } from "@rovixjs/core";
 
 export interface TelemetryWorker {
   readonly resource: DisposableResource;
@@ -385,7 +385,7 @@ export function createTelemetryWorker(): TelemetryWorker {
 **File:** `src/server.ts`
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 
 import { createTelemetryWorker } from "./telemetry-worker.js";
 

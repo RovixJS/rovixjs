@@ -2,14 +2,14 @@
 
 ## 1. Introduction
 
-Production services rely on three correlated telemetry signals: **structured JSON logs** (`@rovixjs-internal/logger-pino`), **W3C distributed traces** (`traceparent` / spans), and **Prometheus-ready metrics** (`@rovixjs-internal/observability`). Both packages work with zero reflection and integrate with strict secret redaction so passwords, cookies, and authorization tokens never leak into log streams or trace attributes (`ADR-035`).
+Production services rely on three correlated telemetry signals: **structured JSON logs** (`@rovixjs/logger-pino`), **W3C distributed traces** (`traceparent` / spans), and **Prometheus-ready metrics** (`@rovixjs/observability`). Both packages work with zero reflection and integrate with strict secret redaction so passwords, cookies, and authorization tokens never leak into log streams or trace attributes (`ADR-035`).
 
 ---
 
 ## 2. Core Concepts
 
 - **Order Matters in Middleware**: Mount `observability()` **before** `requestLogger()` so `observability()` extracts/generates the W3C `traceId` and `spanId` before `requestLogger()` creates its child logger bound to `{ reqId, traceId, spanId }`.
-- **Typed Context Accessors**: Because `RouteContext` stays dependency-free, `ctx.span` and `ctx.logger` are typed `unknown` on bare router types. Use **`getActiveSpan(ctx)`** (from `@rovixjs-internal/observability`) and **`getRequestLogger(ctx)`** (from `@rovixjs-internal/logger-pino`) for full TypeScript autocomplete without unsafe casts.
+- **Typed Context Accessors**: Because `RouteContext` stays dependency-free, `ctx.span` and `ctx.logger` are typed `unknown` on bare router types. Use **`getActiveSpan(ctx)`** (from `@rovixjs/observability`) and **`getRequestLogger(ctx)`** (from `@rovixjs/logger-pino`) for full TypeScript autocomplete without unsafe casts.
 - **Cardinality Guards**: Built-in HTTP metrics automatically record `http.route` (route pattern such as `/orders/:id`, or `"UNMATCHED"`), preventing dynamic IDs from blowing up metric memory.
 
 ---
@@ -19,16 +19,16 @@ Production services rely on three correlated telemetry signals: **structured JSO
 **File:** `src/observability-quickstart.ts`
 
 ```ts
-import type { HttpRequest } from "@rovixjs-internal/http";
-import { createLogger, getRequestLogger, requestLogger } from "@rovixjs-internal/logger-pino";
-import { createApplication } from "@rovixjs-internal/node";
+import type { HttpRequest } from "@rovixjs/http";
+import { createLogger, getRequestLogger, requestLogger } from "@rovixjs/logger-pino";
+import { createApplication } from "@rovixjs/node";
 import {
   InMemorySpanExporter,
   createObservabilityManager,
   createPrometheusMetricsHandler,
   getActiveSpan,
   observability,
-} from "@rovixjs-internal/observability";
+} from "@rovixjs/observability";
 
 const spanExporter = new InMemorySpanExporter();
 const obsManager = createObservabilityManager({
@@ -74,7 +74,7 @@ await app.shutdown();
 
 ## 4. Function & Class Reference
 
-### `@rovixjs-internal/logger-pino`
+### `@rovixjs/logger-pino`
 
 - **`createLogger(options?)`**: Creates a Pino-backed `Logger` (`trace`, `debug`, `info`, `warn`, `error`, `fatal`, `child()`, `flush()`, `asCoreLogger()`). Enables deep path redaction by default (`DEFAULT_REDACT_PATHS`, censor `"[REDACTED]"`).
 - **`requestLogger(options?)`**: Middleware generating or propagating `x-request-id`, binding a child logger with `{ reqId, traceId, spanId }`, logging completion/error duration, and storing the logger in a `WeakMap`.
@@ -82,7 +82,7 @@ await app.shutdown();
 - **`createLoggingFeature(options?)`**: Registers `getLoggerToken(name)` / `LOGGER_TOKEN` (`singleton`) and `REQUEST_LOGGER_TOKEN` (`request`) inside a Core feature with shutdown `flush()` cleanup (call `.asCoreLogger()` on the `Logger` from `createLogger()` when passing a logger to `ApplicationOptions.logger` or `createHttpErrorHandler`).
 - **`redactSecrets(text)` / `frameworkErrorSerializer` / `requestSerializer` / `responseSerializer`**: Sanitize sensitive URLs, headers, cookies, and error strings.
 
-### `@rovixjs-internal/observability`
+### `@rovixjs/observability`
 
 - **`createObservabilityManager(options?)`**: Initializes `{ tracer, metrics, forceFlush(), shutdown() }`. Uses `ParentBasedSampler` when `serviceName` is set (`ALWAYS_ON` otherwise) and attaches an `InMemorySpanExporter` when no custom exporters/processors are provided.
 - **`observability(optionsOrManager?)`**: Request middleware managing W3C `traceparent` / `tracestate` propagation, server spans, AsyncLocalStorage scope, and OpenTelemetry HTTP metrics (`http.server.request.count`, `http.server.request.duration`, `http.server.active_requests`, `http.server.errors.count`). Under TypeScript `exactOptionalPropertyTypes: true`, parameterize `observability<{ readonly request: HttpRequest }>(...)` when assigning to `createApplication({ observability })` (as shown above).
@@ -106,8 +106,8 @@ import {
   enableAsyncLocalStorage,
   getCurrentSpan,
   runWithSpan,
-} from "@rovixjs-internal/observability";
-import { SimpleSpanProcessor } from "@rovixjs-internal/observability";
+} from "@rovixjs/observability";
+import { SimpleSpanProcessor } from "@rovixjs/observability";
 
 enableAsyncLocalStorage();
 const exporter = new InMemorySpanExporter();
@@ -153,8 +153,8 @@ console.log("Span events:", exporter.getFinishedSpans()[0]?.events.length);
 **Solution 1 (`src/exercises/ex1-redact.ts`):**
 
 ```ts
-import { redactSecrets } from "@rovixjs-internal/logger-pino";
-import { sanitizeUrl } from "@rovixjs-internal/observability";
+import { redactSecrets } from "@rovixjs/logger-pino";
+import { sanitizeUrl } from "@rovixjs/observability";
 
 console.log(sanitizeUrl("/login?username=ada&password=secret123&token=abc"));
 console.log(redactSecrets("Authorization: Bearer top-secret"));
@@ -163,7 +163,7 @@ console.log(redactSecrets("Authorization: Bearer top-secret"));
 **Solution 2 (`src/exercises/ex2-custom-metric.ts`):**
 
 ```ts
-import { MetricsRegistry, formatPrometheus } from "@rovixjs-internal/observability";
+import { MetricsRegistry, formatPrometheus } from "@rovixjs/observability";
 
 const registry = new MetricsRegistry();
 const ordersCounter = registry.createCounter("orders.created", {
@@ -191,9 +191,9 @@ Build a mini checkout API wiring `observability()`, `requestLogger()`, DI featur
 ```ts
 import { Writable } from "node:stream";
 
-import type { HttpRequest } from "@rovixjs-internal/http";
-import { createLogger, getRequestLogger, requestLogger } from "@rovixjs-internal/logger-pino";
-import { BadRequestError, createApplication } from "@rovixjs-internal/node";
+import type { HttpRequest } from "@rovixjs/http";
+import { createLogger, getRequestLogger, requestLogger } from "@rovixjs/logger-pino";
+import { BadRequestError, createApplication } from "@rovixjs/node";
 import {
   InMemorySpanExporter,
   SpanKind,
@@ -202,7 +202,7 @@ import {
   createPrometheusMetricsHandler,
   getActiveSpan,
   observability,
-} from "@rovixjs-internal/observability";
+} from "@rovixjs/observability";
 
 const logLines: string[] = [];
 const memoryLogStream = new Writable({

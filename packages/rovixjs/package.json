@@ -1,0 +1,55 @@
+{
+  "name": "rovixjs",
+  "version": "0.1.1",
+  "description": "Official project initializer and scaffolder for RovixJS applications",
+  "keywords": [
+    "rovixjs",
+    "starter",
+    "scaffolder",
+    "cli",
+    "nodejs",
+    "typescript"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/RovixJS/rovixjs/tree/main/packages/rovixjs#readme",
+  "bugs": {
+    "url": "https://github.com/RovixJS/rovixjs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RovixJS/rovixjs.git",
+    "directory": "packages/rovixjs"
+  },
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "bin": {
+    "rovixjs": "./bin/rovixjs.js"
+  },
+  "files": [
+    "bin/**/*.js",
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "tsc -b tsconfig.json --clean",
+    "typecheck": "tsc -b tsconfig.json --pretty false"
+  }
+}

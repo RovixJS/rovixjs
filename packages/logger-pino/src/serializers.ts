@@ -1,6 +1,6 @@
 import { redactSecrets } from "./redact.js";
 
-import type { HttpResponseHeaderValue } from "@rovixjs-internal/http";
+import type { HttpResponseHeaderValue } from "@rovixjs/http";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

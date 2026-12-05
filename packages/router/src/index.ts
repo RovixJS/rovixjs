@@ -26,7 +26,7 @@ import {
   type ParseBodyOptions,
   type TextBodyOptions,
   type UrlEncodedBodyOptions,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";
 
 export const STANDARD_HTTP_METHODS = Object.freeze([
   "DELETE",
@@ -1780,4 +1780,4 @@ export {
   type ParsedMediaType,
   type TextBodyOptions,
   type UrlEncodedBodyOptions,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";

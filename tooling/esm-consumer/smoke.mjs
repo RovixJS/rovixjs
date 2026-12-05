@@ -1,22 +1,23 @@
 const packageNames = [
-  "@rovixjs-internal/core",
-  "@rovixjs-internal/http",
-  "@rovixjs-internal/node",
-  "@rovixjs-internal/router",
-  "@rovixjs-internal/security",
-  "@rovixjs-internal/validation",
-  "@rovixjs-internal/database",
-  "@rovixjs-internal/db-prisma",
-  "@rovixjs-internal/db-drizzle",
-  "@rovixjs-internal/db-mongoose",
-  "@rovixjs-internal/logger-pino",
-  "@rovixjs-internal/observability",
-  "@rovixjs-internal/cli",
-  "create-rovixjs",
+  "@rovixjs/core",
+  "@rovixjs/http",
+  "@rovixjs/node",
+  "@rovixjs/router",
+  "@rovixjs/security",
+  "@rovixjs/validation",
+  "@rovixjs/database",
+  "@rovixjs/db-prisma",
+  "@rovixjs/db-drizzle",
+  "@rovixjs/db-mongoose",
+  "@rovixjs/logger-pino",
+  "@rovixjs/observability",
+  "@rovixjs/testing",
+  "@rovixjs/cli",
+  "rovixjs",
 ];
 
-const { createNodeHttpApplication } = await import("@rovixjs-internal/node");
-const { createRouter } = await import("@rovixjs-internal/router");
+const { createNodeHttpApplication } = await import("@rovixjs/node");
+const { createRouter } = await import("@rovixjs/router");
 const router = createRouter((routes) => {
   routes.get("/workspace/:value", ({ params, queryString }) => ({
     body: `${params.value}|${queryString}`,
@@ -61,6 +62,15 @@ if (responseBody !== "http|consumer=esm") {
 }
 
 await application.shutdown();
+
+const { createTestApplication } = await import("@rovixjs/testing");
+const testApp = createTestApplication();
+testApp.get("/testing-smoke", (ctx) => ctx.json({ ok: true }));
+const injected = await testApp.inject("/testing-smoke");
+if (injected.statusCode !== 200 || injected.json().ok !== true) {
+  throw new Error("Testing package socket-free injection failed in workspace consumer.");
+}
+await testApp.shutdown();
 
 for (const packageName of packageNames) {
   await import(packageName);

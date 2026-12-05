@@ -1,5 +1,5 @@
-import type { CoreLogger } from "@rovixjs-internal/core";
-import type { HttpRequest } from "@rovixjs-internal/http";
+import type { CoreLogger } from "@rovixjs/core";
+import type { HttpRequest } from "@rovixjs/http";
 
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error" | "fatal" | "silent";
 

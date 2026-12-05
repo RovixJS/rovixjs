@@ -2,7 +2,7 @@
 
 Status: Canonical roadmap through completed Phase 05 delivery
 
-Last verified: 2026-11-11
+Last verified: 2026-12-05
 Related requirements: ROADMAP-001 through ROADMAP-013
 
 ## Roadmap rules
@@ -26,11 +26,11 @@ Related requirements: ROADMAP-001 through ROADMAP-013
 | 06 - DI and feature system | Completed | Phase 03-05 foundation; delivered hybrid constructor DI, functional context, scopes, feature boundaries, and route compilation (ADR-029) |
 | 07 - Security, validation, and error hardening | Completed | Stable request pipeline, schemas, and DI/features (ADR-030) |
 | 08 - Database and other integrations | Completed | Lifecycle, configuration, DI/features, security/validation, Prisma/Drizzle/Mongoose adapters (ADR-031), and Observability, Tracing & Metrics Foundation (ADR-035) |
-| 09 - CLI and generator | Completed | Two-tier CLI architecture, create-rovixjs, @rovixjs/cli, generators, doctor, E2E matrix (ADR-032), and starter/route generator modernization (ADR-036) |
+| 09 - CLI and generator | Completed | Two-tier CLI architecture, historical create-rovixjs delivery (renamed `rovixjs` by ADR-039), @rovixjs/cli, generators, doctor, E2E matrix (ADR-032), and starter/route generator modernization (ADR-036) |
 | 10 - Testing, benchmarking, and optimization | Completed | 9-category benchmark suite, telemetry, hot-path optimizations, and regression suite |
-| 11 - Documentation and official website | In progress | Website compatibility audit completed; integration contracts and website readiness established |
-| 12 - VS Code extension | Deferred | Stable CLI protocol, manifests, diagnostics, and route/feature conventions |
-| 13 - Release preparation and npm publishing | Deferred | Release gates, governance decisions, and explicit owner authorization |
+| 11 - Documentation and official website | Completed (framework docs & automated example/SSR/SEO verification; website deployment gates remain in `rovixjs-website`) | Framework doc example verification (`pnpm verify:docs`), versioning manifest, website contract alignment, and SSR/SEO/deployment test suite completed (`PHASE_11_COMPLETION_AUDIT.md`); external `rovixjs-website` tracks live deployment & client chunk splitting |
+| 12 - VS Code extension | Completed (CLI protocol & standalone extension extracted to `RovixJS/rovixjs-vscode`; `.vsix` packaging deferred to Phase 13) | Versioned CLI JSON protocol (`v1.0.0`), static workspace inspector (`rovix inspect`), and standalone extension at https://github.com/RovixJS/rovixjs-vscode (`ADR-037`) |
+| 13 - Release preparation and npm publishing | In progress | `@rovixjs/*` and `create-rovixjs@0.1.0` published; `rovixjs@0.1.1` replacement pending npm registry hold (ADR-039); remaining governance gates stay open |
 
 ## Dependency view
 
@@ -357,6 +357,8 @@ Benchmark verification against native Node.js (`http.createServer`) records Rovi
 
 An automated performance regression suite is established in `tests/performance-regression.test.ts` (396 passing tests across 35 test files). Full benchmark analysis and optimization details are documented in `docs/development/phase-10-benchmarking.md` and `docs/development/phase-10-optimization-report.md`.
 
+The official testing package `packages/testing` (`@rovixjs-internal/testing`) is also implemented and verified for `PKG-027` and `TEST-001` (with implementation evidence recorded for `TEST-003` and `TEST-006`), providing `createTestApplication`, `withTestApplication`, `withTestServer`, socket-free `injectRequest`, dual-mode `createTestClient`, `createFakeClock`, `createTestLogger`, typed DI overrides, `createResourceTracker`, `createLeakDetector`, assertion helpers, and runner-agnostic HTTP/Database adapter conformance suites (`docs/development/phase-10-testing-package.md`). Existing `PROPOSED`/`PENDING` specification statuses (`TEST-003`, `TEST-006`, `TEST-010`) retain their approval status pending owner review.
+
 Next phase: Phase 11 (Documentation and Official Website).
 
 ## Phase 11: Documentation and Official Website
@@ -390,7 +392,9 @@ The independent `rovixjs-website` repository now records a validated SSR documen
 - Real-world guides for auth/role guards, query pagination/filtering, and domain error translation;
 - 7/7 website test suites passing (100%) across unit security, fetch bridge, React hydration, live integration, real Chromium browser, theme switching, and documentation verification.
 
-Remaining Phase 11 gates: version switching and the new-user usability review remain outstanding, formal accessibility and site performance budgets are not recorded, the client build reports an oversized 733 kB minified entry chunk, and the independent website repository has no configured remote or deployment evidence. See `docs/development/phase-11-website-progress.md` and `docs/development/phase-12-content-dx-audit.md`.
+In the framework monorepo (`rovixjs`), Phase 11 continuation (`PHASE_11_COMPLETION_AUDIT.md`) delivers an automated documentation-example compilation/execution/CLI-parity verification suite (`pnpm verify:docs`, `tests/docs-examples.test.ts`, `.github/workflows/ci.yml`), documentation versioning metadata (`docs/VERSIONING.md`, `docs/versions.json`), synchronized website contracts (`docs/website/`), a 15-package website tarball packer (`scripts/pack-for-website.mjs`), and an automated synchronous SSR, CSP nonce, SEO/AI-search (`/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt`), graceful deployment, and bundle-size verification suite (`tests/phase11-ssr-seo-deployment.test.ts`).
+
+Remaining external `rovixjs-website` gates: the companion `rovixjs-website` repository separately tracks its own client bundle splitting, remote configuration/deployment, and updating its `.packages/` directory to consume `@rovixjs-internal/testing` (`packages/testing`). See `docs/development/phase-11-website-progress.md`, `docs/development/phase-12-content-dx-audit.md`, and `PHASE_11_COMPLETION_AUDIT.md`.
 
 ## Phase 12: VS Code Extension
 
@@ -410,6 +414,13 @@ Stable CLI JSON protocol, manifest schemas, diagnostics, docs metadata, and rout
 - CLI/version incompatibility is diagnosed.
 - Performance remains acceptable in large workspaces.
 
+### Current state
+
+Completed for the versioned CLI JSON protocol and VS Code extension foundation (`ADR-037`, `docs/development/phase-12-vscode-extension.md`, `PHASE_12_COMPLETION_AUDIT.md`):
+- `@rovixjs-internal/cli` exposes versioned JSON protocol `v1.0.0` (`rovix protocol --json`, `rovix generate --json`, `rovix doctor --json`, and static non-executing `rovix inspect --json` supporting `routes.group`, `defineController`, `defineFeature`, class routes, `.ts`/`.mts`/`.js`/`.mjs` components, bounded file limits, secret redaction, and JSON argument errors), verified in `tests/cli-protocol-inspect.test.ts`.
+- The standalone VS Code extension was extracted from `apps/vscode-extension` into https://github.com/RovixJS/rovixjs-vscode (`main`), delivering the extension manifest (`engines.vscode: ^1.90.0`, `untrustedWorkspaces.supported: "limited"`), strict-JSON TypeScript-verified snippets, Routes and Features/DI tree views, Project Health diagnostics view, Workspace Trust and RovixJS workspace detection, cross-platform ancestor CLI resolution and protocol compatibility diagnosis, safe CLI code generation (`rovix.generate`), `.ts`/`.mts`/`.js`/`.mjs` related-file and DI token navigation, framework-aware mid-identifier completions, and debounced large-workspace file watching.
+- Packaging into `.vsix` and real VS Code Extension Host marketplace release checks remain deferred to Phase 13 alongside public npm scope/release decisions (`OPEN-006`). Dedicated Language Server work (`EXT-004`) remains deferred until `ROUTE-010` and `OPEN-004` stabilize.
+
 ## Phase 13: Release Preparation and npm Publishing
 
 ### Dependencies
@@ -422,6 +433,7 @@ All release-target requirements implemented and verified; owner approval; npm sc
 - Complete security/performance/package/docs audits.
 - Exercise Changesets prerelease/release, provenance/trusted publishing, rollback, deprecation, vulnerability response, and support channels.
 - Publish release candidate before stable.
+- Complete the ADR-039 initializer identity migration: publish and verify `rovixjs@0.1.1`, then deprecate `create-rovixjs@0.1.0` with a migration message.
 
 ### Exit gate
 

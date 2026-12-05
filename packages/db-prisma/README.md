@@ -1,4 +1,4 @@
-# `@rovixjs-internal/db-prisma`
+# `@rovixjs/db-prisma`
 
 Official **Prisma** adapter for **RovixJS**. Exposes the native `PrismaClient` directly in DI while managing startup `$connect()`, health checks, credential redaction, optional degraded startup, and shutdown `$disconnect()` (`ADR-017`, `ADR-031`).
 
@@ -13,8 +13,8 @@ Official **Prisma** adapter for **RovixJS**. Exposes the native `PrismaClient` d
 
 ```ts
 import { PrismaClient } from "@prisma/client";
-import { createPrismaFeature, getPrismaToken } from "@rovixjs-internal/db-prisma";
-import { createApplication } from "@rovixjs-internal/node";
+import { createPrismaFeature, getPrismaToken } from "@rovixjs/db-prisma";
+import { createApplication } from "@rovixjs/node";
 
 const PRISMA_TOKEN = getPrismaToken<PrismaClient>("default");
 
@@ -43,14 +43,14 @@ await app.shutdown();
 **File:** `src/prisma-structural.ts`
 
 ```ts
-import { defineFeature, type FeatureHandlerContext } from "@rovixjs-internal/core";
+import { defineFeature, type FeatureHandlerContext } from "@rovixjs/core";
 import {
   createPrismaFeature,
   getPrismaClient,
   isPrismaClientAvailable,
   type PrismaClientLike,
-} from "@rovixjs-internal/db-prisma";
-import { createApplication, type NodeHttpRequest, type RouteContext } from "@rovixjs-internal/node";
+} from "@rovixjs/db-prisma";
+import { createApplication, type NodeHttpRequest, type RouteContext } from "@rovixjs/node";
 
 class InMemoryPrisma implements PrismaClientLike {
   connected = false;
@@ -109,7 +109,7 @@ await app.shutdown();
 ## Hands-on Practice & Troubleshooting
 
 - **Practice**: Pass `optional: true` and a failing `$connect()` factory into `createPrismaFeature`, boot the app, and confirm `isPrismaClientAvailable(client)` evaluates to `false` rather than crashing startup.
-- **Common Mistake**: Importing `createApplication` from `@rovixjs-internal/core` without `configuration` when expecting an HTTP server. Use `@rovixjs-internal/node` for HTTP apps.
+- **Common Mistake**: Importing `createApplication` from `@rovixjs/core` without `configuration` when expecting an HTTP server. Use `@rovixjs/node` for HTTP apps.
 
 ---
 

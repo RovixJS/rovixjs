@@ -1,8 +1,32 @@
 {
-  "name": "@rovixjs-internal/http",
-  "version": "0.0.0",
-  "private": true,
-  "description": "Private RovixJS HTTP contracts, middleware, configuration, and adapter errors",
+  "name": "@rovixjs/http",
+  "version": "0.1.0",
+  "description": "Transport-neutral HTTP contracts, response builders, middleware runner, body parser, and RFC 7807 errors for RovixJS",
+  "keywords": [
+    "rovixjs",
+    "http",
+    "rfc7807",
+    "middleware",
+    "body-parser",
+    "nodejs",
+    "typescript"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/RovixJS/rovixjs/tree/main/packages/http#readme",
+  "bugs": {
+    "url": "https://github.com/RovixJS/rovixjs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RovixJS/rovixjs.git",
+    "directory": "packages/http"
+  },
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -10,7 +34,8 @@
     "dist/**/*.d.ts.map",
     "dist/**/*.js",
     "dist/**/*.js.map",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "exports": {
     ".": {

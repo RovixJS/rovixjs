@@ -8,10 +8,10 @@ Use this guide when you are:
 
 - Creating your first HTTP server in RovixJS.
 - Learning how requests, routes, responses, and shutdown work together.
-- Deciding between starting with the CLI wizard (`create-rovixjs`) or assembling a server manually from workspace packages.
+- Deciding between starting with the CLI wizard (`rovixjs`) or assembling a server manually from workspace packages.
 
 > [!NOTE]
-> **Workspace Package Imports**: In the RovixJS monorepo, runtime packages are scoped as `@rovixjs-internal/*` (for example `@rovixjs-internal/node`). Every file path and example in this guide compiles directly against the workspace packages.
+> **Workspace Package Imports**: In the RovixJS monorepo, runtime packages are scoped as `@rovixjs/*` (for example `@rovixjs/node`). Every file path and example in this guide compiles directly against the workspace packages.
 
 ---
 
@@ -23,10 +23,10 @@ A RovixJS HTTP service connects three layers cleanly:
   Node.js Socket (IncomingMessage / ServerResponse)
          │
          ▼
-  @rovixjs-internal/node   ──  Normalizes HTTP requests, manages listen/close, catches errors as RFC 7807 JSON
+  @rovixjs/node   ──  Normalizes HTTP requests, manages listen/close, catches errors as RFC 7807 JSON
          │
          ▼
-  @rovixjs-internal/router ──  Matches routes in a precompiled radix trie and builds frozen RouteContext
+  @rovixjs/router ──  Matches routes in a precompiled radix trie and builds frozen RouteContext
          │
          ▼
   Your Handler / Feature   ──  Reads params/query/body and returns HttpResponse (ctx.json, ctx.text, etc.)
@@ -42,12 +42,12 @@ Key beginner takeaways:
 
 ## 3. Quick Start
 
-The fastest way to run a RovixJS server is via `createApplication` (an alias of `createNodeHttpApplication`) from `@rovixjs-internal/node`.
+The fastest way to run a RovixJS server is via `createApplication` (an alias of `createNodeHttpApplication`) from `@rovixjs/node`.
 
 **File:** `src/quick-start.ts`
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 
 const app = createApplication({
   bodyParser: true,
@@ -88,9 +88,33 @@ curl -s "http://127.0.0.1:3000/users/42?role=admin"
 
 ### Expected Output
 
-```json
+```text
 {"framework":"RovixJS","message":"Hello from your first RovixJS endpoint!"}
 {"userId":"42","role":"admin"}
+```
+
+### Pure JavaScript (Node.js ESM `.mjs`) Quick Start
+
+RovixJS builds cleanly for plain Node.js ESM JavaScript without a TypeScript compiler step (`VISION-006`):
+
+**File:** `src/quick-start.mjs`
+
+```js
+import assert from "node:assert/strict";
+import { createApplication } from "@rovixjs/node";
+
+const app = createApplication({ bodyParser: true });
+
+app.get("/hello", (ctx) => ctx.json({ runtime: "javascript-esm", ok: true }));
+
+const addr = await app.listen(0, "127.0.0.1");
+try {
+  const res = await fetch(`http://${addr.host}:${String(addr.port)}/hello`);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { runtime: "javascript-esm", ok: true });
+} finally {
+  await app.shutdown();
+}
 ```
 
 ---
@@ -99,14 +123,14 @@ curl -s "http://127.0.0.1:3000/users/42?role=admin"
 
 Two functions share the name `createApplication` in RovixJS—choosing the right package is important:
 
-| Package                  | Exported Function                                 | Starts HTTP Server? | Configuration Required? |
-| :----------------------- | :------------------------------------------------ | :------------------ | :---------------------- |
-| `@rovixjs-internal/node` | `createApplication` (`createNodeHttpApplication`) | **Yes** (`listen`)  | No (defaults provided)  |
-| `@rovixjs-internal/core` | `createApplication`                               | No (engine-free)    | **Yes**                 |
+| Package         | Exported Function                                 | Starts HTTP Server? | Configuration Required? |
+| :-------------- | :------------------------------------------------ | :------------------ | :---------------------- |
+| `@rovixjs/node` | `createApplication` (`createNodeHttpApplication`) | **Yes** (`listen`)  | No (defaults provided)  |
+| `@rovixjs/core` | `createApplication`                               | No (engine-free)    | **Yes**                 |
 
-For web APIs, import `createApplication` from `@rovixjs-internal/node`.
+For web APIs, import `createApplication` from `@rovixjs/node`.
 
-### `createApplication` (from `@rovixjs-internal/node`)
+### `createApplication` (from `@rovixjs/node`)
 
 Creates a Node.js HTTP application combining Core lifecycle/DI ownership, precompiled routing, RFC 7807 error handling, and graceful socket drain.
 
@@ -121,7 +145,7 @@ export function createNodeHttpApplication<T = unknown>(
   - `configuration` (`ConfigurationDefinition<T>`, optional): Validated configuration snapshot schema (defaults to an empty object configuration).
   - `features` (`readonly FeatureDefinition[]`, optional): Feature modules providing scoped DI services and feature routes.
   - `providers` (`readonly (ClassConstructor | ProviderDefinition)[]`, optional): Top-level DI providers.
-  - `observability` (`RouteMiddleware | HttpMiddleware`, optional): Telemetry middleware returned by `observability()` from `@rovixjs-internal/observability`.
+  - `observability` (`RouteMiddleware | HttpMiddleware`, optional): Telemetry middleware returned by `observability()` from `@rovixjs/observability`.
   - `shutdownTimeoutMs` (`number`, default: `10_000`): Graceful shutdown deadline in milliseconds.
 - **Returns**: Frozen `NodeHttpApplication<T>` instance exposing fluent route registration (`get`, `post`, `put`, `patch`, `delete`, `group`, `use`, `controller`), lifecycle methods (`initialize`, `listen`, `shutdown`, `close`), and in-memory request dispatch (`handle`).
 
@@ -134,7 +158,7 @@ export function createNodeHttpApplication<T = unknown>(
 **File:** `src/echo-app.ts`
 
 ```ts
-import { BadRequestError, createApplication } from "@rovixjs-internal/node";
+import { BadRequestError, createApplication } from "@rovixjs/node";
 
 interface GreetingInput {
   readonly name?: unknown;
@@ -167,14 +191,14 @@ export function buildEchoApp() {
 }
 ```
 
-Throwing `BadRequestError` is automatically caught by `@rovixjs-internal/node`'s default `createHttpErrorHandler` and formatted as RFC 7807 `application/problem+json` with status `400`.
+Throwing `BadRequestError` is automatically caught by `@rovixjs/node`'s default `createHttpErrorHandler` and formatted as RFC 7807 `application/problem+json` with status `400`.
 
-### Example 2: Scaffolding a New Project with `create-rovixjs`
+### Example 2: Scaffolding a New Project with `rovixjs`
 
 If you want a complete directory layout, `tsconfig.json`, tests, and observability wired upfront, scaffold a starter project with the zero-dependency generator:
 
 ```sh
-npx create-rovixjs my-service --starter minimal --yes
+npx rovixjs@latest my-service --starter minimal --yes
 ```
 
 See the [CLI & Project Generator Guide](../architecture/cli.md) for interactive prompts, Drizzle/Prisma/Mongoose starters, and `rovix generate` commands.
@@ -209,7 +233,7 @@ Complete these exercises before opening the solutions.
 **Solution 1 (`src/exercises/ex1-status.ts`):**
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 
 const app = createApplication();
 
@@ -236,7 +260,7 @@ await app.shutdown();
 **Solution 2 (`src/exercises/ex2-notes.ts`):**
 
 ```ts
-import { NotFoundError, createApplication } from "@rovixjs-internal/node";
+import { NotFoundError, createApplication } from "@rovixjs/node";
 
 const notes = new Map([
   ["1", { id: "1", title: "Read Getting Started" }],
@@ -279,7 +303,7 @@ Build a small, self-contained HTTP API supporting:
 ### 2. Requirements & Setup
 
 - Node.js 20+ and TypeScript 5+
-- Dependencies: `@rovixjs-internal/node` (or run directly inside the RovixJS monorepo)
+- Dependencies: `@rovixjs/node` (or run directly inside the RovixJS monorepo)
 
 ### 3. Directory Structure
 
@@ -295,7 +319,7 @@ greeting-api/
 **File:** `src/greeting.routes.ts`
 
 ```ts
-import { BadRequestError, type RouteRegistry } from "@rovixjs-internal/node";
+import { BadRequestError, type RouteRegistry } from "@rovixjs/node";
 
 interface CreateGreetingPayload {
   readonly name?: unknown;
@@ -351,7 +375,7 @@ export function registerGreetingRoutes(routes: RouteRegistry): void {
 **File:** `src/main.ts`
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 
 import { registerGreetingRoutes } from "./greeting.routes.js";
 
@@ -410,7 +434,7 @@ Running `src/main.ts` outputs structured JSON responses for every endpoint, incl
 | `LifecycleStateError` when adding a route             | Calling `app.get(...)` after `await app.listen(...)` or `initialize()`.    | Register all routes and middleware before calling `listen()` or `initialize()`.                                                                   |
 | `ctx.body` is `undefined` or `ctx.readJson()` throws  | Omitted `bodyParser: true`, missing JSON `content-type`, or empty/bad JSON | Enable `bodyParser: true` in `createApplication` or call `await ctx.readJson()` on requests with valid JSON and `content-type: application/json`. |
 | TypeScript `ERR_MODULE_NOT_FOUND` on relative imports | Missing `.js` extension in ESM import (`"./greeting.routes"`).             | Always include `.js` in relative TypeScript imports (`"./greeting.routes.js"`).                                                                   |
-| `createApplication` complains `configuration` missing | Imported `createApplication` from `@rovixjs-internal/core` by mistake.     | Import `createApplication` from `@rovixjs-internal/node` for HTTP servers.                                                                        |
+| `createApplication` complains `configuration` missing | Imported `createApplication` from `@rovixjs/core` by mistake.              | Import `createApplication` from `@rovixjs/node` for HTTP servers.                                                                                 |
 
 ---
 

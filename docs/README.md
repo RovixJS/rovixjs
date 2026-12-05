@@ -5,7 +5,7 @@ Welcome to the official framework documentation and structured developer learnin
 Every guide here follows the [RovixJS Documentation Learning Standard](./development/documentation-standards.md): **Learn → Understand → Explore API → Practice → Build → Verify**. Rather than merely summarizing signatures, each topic pairs accurate TypeScript contracts with independent function/class examples, progressive exercises, and a cohesive mini-project.
 
 > [!NOTE]
-> **Workspace Package Naming**: Within this monorepo, framework packages are currently private workspace packages scoped under `@rovixjs-internal/*` (plus unscoped `create-rovixjs`), and code examples use those exact workspace imports so they typecheck and run directly inside the repository. When the framework publishes to npm, consumer projects will target the `@rovixjs/*` scope (see [Project Status](../PROJECT_STATUS.md)).
+> **Public Package Naming & Version**: Framework packages are published under `@rovixjs/*` at `0.1.0`; the unscoped `rovixjs` initializer is `0.1.1`. All documentation examples use those exact public npm imports. See [Documentation Versioning & Compatibility](./VERSIONING.md) and [Project Status](../PROJECT_STATUS.md).
 
 ---
 
@@ -30,7 +30,7 @@ Every guide here follows the [RovixJS Documentation Learning Standard](./develop
 Build mental models first, run a real HTTP endpoint, and practice generating clean project scaffolding.
 
 1. [Getting Started with RovixJS](./guides/getting-started.md) — Architecture fit, first HTTP application, and **Greeting API** mini-project.
-2. [CLI & Project Generator Reference](./architecture/cli.md) — Scaffolding Minimal, Drizzle, Prisma, and Mongoose apps with `create-rovixjs` and `rovix generate`.
+2. [CLI & Project Generator Reference](./architecture/cli.md) — Scaffolding Minimal, Drizzle, Prisma, and Mongoose apps with `rovixjs` and `rovix generate`.
 3. [Routing and Middleware](./guides/routing-and-middleware.md) — Radix tries, params, query parsing, middleware composition, and **Product Catalog API**.
 
 ### 2. Core Concepts Path
@@ -47,22 +47,23 @@ Understand the runtime foundations before wiring complex features.
 
 Every package maintains its own standalone README with Quick Start, exported API overview, independent examples, exercises, and troubleshooting:
 
-| Package                           | Purpose                                                              | Reference                                                    |
-| :-------------------------------- | :------------------------------------------------------------------- | :----------------------------------------------------------- |
-| `@rovixjs-internal/core`          | Lifecycle, DI containers, providers, features, config, errors        | [Core README](../packages/core/README.md)                    |
-| `@rovixjs-internal/http`          | Transport-neutral HTTP contracts, response helpers, errors, body     | [HTTP README](../packages/http/README.md)                    |
-| `@rovixjs-internal/router`        | Precompiled radix-trie router, `RouteContext`, controllers           | [Router README](../packages/router/README.md)                |
-| `@rovixjs-internal/node`          | `node:http` server adapter, socket drain, `createApplication`        | [Node README](../packages/node/README.md)                    |
-| `@rovixjs-internal/validation`    | Standard Schema v1 & custom validation middleware, `ValidationError` | [Validation README](../packages/validation/README.md)        |
-| `@rovixjs-internal/security`      | Security headers, CORS, CSRF, CIDR proxy trust, rate limit           | [Security README](../packages/security/README.md)            |
-| `@rovixjs-internal/database`      | ORM-agnostic contracts, registry, health checks, mock adapter        | [Database README](../packages/database/README.md)            |
-| `@rovixjs-internal/db-prisma`     | Native `PrismaClient` lifecycle & health adapter (`ADR-017`)         | [Prisma Adapter README](../packages/db-prisma/README.md)     |
-| `@rovixjs-internal/db-drizzle`    | Native Drizzle client lifecycle & pool teardown (`ADR-017`)          | [Drizzle Adapter README](../packages/db-drizzle/README.md)   |
-| `@rovixjs-internal/db-mongoose`   | Isolated `createConnection()` & model registration (`ADR-017`)       | [Mongoose Adapter README](../packages/db-mongoose/README.md) |
-| `@rovixjs-internal/logger-pino`   | Pino child loggers, request IDs, error serialization, redaction      | [Logger Pino README](../packages/logger-pino/README.md)      |
-| `@rovixjs-internal/observability` | W3C trace context, spans, metrics registry, Prometheus export        | [Observability README](../packages/observability/README.md)  |
-| `create-rovixjs`                  | Zero-dependency interactive & CI project starter generator           | [Starter CLI README](../packages/create-rovixjs/README.md)   |
-| `@rovixjs-internal/cli`           | Code generators (`rovix generate`) & `rovix doctor` diagnostics      | [CLI README](../packages/cli/README.md)                      |
+| Package                  | Purpose                                                              | Reference                                                    |
+| :----------------------- | :------------------------------------------------------------------- | :----------------------------------------------------------- |
+| `@rovixjs/core`          | Lifecycle, DI containers, providers, features, config, errors        | [Core README](../packages/core/README.md)                    |
+| `@rovixjs/http`          | Transport-neutral HTTP contracts, response helpers, errors, body     | [HTTP README](../packages/http/README.md)                    |
+| `@rovixjs/router`        | Precompiled radix-trie router, `RouteContext`, controllers           | [Router README](../packages/router/README.md)                |
+| `@rovixjs/node`          | `node:http` server adapter, socket drain, `createApplication`        | [Node README](../packages/node/README.md)                    |
+| `@rovixjs/validation`    | Standard Schema v1 & custom validation middleware, `ValidationError` | [Validation README](../packages/validation/README.md)        |
+| `@rovixjs/security`      | Security headers, CORS, CSRF, CIDR proxy trust, rate limit           | [Security README](../packages/security/README.md)            |
+| `@rovixjs/database`      | ORM-agnostic contracts, registry, health checks, mock adapter        | [Database README](../packages/database/README.md)            |
+| `@rovixjs/db-prisma`     | Native `PrismaClient` lifecycle & health adapter (`ADR-017`)         | [Prisma Adapter README](../packages/db-prisma/README.md)     |
+| `@rovixjs/db-drizzle`    | Native Drizzle client lifecycle & pool teardown (`ADR-017`)          | [Drizzle Adapter README](../packages/db-drizzle/README.md)   |
+| `@rovixjs/db-mongoose`   | Isolated `createConnection()` & model registration (`ADR-017`)       | [Mongoose Adapter README](../packages/db-mongoose/README.md) |
+| `@rovixjs/logger-pino`   | Pino child loggers, request IDs, error serialization, redaction      | [Logger Pino README](../packages/logger-pino/README.md)      |
+| `@rovixjs/observability` | W3C trace context, spans, metrics registry, Prometheus export        | [Observability README](../packages/observability/README.md)  |
+| `@rovixjs/testing`       | Test app harness, request injection, fakes, conformance suites       | [Testing README](../packages/testing/README.md)              |
+| `rovixjs`                | Zero-dependency interactive & CI project starter generator           | [Starter CLI README](../packages/rovixjs/README.md)          |
+| `@rovixjs/cli`           | Application runner (`rovix start`), build, generators & doctor       | [CLI README](../packages/cli/README.md)                      |
 
 ### 4. Practical Tutorials and Mini-Projects
 
@@ -87,24 +88,24 @@ Every guide ends with a cohesive, self-contained mini-project that builds on rea
 
 ### 5. Database Path
 
-RovixJS enforces `ADR-017`: no artificial repository facade or proprietary query builder. You work directly with Prisma, Drizzle, or Mongoose native clients while `@rovixjs-internal/database` manages startup initialization, health checks, rollback, redaction, and reverse shutdown.
+RovixJS enforces `ADR-017`: no artificial repository facade or proprietary query builder. You work directly with Prisma, Drizzle, or Mongoose native clients while `@rovixjs/database` manages startup initialization, health checks, rollback, redaction, and reverse shutdown.
 
 1. [Database Integration Guide](./guides/database.md) — Architecture, tokens, `DatabaseRegistry`, health checks, and runnable mock workflows.
 2. ORM-Specific Package References:
-   - [Drizzle Adapter (`@rovixjs-internal/db-drizzle`)](../packages/db-drizzle/README.md)
-   - [Prisma Adapter (`@rovixjs-internal/db-prisma`)](../packages/db-prisma/README.md)
-   - [Mongoose Adapter (`@rovixjs-internal/db-mongoose`)](../packages/db-mongoose/README.md)
-   - [Core Database Contracts (`@rovixjs-internal/database`)](../packages/database/README.md)
+   - [Drizzle Adapter (`@rovixjs/db-drizzle`)](../packages/db-drizzle/README.md)
+   - [Prisma Adapter (`@rovixjs/db-prisma`)](../packages/db-prisma/README.md)
+   - [Mongoose Adapter (`@rovixjs/db-mongoose`)](../packages/db-mongoose/README.md)
+   - [Core Database Contracts (`@rovixjs/database`)](../packages/database/README.md)
 
 ### 6. CLI Path
 
 1. [CLI & Project Generator Guide](./architecture/cli.md) — Full command flags, dual functional/class generator modes, JSON plan automation, and five complete tutorials.
-2. [`create-rovixjs` Package README](../packages/create-rovixjs/README.md) — Starter selection (`minimal`, `prisma`, `drizzle`, `mongoose`), atomic staging safety, and exit codes.
-3. [`@rovixjs-internal/cli` Package README](../packages/cli/README.md) — Resource generators (`controller`, `service`, `repository`, `middleware`, `guard`, `validator`, `route`, `feature`) and `rovix doctor`.
+2. [`rovixjs` Package README](../packages/rovixjs/README.md) — Starter selection (`minimal`, `prisma`, `drizzle`, `mongoose`), atomic staging safety, and exit codes.
+3. [`@rovixjs/cli` Package README](../packages/cli/README.md) — Resource generators (`controller`, `service`, `repository`, `middleware`, `guard`, `validator`, `route`, `feature`) and `rovix doctor`.
 
 ### 7. Advanced Topics Path
 
-1. [Validation (`@rovixjs-internal/validation`)](./guides/validation.md) — Standard Schema v1 (`~standard`) duck-typing, non-destructive `WeakMap` storage, and field-level `invalidParams`.
+1. [Validation (`@rovixjs/validation`)](./guides/validation.md) — Standard Schema v1 (`~standard`) duck-typing, non-destructive `WeakMap` storage, and field-level `invalidParams`.
 2. [Request Body & Multipart Parsing](./architecture/body-parsing.md) — Streaming size caps, lazy `ctx.readJson()` / `ctx.readMultipart()`, filename sanitization, and `bodyParser()` caching.
 3. [Security & Defense in Depth](./guides/security.md) — Security headers, strict CORS, double-submit CSRF (`timingSafeEqual`), CIDR proxy trust, sliding-window rate limits, and edge DDoS boundaries.
 4. [Logging and Observability](./guides/logging-and-observability.md) & [Observability Deep Dive](./architecture/observability.md) — Pino child loggers, W3C `traceparent`, AsyncLocalStorage context, Prometheus histograms/counters.
@@ -116,6 +117,7 @@ RovixJS enforces `ADR-017`: no artificial repository facade or proprietary query
 ## Architecture Governance & History
 
 - [Agent & Engineering Rules](../AGENTS.md)
+- [Documentation Versioning & Compatibility](./VERSIONING.md)
 - [Architecture Overview](./architecture/ARCHITECTURE.md)
 - [Architecture Decision Records Index](./architecture/DECISIONS.md)
 - [Project Status](../PROJECT_STATUS.md) and [Roadmap](../ROADMAP.md)

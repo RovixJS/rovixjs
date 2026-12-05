@@ -10,52 +10,51 @@
 
 ## 1. Scope & Purpose
 
-This document defines the formal API contract between the RovixJS backend framework packages (`@rovixjs-internal/core`, `@rovixjs-internal/http`, `@rovixjs-internal/router`, `@rovixjs-internal/node`, `@rovixjs-internal/security`) and the official RovixJS website application (`rovixjs-website`).
+This document defines the formal API contract between the RovixJS backend framework packages (`@rovixjs/core`, `@rovixjs/http`, `@rovixjs/router`, `@rovixjs/node`, `@rovixjs/security`) and the official RovixJS website application (`rovixjs-website`).
 
 Any implementation inside `rovixjs-website` must adhere strictly to the contracts defined herein.
 
 ---
 
-## 2. HTTP Engine Contracts (`@rovixjs-internal/http`)
+## 2. HTTP Engine Contracts (`@rovixjs/http`)
 
 RovixJS provides transport-neutral HTTP representations that decouple the request/response lifecycle from any specific runtime or socket interface.
 
 ### 2.1 `HttpRequest` Interface
 
 ```ts
-export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS" | "HEAD";
+export type HttpRequestHeaderValue = string | readonly string[] | undefined;
 
 export interface HttpRequest {
-  readonly id: string; // Unique correlation ID (UUIDv4)
-  readonly method: HttpMethod;
-  readonly url: string; // Full relative path including query (e.g., "/docs/routing?search=wildcard")
-  readonly headers: Readonly<Record<string, string | string[] | undefined>>;
-  readonly body?: ReadableStream<Uint8Array> | AsyncIterable<Uint8Array> | Uint8Array | string;
-  readonly context: Map<string | symbol, unknown>; // Scoped request metadata
+  readonly body: AsyncIterable<Uint8Array>;
+  readonly headers: Readonly<Record<string, HttpRequestHeaderValue>>;
+  readonly method: string;
+  readonly signal: AbortSignal;
+  readonly url: string;
 }
 ```
 
 #### Key Invariants
 
-- `url` always includes path and query string, but never protocol or host.
-- Header lookups are case-insensitive via internal getter helpers.
-- `context` is preserved throughout middleware and route handler execution.
+- `url` always includes path and query string, never protocol or host.
+- `headers` is frozen with a null prototype (`Object.create(null)`).
+- `body` is a lazy single-consumption async byte stream (`AsyncIterable<Uint8Array>`).
 
-### 2.2 `HttpResponse` Class & Factories
+### 2.2 `HttpResponse` Interface & Response Builders
 
 ```ts
-export interface HttpResponseOptions {
-  status?: number;
-  headers?: Record<string, string>;
-  body?: string | Uint8Array;
+export type HttpResponseHeaderValue = number | string | readonly string[];
+
+export interface HttpResponse {
+  readonly body?: string | Uint8Array;
+  readonly headers?: Readonly<Record<string, HttpResponseHeaderValue>>;
+  readonly statusCode: number;
 }
 
-export class HttpResponse {
-  readonly status: number;
-  readonly headers: Readonly<Record<string, string>>;
-  readonly body?: string | Uint8Array;
-
-  constructor(options?: HttpResponseOptions);
+export interface HttpResponseInit {
+  readonly headers?:
+    Readonly<Record<string, HttpResponseHeaderValue>> | Record<string, HttpResponseHeaderValue>;
+  readonly statusCode?: number;
 }
 ```
 
@@ -63,91 +62,81 @@ export class HttpResponse {
 
 ```ts
 // 1. HTML Response (Used for SSR pages and HTML error templates)
-export function createHtmlResponse(
-  html: string,
-  status: number = 200,
-  headers: Record<string, string> = {},
-): HttpResponse;
+export function htmlResponse(data: string, init?: HttpResponseInit | number): HttpResponse;
 
 // 2. JSON Response (Used for /api/search, /health, /api/benchmarks)
-export function createJsonResponse(
-  data: unknown,
-  status: number = 200,
-  headers: Record<string, string> = {},
-): HttpResponse;
+export function jsonResponse(data: unknown, init?: HttpResponseInit | number): HttpResponse;
 
 // 3. Plain Text Response (Used for /robots.txt, /llms.txt)
-export function createTextResponse(
-  text: string,
-  status: number = 200,
-  headers: Record<string, string> = {},
-): HttpResponse;
+export function textResponse(data: string, init?: HttpResponseInit | number): HttpResponse;
 
 // 4. Empty Response (Used for HEAD requests and 204/304 status)
-export function createEmptyResponse(
-  status: number = 204,
-  headers: Record<string, string> = {},
-): HttpResponse;
+export function emptyResponse(init?: HttpResponseInit | number): HttpResponse;
+
+// Also available on the frozen HttpResponse namespace object (and RouteContext methods):
+// HttpResponse.html(data, init), HttpResponse.json(data, init), HttpResponse.text(data, init), HttpResponse.empty(init)
 ```
 
 #### Response Contract Guarantees
 
-- `createHtmlResponse` automatically sets `content-type: text/html; charset=utf-8`.
-- `createJsonResponse` automatically executes safe serialization and sets `content-type: application/json; charset=utf-8`.
-- `createTextResponse` automatically sets `content-type: text/plain; charset=utf-8`.
-- Header names are normalized to lowercase.
+- `htmlResponse` / `HttpResponse.html` automatically sets `content-type: text/html; charset=utf-8`.
+- `jsonResponse` / `HttpResponse.json` automatically executes `JSON.stringify` and sets `content-type: application/json; charset=utf-8`.
+- `textResponse` / `HttpResponse.text` automatically sets `content-type: text/plain; charset=utf-8`.
+- Header names are normalized to lowercase and validated against CR/LF injection.
 
 ---
 
-## 3. Node.js Server Adapter (`@rovixjs-internal/node`)
+## 3. Node.js Server Adapter (`@rovixjs/node`)
 
-The Node adapter translates raw `node:http` incoming requests into `HttpRequest` and streams `HttpResponse` back to the client socket.
+The Node adapter translates raw `node:http` incoming requests into `NodeHttpRequest` and writes `HttpResponse` back to the client socket.
 
 ### 3.1 Server Configuration (`NodeHttpServerOptions`)
 
 ```ts
 export interface NodeHttpServerOptions {
-  host?: string; // Default: "0.0.0.0"
-  port: number; // e.g., 3000
-  handler: (req: HttpRequest) => Promise<HttpResponse>;
-  drainTimeoutMs?: number; // Default: 10000ms
-  keepAliveTimeoutMs?: number; // Default: 5000ms
+  readonly host?: string; // Default: "127.0.0.1"
+  readonly port?: number; // Default: 3000
+  readonly handler: HttpHandler<NodeHttpRequest>;
+  readonly handleRequestError?: HttpErrorHandler<NodeHttpRequest>;
+  readonly onError?: (cause: unknown) => void;
 }
 
-export interface NodeHttpServer {
-  start(): Promise<void>;
-  stop(): Promise<void>;
-  address(): { address: string; family: string; port: number } | null;
+export interface NodeHttpServerAdapter {
+  listen(override?: HttpServerConfigurationInput): Promise<HttpServerAddress>;
+  close(signal?: AbortSignal): Promise<void>;
+  readonly address: HttpServerAddress | undefined;
+  readonly state: HttpServerState;
 }
 
-export function createNodeHttpServer(options: NodeHttpServerOptions): NodeHttpServer;
+export function createNodeHttpServer(options: NodeHttpServerOptions): NodeHttpServerAdapter;
 ```
 
 ### 3.2 Socket Draining & Graceful Teardown Contract
 
-- On `SIGTERM` / `SIGINT`, `stop()` stops accepting new connections immediately.
-- Existing in-flight requests are granted up to `drainTimeoutMs` (10s default) to complete before hard termination.
+- On `SIGTERM` / `SIGINT`, `close()` stops accepting new connections immediately.
+- Existing in-flight requests are granted up to `shutdownTimeoutMs` (10s default) to complete before hard termination.
 - Zero socket leaks on process restart or hot reload.
 
 ---
 
-## 4. Radix-Tree Routing Contracts (`@rovixjs-internal/router`)
+## 4. Radix-Tree Routing Contracts (`@rovixjs/router`)
 
 ### 4.1 Route Definition
 
 ```ts
-export interface RouterBuilder {
-  use(middleware: MiddlewareHandler): void;
-  get(path: string, handler: RouteHandler): void;
-  post(path: string, handler: RouteHandler): void;
-  put(path: string, handler: RouteHandler): void;
-  delete(path: string, handler: RouteHandler): void;
-  patch(path: string, handler: RouteHandler): void;
+export interface RouteRegistry<TRequest extends HttpRequest = HttpRequest> {
+  use(...middleware: readonly RouteMiddleware<TRequest>[]): RouteRegistry<TRequest>;
+  get(path: string, handler: RouteHandler<TRequest>): RouteRegistry<TRequest>;
+  post(path: string, handler: RouteHandler<TRequest>): RouteRegistry<TRequest>;
+  put(path: string, handler: RouteHandler<TRequest>): RouteRegistry<TRequest>;
+  delete(path: string, handler: RouteHandler<TRequest>): RouteRegistry<TRequest>;
+  patch(path: string, handler: RouteHandler<TRequest>): RouteRegistry<TRequest>;
 }
 
-export function createRouter(configure: (r: RouterBuilder) => void): {
-  handler: (req: HttpRequest) => Promise<HttpResponse>;
-};
+export function createRouter<TRequest extends HttpRequest = HttpRequest>(
+  configure: (r: RouteRegistry<TRequest>) => void,
+  options?: RouterOptions<TRequest>,
+): HttpRouter<TRequest>;
 ```
 
 ### 4.2 Pattern Matching & Precedence Rules
@@ -155,69 +144,64 @@ export function createRouter(configure: (r: RouterBuilder) => void): {
 | Pattern Type           | Syntax Example            | Matching Precedence | Resolution Context                      |
 | :--------------------- | :------------------------ | :------------------ | :-------------------------------------- |
 | **Exact Static**       | `/health`, `/docs`        | 1 (Highest)         | Exact path match                        |
-| **Named Param**        | `/docs/:section/:topic`   | 2 (Intermediate)    | Injected into `req.context` as `params` |
+| **Named Param**        | `/docs/:section/:topic`   | 2 (Intermediate)    | Injected into `ctx.params` (`getParam`) |
 | **Catch-All Wildcard** | `/*path`, `/assets/*path` | 3 (Lowest Fallback) | Matched remaining tail path             |
 
 ### 4.3 Trailing Slash & Canonical Normalization
 
 - `/docs/routing` and `/docs/routing/` are normalized to avoid duplicate content penalties.
-- Wildcard `/*path` catches root `/` when configured as fallback.
+- Wildcard `/*path` catches root `/` when configured alongside `"/"`.
 
 ---
 
-## 5. Security & Protection Contracts (`@rovixjs-internal/security`)
+## 5. Security & Protection Contracts (`@rovixjs/security`)
 
 ### 5.1 Security Headers
 
 ```ts
 export interface SecurityHeadersOptions {
-  contentSecurityPolicy?: {
-    directives: Record<string, string[]>;
-  };
-  frameOptions?: "DENY" | "SAMEORIGIN";
-  contentTypeOptions?: "nosniff";
-  referrerPolicy?: string;
-  xssProtection?: string;
-  strictTransportSecurity?: {
-    maxAge: number;
-    includeSubDomains?: boolean;
-    preload?: boolean;
-  };
+  readonly contentSecurityPolicy?: ContentSecurityPolicyOptions | false;
+  readonly frameOptions?: "DENY" | "SAMEORIGIN" | false;
+  readonly xContentTypeOptions?: "nosniff" | false;
+  readonly referrerPolicy?: string | false;
+  readonly strictTransportSecurity?: StrictTransportSecurityOptions | false;
 }
 
-export function createSecurityHeadersMiddleware(
+export function securityHeaders<TContext = unknown>(
   options?: SecurityHeadersOptions,
-): MiddlewareHandler;
+): HttpMiddleware<TContext, HttpResponse>;
 ```
 
 #### Approved Production CSP for `rovixjs.com`
 
 ```ts
-{
-  'default-src': ["'self'"],
-  'script-src': ["'self'", "'unsafe-inline'"], // unsafe-inline required for React hydration state
-  'style-src': ["'self'", "'unsafe-inline'"],  // Tailwind CSS styling
-  'img-src': ["'self'", "data:", "https:"],
-  'font-src': ["'self'"],
-  'connect-src': ["'self'"],
-  'object-src': ["'none'"],
-  'base-uri': ["'self'"],
-  'form-action': ["'self'"],
-  'frame-ancestors': ["'none'"]
-}
+export const APPROVED_PRODUCTION_CSP_DIRECTIVES = {
+  "default-src": ["'self'"],
+  "script-src": ["'self'", "'unsafe-inline'"], // Or per-request CSP nonce
+  "style-src": ["'self'", "'unsafe-inline'"],
+  "img-src": ["'self'", "data:", "https:"],
+  "font-src": ["'self'"],
+  "connect-src": ["'self'"],
+  "object-src": ["'none'"],
+  "base-uri": ["'self'"],
+  "form-action": ["'self'"],
+  "frame-ancestors": ["'none'"],
+} as const;
 ```
 
 ### 5.2 Rate Limiting Contract
 
 ```ts
-export interface RateLimiterOptions {
-  windowMs: number; // e.g., 60_000 (1 minute)
-  max: number; // Maximum allowed requests within window
-  keyGenerator?: (req: HttpRequest) => string; // Default: client IP
-  message?: string; // RFC 7807 response on 429
+export interface RateLimitOptions<TContext = unknown> {
+  readonly windowMs?: number; // Default: 60_000 (1 minute)
+  readonly maxRequests?: number; // Maximum allowed requests within window
+  readonly keyGenerator?: (context: TContext) => string; // Default: resolved client IP
+  readonly store?: RateLimitStore;
 }
 
-export function createRateLimiterMiddleware(options: RateLimiterOptions): MiddlewareHandler;
+export function rateLimit<TContext = unknown>(
+  options?: RateLimitOptions<TContext>,
+): HttpMiddleware<TContext, HttpResponse>;
 ```
 
 When rate limit is exceeded:
@@ -231,7 +215,7 @@ When rate limit is exceeded:
 
 ### 6.1 Route Inventory
 
-```
+```text
 +-----------------------------------------------------------------------------------------------+
 | Route Catalog                                                                                 |
 +----------------------+--------+------------------------+-------------------+------------------+
@@ -307,7 +291,7 @@ Accept: application/json
 
 The website employs a split error handling strategy based on request intent:
 
-```
+```text
                                   +-------------------+
                                   |   Error Occurred  |
                                   +---------+---------+

@@ -22,7 +22,7 @@ import type {
   HttpRequest,
   HttpResponse,
   HttpResponseHeaderValue,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";
 
 export interface ObservabilityManager {
   readonly tracer: Tracer;

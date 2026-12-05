@@ -207,38 +207,36 @@ importers:
 
   packages/core: {}
 
-  packages/create-rovixjs: {}
-
   packages/database:
     dependencies:
-      '@rovixjs-internal/core':
+      '@rovixjs/core':
         specifier: workspace:*
         version: link:../core
 
   packages/db-drizzle:
     dependencies:
-      '@rovixjs-internal/core':
+      '@rovixjs/core':
         specifier: workspace:*
         version: link:../core
-      '@rovixjs-internal/database':
+      '@rovixjs/database':
         specifier: workspace:*
         version: link:../database
 
   packages/db-mongoose:
     dependencies:
-      '@rovixjs-internal/core':
+      '@rovixjs/core':
         specifier: workspace:*
         version: link:../core
-      '@rovixjs-internal/database':
+      '@rovixjs/database':
         specifier: workspace:*
         version: link:../database
 
   packages/db-prisma:
     dependencies:
-      '@rovixjs-internal/core':
+      '@rovixjs/core':
         specifier: workspace:*
         version: link:../core
-      '@rovixjs-internal/database':
+      '@rovixjs/database':
         specifier: workspace:*
         version: link:../database
 
@@ -246,96 +244,119 @@ importers:
 
   packages/logger-pino:
     dependencies:
-      '@rovixjs-internal/core':
+      '@rovixjs/core':
         specifier: workspace:*
         version: link:../core
-      '@rovixjs-internal/http':
+      '@rovixjs/http':
         specifier: workspace:*
         version: link:../http
 
   packages/node:
     dependencies:
-      '@rovixjs-internal/core':
+      '@rovixjs/core':
         specifier: workspace:*
         version: link:../core
-      '@rovixjs-internal/http':
+      '@rovixjs/http':
         specifier: workspace:*
         version: link:../http
-      '@rovixjs-internal/router':
+      '@rovixjs/router':
         specifier: workspace:*
         version: link:../router
 
   packages/observability:
     dependencies:
-      '@rovixjs-internal/core':
+      '@rovixjs/core':
         specifier: workspace:*
         version: link:../core
-      '@rovixjs-internal/http':
+      '@rovixjs/http':
         specifier: workspace:*
         version: link:../http
 
   packages/router:
     dependencies:
-      '@rovixjs-internal/http':
+      '@rovixjs/http':
         specifier: workspace:*
         version: link:../http
+
+  packages/rovixjs: {}
 
   packages/security:
     dependencies:
-      '@rovixjs-internal/http':
+      '@rovixjs/http':
         specifier: workspace:*
         version: link:../http
 
+  packages/testing:
+    dependencies:
+      '@rovixjs/core':
+        specifier: workspace:*
+        version: link:../core
+      '@rovixjs/database':
+        specifier: workspace:*
+        version: link:../database
+      '@rovixjs/http':
+        specifier: workspace:*
+        version: link:../http
+      '@rovixjs/node':
+        specifier: workspace:*
+        version: link:../node
+      '@rovixjs/router':
+        specifier: workspace:*
+        version: link:../router
+
   packages/validation:
     dependencies:
-      '@rovixjs-internal/http':
+      '@rovixjs/http':
         specifier: workspace:*
         version: link:../http
 
   tooling/esm-consumer:
     dependencies:
-      '@rovixjs-internal/cli':
+      '@rovixjs/cli':
         specifier: workspace:*
         version: link:../../packages/cli
-      '@rovixjs-internal/core':
+      '@rovixjs/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@rovixjs-internal/database':
+      '@rovixjs/database':
         specifier: workspace:*
         version: link:../../packages/database
-      '@rovixjs-internal/db-drizzle':
+      '@rovixjs/db-drizzle':
         specifier: workspace:*
         version: link:../../packages/db-drizzle
-      '@rovixjs-internal/db-mongoose':
+      '@rovixjs/db-mongoose':
         specifier: workspace:*
         version: link:../../packages/db-mongoose
-      '@rovixjs-internal/db-prisma':
+      '@rovixjs/db-prisma':
         specifier: workspace:*
         version: link:../../packages/db-prisma
-      '@rovixjs-internal/http':
+      '@rovixjs/http':
         specifier: workspace:*
         version: link:../../packages/http
-      '@rovixjs-internal/logger-pino':
+      '@rovixjs/logger-pino':
         specifier: workspace:*
         version: link:../../packages/logger-pino
-      '@rovixjs-internal/node':
+      '@rovixjs/node':
         specifier: workspace:*
         version: link:../../packages/node
-      '@rovixjs-internal/observability':
+      '@rovixjs/observability':
         specifier: workspace:*
         version: link:../../packages/observability
-      '@rovixjs-internal/router':
+      '@rovixjs/router':
         specifier: workspace:*
         version: link:../../packages/router
-      '@rovixjs-internal/security':
+      '@rovixjs/security':
         specifier: workspace:*
         version: link:../../packages/security
-      '@rovixjs-internal/validation':
+      '@rovixjs/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@rovixjs/validation':
         specifier: workspace:*
         version: link:../../packages/validation
-      create-rovixjs:
+      rovixjs:
         specifier: workspace:*
-        version: link:../../packages/create-rovixjs
+        version: link:../../packages/rovixjs
 
 packages:
 

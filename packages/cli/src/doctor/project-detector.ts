@@ -24,7 +24,7 @@ export async function detectProject(
       file: targetDir,
       message: `No package.json found in "${targetDir}" or any parent directory.`,
       remediation:
-        "Ensure you are running 'rovix' inside a valid project directory or initialize a new project with 'npx create-rovixjs'.",
+        "Ensure you are running 'rovix' inside a valid project directory or initialize a new project with 'npx rovixjs'.",
       status: "error",
       title: "Project Root Detection",
     });

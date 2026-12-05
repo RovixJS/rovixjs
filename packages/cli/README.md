@@ -10,7 +10,7 @@ For step-by-step end-to-end tutorials (scaffolding, database setup, building a c
 
 ## 1. Installation
 
-Scaffolded projects created by [`create-rovixjs`](../create-rovixjs/README.md) already include `@rovixjs/cli` (or `@rovixjs-internal/cli`) in `devDependencies` and a `"generate": "rovix"` script.
+Scaffolded projects created by [`rovixjs`](../rovixjs/README.md) already include `@rovixjs/cli` in `devDependencies` and a `"generate": "rovix"` script.
 
 To install it manually in an existing project:
 
@@ -54,12 +54,16 @@ yarn generate <command> [options]
 
 ## 3. Available Commands
 
-| Command                                  | Alias                             | Description                                                                                             |
-| :--------------------------------------- | :-------------------------------- | :------------------------------------------------------------------------------------------------------ |
-| `rovix generate <type> <name> [options]` | `rovix g <type> <name> [options]` | Scaffold a controller, route, service, repository, middleware, guard, validator, or feature             |
-| `rovix doctor [options]`                 | —                                 | Audit project root, dependencies, `tsconfig.json`, environment templates, directory layout, and runtime |
-| `rovix help`                             | `--help`, `-h`                    | Display main CLI help                                                                                   |
-| `rovix version`                          | `--version`, `-v`                 | Display installed CLI version (`rovix v0.0.0`)                                                          |
+| Command                                  | Alias                             | Description                                                                                               |
+| :--------------------------------------- | :-------------------------------- | :-------------------------------------------------------------------------------------------------------- |
+| `rovix start [options]`                  | —                                 | Start the application in development, watch, debug, or production (`--prod`) mode                         |
+| `rovix build [options]`                  | —                                 | Compile the application for production via TypeScript (`tsc`) or configured `buildScripts`                |
+| `rovix generate <type> <name> [options]` | `rovix g <type> <name> [options]` | Scaffold a controller, route, service, repository, middleware, guard, validator, or feature               |
+| `rovix doctor [options]`                 | —                                 | Audit project root, dependencies, `tsconfig.json`, environment templates, directory layout, and runtime   |
+| `rovix inspect [options]`                | —                                 | Statically scan workspace routes, features, DI tokens, components, and diagnostics without executing code |
+| `rovix protocol [options]`               | —                                 | Output CLI protocol version (`v1.0.0`), commands, generator types, and IDE integration capabilities       |
+| `rovix help`                             | `--help`, `-h`                    | Display main CLI help                                                                                     |
+| `rovix version`                          | `--version`, `-v`                 | Display installed CLI version (`rovix v0.1.0`)                                                            |
 
 ---
 
@@ -280,7 +284,7 @@ pnpm exec rovix doctor --json
 2. **Dependency Consistency:** Checks required runtime packages (`core`, `node`, `router`), scope consistency (`@rovixjs` vs `@rovixjs-internal`), optional database adapters (`db-prisma`, `db-drizzle`, `db-mongoose`), observability (`observability`), logging (`logger-pino` + `pino`), security, and validation.
 3. **Configuration:** Validates `tsconfig.json` (`strict: true`, `NodeNext`/`Node16`/`ESNext` module target) and presence of `.env.example` / `.env` without reading secret values.
 4. **Project Structure:** Checks for `src/`, an application entry point (`src/server.ts`, `src/app.ts`, or `src/index.ts`), and `src/features/`.
-5. **Runtime Environment:** Checks Node.js version compatibility (`>= 18.3.0`), active package manager, and TypeScript dependency declaration.
+5. **Runtime Environment:** Checks Node.js version compatibility (`>= 20.18.0`), active package manager, and TypeScript dependency declaration.
 
 ### Output Categories & Exit Codes
 
@@ -292,7 +296,25 @@ pnpm exec rovix doctor --json
 
 ---
 
-## 6. Security & Safety
+## 6. Static Workspace Inspection & JSON Protocol (`rovix inspect`, `rovix protocol`)
+
+`rovix inspect` statically scans `.ts`, `.mts`, `.js`, and `.mjs` source files under `src/` (falling back to the project root when `src/` does not exist) without importing or executing any application code:
+
+```bash
+pnpm exec rovix inspect
+pnpm exec rovix inspect --cwd ./my-api --max-files 500 --json
+pnpm exec rovix protocol --json
+```
+
+### Inspection & Protocol Capabilities
+
+- **Zero Code Execution:** Reads source files statically; ignores `node_modules`, `dist`, `.git`, `coverage`, `.artifacts`, and symbolic links.
+- **Discovered Metadata:** Extracts functional routes (`routes.get`, `routes.group`, `app.post`), `defineController` action maps, `defineFeature` definitions, `class XRoute` declarations, `createToken(...)` DI tokens, and `static readonly inject` dependencies.
+- **Versioned Handshake (`v1.0.0`):** `rovix protocol --json` emits `protocolVersion`, `supportedProtocolVersions`, `cliVersion`, `commands`, `generators`, `styles`, and `capabilities` for safe integration with the standalone RovixJS VS Code extension ([RovixJS/rovixjs-vscode](https://github.com/RovixJS/rovixjs-vscode)).
+
+---
+
+## 7. Security & Safety
 
 - **Read-Only Diagnostics:** `rovix doctor` never mutates files or executes network calls.
 - **No Secret Leakage:** `rovix doctor` only checks file existence for `.env` and `.env.example` and never reads or prints credential values.
@@ -302,8 +324,59 @@ pnpm exec rovix doctor --json
 
 ---
 
-## 7. Related Documentation
+## 8. Application Startup & Build (`rovix start`, `rovix build`)
+
+`rovix` manages both development and production application lifecycles cleanly across Windows (PowerShell, CMD, Git Bash), Linux, and macOS:
+
+### Development, Watch, and Debug Modes
+
+```bash
+# Start development server
+pnpm exec rovix start
+
+# Start with debounced file watching & automatic restart
+pnpm exec rovix start --watch
+
+# Start with Node.js inspector bound safely to 127.0.0.1:9229
+pnpm exec rovix start --debug
+pnpm exec rovix start --debug --watch
+
+# Override port, host, or entry file
+pnpm exec rovix start --port 4000 --host 0.0.0.0
+pnpm exec rovix start --inspect=127.0.0.1:9230 --entry src/server.ts
+```
+
+### Production Build & Startup
+
+```bash
+# Compile TypeScript source code to dist/ (add --clean to wipe outDir first)
+pnpm exec rovix build
+pnpm exec rovix build --clean
+
+# Execute compiled production entry point (sets NODE_ENV=production)
+pnpm exec rovix start --prod
+```
+
+### Custom Build & Entry Configuration (`package.json` `"rovix"` or `rovix.config.json`)
+
+Projects using custom bundlers (such as Vite SSR) can declare optional `"rovix"` metadata in `package.json`:
+
+```json
+{
+  "rovix": {
+    "entry": "src/server/main.ts",
+    "prodEntry": "dist/server/main.js",
+    "buildScripts": ["build:client", "build:server"],
+    "watchPaths": ["src"]
+  }
+}
+```
+
+---
+
+## 9. Related Documentation
 
 - [RovixJS CLI Documentation & Practical Tutorials](../../docs/architecture/cli.md)
-- [`create-rovixjs` Initializer README](../create-rovixjs/README.md)
+- [`rovixjs` Initializer README](../rovixjs/README.md)
 - [Phase 09 CLI Architecture (ADR-032)](../../docs/architecture/adr/adr-032-phase-09-cli-architecture.md)
+- [Official CLI Startup & Build (ADR-038)](../../docs/architecture/adr/adr-038-official-cli-application-startup-and-build.md)

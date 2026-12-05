@@ -15,7 +15,8 @@ const packageDirectories = [
   "db-prisma",
   "db-drizzle",
   "db-mongoose",
-  "create-rovixjs",
+  "testing",
+  "rovixjs",
   "cli",
 ] as const;
 
@@ -46,11 +47,14 @@ describe("Phase 02 workspace metadata", () => {
     expect(manifest["repository"]).toBeUndefined();
   });
 
-  it.each(packageDirectories)("defines an explicit private ESM boundary for %s", async (name) => {
+  it.each(packageDirectories)("defines an explicit public ESM boundary for %s", async (name) => {
     const packageRoot = join(workspaceRoot, "packages", name);
     const manifest = await readJsonRecord(join(packageRoot, "package.json"));
 
     expect(manifest).toMatchObject({
+      engines: {
+        node: ">=20.18.0",
+      },
       exports: {
         ".": {
           default: "./dist/index.js",
@@ -58,17 +62,20 @@ describe("Phase 02 workspace metadata", () => {
           types: "./dist/index.d.ts",
         },
       },
-      name: name === "create-rovixjs" ? "create-rovixjs" : `@rovixjs-internal/${name}`,
-      private: true,
+      license: "MIT",
+      name: name === "rovixjs" ? "rovixjs" : `@rovixjs/${name}`,
+      publishConfig: {
+        access: "public",
+      },
       sideEffects: false,
       type: "module",
-      version: "0.0.0",
+      version: name === "rovixjs" ? "0.1.1" : "0.1.0",
     });
-    expect(manifest["engines"]).toBeUndefined();
-    expect(manifest["license"]).toBeUndefined();
-    expect(manifest["repository"]).toBeUndefined();
+    expect(manifest["private"]).toBeUndefined();
+    expect(manifest["repository"]).toBeDefined();
 
     await Promise.all([
+      access(join(packageRoot, "LICENSE")),
       access(join(packageRoot, "README.md")),
       access(join(packageRoot, "src", "index.ts")),
       access(join(packageRoot, "tsconfig.json")),

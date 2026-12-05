@@ -1,6 +1,6 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 
-import { ForbiddenError, type HttpMiddleware, type HttpRequest } from "@rovixjs-internal/http";
+import { ForbiddenError, type HttpMiddleware, type HttpRequest } from "@rovixjs/http";
 
 export interface CsrfCookieOptions {
   readonly domain?: string | undefined;

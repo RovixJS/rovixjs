@@ -18,7 +18,7 @@ Following the architectural audit completed in `docs/audits/WEBSITE_COMPATIBILIT
 | **Repository**   | `RovixJS/rovixjs`                                                                 | `RovixJS/rovixjs-website`                                                         |
 | **Local Path**   | `C:/Users/TONMOY/Documents/rovixjs`                                               | `C:/Users/TONMOY/Documents/rovixjs-website`                                       |
 | **Mission**      | Core engine, DI, HTTP adapter, router, security, database adapters, developer CLI | Official site, documentation engine, React 19 SSR, interactive CLI simulator, SEO |
-| **Runtime Role** | Upstream library provider (`@rovixjs-internal/*` -> `@rovixjs/*`)                 | Production consumer application powered by RovixJS HTTP & Router                  |
+| **Runtime Role** | Upstream library provider (`@rovixjs/*` -> `@rovixjs/*`)                          | Production consumer application powered by RovixJS HTTP & Router                  |
 | **Deployment**   | npm registry release (Phase 13)                                                   | Containerized Node.js service at `https://rovixjs.com`                            |
 
 ### Architectural Decoupling Principles
@@ -38,7 +38,7 @@ Before public npm registry publishing (Phase 13), the website repository consume
 
 ### Strategy Comparison
 
-```
+```text
 +---------------------------------------------------------------------------------------+
 | Distribution Strategy Matrix                                                          |
 +--------------------------+-----------------------+------------------+-----------------+
@@ -69,11 +69,11 @@ The website repository consumes framework packages as `.packages/*.tgz` tarballs
   "private": true,
   "type": "module",
   "dependencies": {
-    "@rovixjs-internal/core": "file:.packages/rovixjs-internal-core-0.0.0.tgz",
-    "@rovixjs-internal/http": "file:.packages/rovixjs-internal-http-0.0.0.tgz",
-    "@rovixjs-internal/router": "file:.packages/rovixjs-internal-router-0.0.0.tgz",
-    "@rovixjs-internal/node": "file:.packages/rovixjs-internal-node-0.0.0.tgz",
-    "@rovixjs-internal/security": "file:.packages/rovixjs-internal-security-0.0.0.tgz"
+    "@rovixjs/core": "^0.1.0",
+    "@rovixjs/http": "^0.1.0",
+    "@rovixjs/router": "^0.1.0",
+    "@rovixjs/node": "^0.1.0",
+    "@rovixjs/security": "^0.1.0"
   }
 }
 ```
@@ -83,27 +83,51 @@ The website repository consumes framework packages as `.packages/*.tgz` tarballs
 Run from the framework root (`c:/Users/TONMOY/Documents/rovixjs`):
 
 ```js
-import { execSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
-const packages = ["core", "http", "router", "node", "security"];
-const targetDir = resolve("..", "rovixjs-website", ".packages");
+const packages = [
+  "core",
+  "http",
+  "router",
+  "node",
+  "validation",
+  "security",
+  "database",
+  "db-prisma",
+  "db-drizzle",
+  "db-mongoose",
+  "logger-pino",
+  "observability",
+  "testing",
+  "rovixjs",
+  "cli",
+];
 
+const targetDir = resolve(
+  process.env["ROVIXJS_PACK_DIR"] ?? resolve("..", "rovixjs-website", ".packages"),
+);
 if (!existsSync(targetDir)) {
   mkdirSync(targetDir, { recursive: true });
 }
 
+const pnpmBin = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 for (const pkg of packages) {
   const pkgDir = resolve("packages", pkg);
-  console.log(`Packing @rovixjs-internal/${pkg}...`);
-  const output = execSync("pnpm pack --pack-destination " + targetDir, {
+  console.log(`Packing ${pkg === "rovixjs" ? pkg : `@rovixjs/${pkg}`}...`);
+  const res = spawnSync(pnpmBin, ["pack", "--pack-destination", targetDir], {
     cwd: pkgDir,
     encoding: "utf8",
-  }).trim();
-  console.log(`  -> ${output}`);
+    shell: process.platform === "win32",
+    windowsHide: true,
+  });
+  if (res.status !== 0) {
+    throw new Error(res.stderr || res.stdout || `Failed packing ${pkg}`);
+  }
+  console.log(`  -> ${res.stdout.trim()}`);
 }
-console.log("Successfully packed all framework packages for rovixjs-website.");
+console.log("Successfully packed all 15 framework packages.");
 ```
 
 ### Strategy C: Smooth Migration to Official npm Packages (Phase 13)
@@ -134,18 +158,18 @@ When RovixJS reaches Phase 13 and publishes to npm under `@rovixjs/*`, migrating
 
 ### Production Dependencies
 
-| Package                      | Version          | Purpose                                                  |
-| :--------------------------- | :--------------- | :------------------------------------------------------- |
-| `@rovixjs-internal/core`     | `0.0.0` (packed) | Application lifecycle and configuration                  |
-| `@rovixjs-internal/http`     | `0.0.0` (packed) | Transport-neutral HTTP contracts & response creators     |
-| `@rovixjs-internal/router`   | `0.0.0` (packed) | High-performance radix-tree routing & middleware engine  |
-| `@rovixjs-internal/node`     | `0.0.0` (packed) | Native `node:http` server adapter with socket draining   |
-| `@rovixjs-internal/security` | `0.0.0` (packed) | CSP, HSTS, CORS, rate limiting, and security headers     |
-| `react`                      | `19.0.0`         | UI component tree and server rendering                   |
-| `react-dom`                  | `19.0.0`         | Server rendering (`react-dom/server`) & client hydration |
-| `react-router`               | `7.2.0`          | Declarative routing and active navigation state          |
-| `react-ssr-seo-toolkit`      | `1.2.0`          | Production SEO: `<SEOHead>`, meta tags, JSON-LD schemas  |
-| `pino`                       | `9.6.0`          | High-performance structured logging                      |
+| Package                 | Version  | Purpose                                                  |
+| :---------------------- | :------- | :------------------------------------------------------- |
+| `@rovixjs/core`         | `^0.1.0` | Application lifecycle and configuration                  |
+| `@rovixjs/http`         | `^0.1.0` | Transport-neutral HTTP contracts & response creators     |
+| `@rovixjs/router`       | `^0.1.0` | High-performance radix-tree routing & middleware engine  |
+| `@rovixjs/node`         | `^0.1.0` | Native `node:http` server adapter with socket draining   |
+| `@rovixjs/security`     | `^0.1.0` | CSP, HSTS, CORS, rate limiting, and security headers     |
+| `react`                 | `19.0.0` | UI component tree and server rendering                   |
+| `react-dom`             | `19.0.0` | Server rendering (`react-dom/server`) & client hydration |
+| `react-router`          | `7.2.0`  | Declarative routing and active navigation state          |
+| `react-ssr-seo-toolkit` | `1.2.0`  | Production SEO: `<SEOHead>`, meta tags, JSON-LD schemas  |
+| `pino`                  | `9.6.0`  | High-performance structured logging                      |
 
 ### Development Dependencies
 
@@ -165,7 +189,7 @@ When RovixJS reaches Phase 13 and publishes to npm under `@rovixjs/*`, migrating
 
 The website backend runs directly on RovixJS using `createNodeHttpServer` and `createRouter`.
 
-```
+```text
                   +-----------------------------------+
                   |      Incoming HTTP Request        |
                   +-----------------+-----------------+
@@ -196,32 +220,29 @@ The website backend runs directly on RovixJS using `createNodeHttpServer` and `c
 ### Complete Server Bootstrap Example (`src/server/main.ts`)
 
 ```ts
-import { createNodeHttpServer } from "@rovixjs-internal/node";
-import { createRouter } from "@rovixjs-internal/router";
-import { createHtmlResponse, createJsonResponse, createTextResponse } from "@rovixjs-internal/http";
-import {
-  createSecurityHeadersMiddleware,
-  createRateLimiterMiddleware,
-} from "@rovixjs-internal/security";
+import { HttpResponse } from "@rovixjs/http";
+import { createNodeHttpServer, type NodeHttpRequest } from "@rovixjs/node";
+import { createRouter } from "@rovixjs/router";
+import { rateLimit, securityHeaders } from "@rovixjs/security";
+import { pino } from "pino";
+import { handleSearchQuery } from "./search.js";
+import { generateLlmsTxt, generateRobotsTxt, generateSitemapXml } from "./seo.js";
 import { renderPage } from "./ssr.js";
 import { serveStaticFile } from "./static.js";
-import { handleSearchQuery } from "./search.js";
-import { generateSitemapXml, generateRobotsTxt, generateLlmsTxt } from "./seo.js";
-import { pino } from "pino";
 
-const logger = pino({ level: process.env.LOG_LEVEL || "info" });
-const PORT = Number(process.env.PORT || 3000);
-const HOST = process.env.HOST || "0.0.0.0";
+const logger = pino({ level: process.env["LOG_LEVEL"] ?? "info" });
+const PORT = Number(process.env["PORT"] ?? 3000);
+const HOST = process.env["HOST"] ?? "0.0.0.0";
 
 // 1. Build RovixJS Router
-const router = createRouter((r) => {
+const router = createRouter<NodeHttpRequest>((r) => {
   // Global Security Middleware
   r.use(
-    createSecurityHeadersMiddleware({
+    securityHeaders({
       contentSecurityPolicy: {
         directives: {
           "default-src": ["'self'"],
-          "script-src": ["'self'", "'unsafe-inline'"], // unsafe-inline for initial client state hydration
+          "script-src": ["'self'", "'unsafe-inline'"], // Or per-request CSP nonce
           "style-src": ["'self'", "'unsafe-inline'"],
           "img-src": ["'self'", "data:", "https:"],
           "font-src": ["'self'"],
@@ -229,22 +250,21 @@ const router = createRouter((r) => {
         },
       },
       frameOptions: "DENY",
-      contentTypeOptions: "nosniff",
-      xssProtection: "1; mode=block",
+      xContentTypeOptions: "nosniff",
     }),
   );
 
   // Rate Limiter on API & SSR
   r.use(
-    createRateLimiterMiddleware({
+    rateLimit({
       windowMs: 60_000,
-      max: 120, // 120 reqs/min per client IP
+      maxRequests: 120, // 120 reqs/min per client IP
     }),
   );
 
   // 2. Health Check
   r.get("/health", async () => {
-    return createJsonResponse(
+    return HttpResponse.json(
       {
         status: "ok",
         framework: "RovixJS",
@@ -257,46 +277,43 @@ const router = createRouter((r) => {
   });
 
   // 3. SEO Endpoints
-  r.get("/sitemap.xml", async () => {
-    return new HttpResponse({
-      status: 200,
-      headers: {
-        "content-type": "application/xml; charset=utf-8",
-        "cache-control": "public, max-age=86400, stale-while-revalidate=3600",
-      },
-      body: generateSitemapXml(),
-    });
-  });
+  r.get("/sitemap.xml", async (): Promise<HttpResponse> => ({
+    statusCode: 200,
+    headers: {
+      "content-type": "application/xml; charset=utf-8",
+      "cache-control": "public, max-age=86400, stale-while-revalidate=3600",
+    },
+    body: generateSitemapXml(),
+  }));
 
   r.get("/robots.txt", async () => {
-    return createTextResponse(generateRobotsTxt(), 200);
+    return HttpResponse.text(generateRobotsTxt(), 200);
   });
 
   r.get("/llms.txt", async () => {
-    return createTextResponse(generateLlmsTxt(), 200);
+    return HttpResponse.text(generateLlmsTxt(), 200);
   });
 
   // 4. Documentation Search API
-  r.get("/api/search", async (req) => {
-    const url = new URL(req.url, "http://localhost");
-    const query = url.searchParams.get("q") || "";
+  r.get("/api/search", async (ctx) => {
+    const query = ctx.getQuery("q") ?? "";
     const results = handleSearchQuery(query);
-    return createJsonResponse({ results }, 200);
+    return HttpResponse.json({ results }, 200);
   });
 
-  // 5. Static Assets (/assets/*, /styles/*)
-  r.get("/assets/*path", async (req) => {
-    return serveStaticFile(req);
+  // 5. Static Assets (/assets/*)
+  r.get("/assets/*path", async (ctx) => {
+    return serveStaticFile(ctx.request);
   });
 
   // 6. Catch-all React SSR Route
-  r.get("/*path", async (req) => {
+  r.get("/*path", async (ctx) => {
     try {
-      const { html, statusCode } = await renderPage(req.url);
-      return createHtmlResponse(html, statusCode);
+      const { html, statusCode } = await renderPage(ctx.request.url);
+      return HttpResponse.html(html, statusCode);
     } catch (error) {
-      logger.error({ err: error, url: req.url }, "SSR rendering failed");
-      return createHtmlResponse("<h1>500 - Internal Server Error</h1>", 500);
+      logger.error({ err: error, url: ctx.request.url }, "SSR rendering failed");
+      return HttpResponse.html("<h1>500 - Internal Server Error</h1>", 500);
     }
   });
 });
@@ -305,12 +322,12 @@ const router = createRouter((r) => {
 const server = createNodeHttpServer({
   host: HOST,
   port: PORT,
-  handler: router.handler,
-  drainTimeoutMs: 10_000,
+  handler: router.handle,
 });
 
-await server.start();
-logger.info(`RovixJS Website running at http://${HOST}:${PORT}`);
+await server.listen();
+// On shutdown: await server.close(AbortSignal.timeout(10_000));
+logger.info(`RovixJS Website running at http://${HOST}:${String(PORT)}`);
 ```
 
 ---
@@ -426,8 +443,8 @@ Static assets must be served with strict path-traversal protection and RFC-compl
 
 ```ts
 import { readFile, stat } from "node:fs/promises";
-import { resolve, normalize, extname } from "node:path";
-import { HttpResponse, HttpRequest } from "@rovixjs-internal/http";
+import { extname, normalize, resolve } from "node:path";
+import { HttpResponse, type HttpRequest } from "@rovixjs/http";
 
 const STATIC_ROOT = resolve(process.cwd(), "dist", "client");
 
@@ -445,22 +462,22 @@ const MIME_TYPES: Record<string, string> = {
 
 export async function serveStaticFile(req: HttpRequest): Promise<HttpResponse> {
   const url = new URL(req.url, "http://localhost");
-  const safePath = normalize(url.pathname).replace(/^(\.\.[\/\\])+/, "");
+  const safePath = normalize(url.pathname).replace(/^(\.\.[/\\])+/, "");
   const filePath = resolve(STATIC_ROOT, safePath.replace(/^\/assets\//, ""));
 
   // Prevent path traversal
   if (!filePath.startsWith(STATIC_ROOT)) {
-    return new HttpResponse({ status: 403, body: "Forbidden" });
+    return HttpResponse.text("Forbidden", 403);
   }
 
   try {
     const fileStat = await stat(filePath);
     if (!fileStat.isFile()) {
-      return new HttpResponse({ status: 404, body: "Not Found" });
+      return HttpResponse.text("Not Found", 404);
     }
 
     const ext = extname(filePath).toLowerCase();
-    const contentType = MIME_TYPES[ext] || "application/octet-stream";
+    const contentType = MIME_TYPES[ext] ?? "application/octet-stream";
     const content = await readFile(filePath);
 
     // Hashed assets receive 1-year immutable caching
@@ -469,17 +486,17 @@ export async function serveStaticFile(req: HttpRequest): Promise<HttpResponse> {
       ? "public, max-age=31536000, immutable"
       : "public, max-age=3600, stale-while-revalidate=86400";
 
-    return new HttpResponse({
-      status: 200,
+    return {
+      statusCode: 200,
       headers: {
         "content-type": contentType,
         "content-length": String(content.byteLength),
         "cache-control": cacheControl,
       },
       body: content,
-    });
+    };
   } catch {
-    return new HttpResponse({ status: 404, body: "Not Found" });
+    return HttpResponse.text("Not Found", 404);
   }
 }
 ```
@@ -490,7 +507,7 @@ export async function serveStaticFile(req: HttpRequest): Promise<HttpResponse> {
 
 ### Build Workflow
 
-```
+```text
 1. Client Build (Vite)
    Vite builds React client components, compiles Tailwind CSS, generates hashed asset bundles
    Output: dist/client/ (client.js, index.css, assets...)

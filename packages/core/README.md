@@ -1,4 +1,4 @@
-# `@rovixjs-internal/core`
+# `@rovixjs/core`
 
 Engine-neutral application lifecycle, configuration snapshots, branded dependency injection containers, and feature boundaries for **RovixJS**.
 
@@ -18,7 +18,7 @@ import {
   defineFeature,
   defineProvider,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 
 const GREETING_PREFIX = createToken<string>("GreetingPrefix");
 
@@ -75,7 +75,7 @@ import {
   createToken,
   defineProvider,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 
 const TAX_RATE = createToken<number>("TaxRate");
 
@@ -120,7 +120,7 @@ import {
   ApplicationInitializationError,
   ConfigurationSnapshot,
   createApplication,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 
 const snap = new ConfigurationSnapshot({ db: { host: "localhost", password: "pw" } }, [
   ["db", "password"],

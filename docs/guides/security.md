@@ -2,7 +2,7 @@
 
 ## 1. Introduction
 
-**RovixJS** (`@rovixjs-internal/security`) embeds defense-in-depth middleware directly at the framework layer without third-party dependencies. Rather than sprinkling ad-hoc header checks across handlers, you compose compiled security headers, strict CORS rules, timing-safe double-submit CSRF protection, CIDR-verified proxy trust, request timeouts, and rate limiters cleanly around your router or route groups (`ADR-019`, `ADR-030`).
+**RovixJS** (`@rovixjs/security`) embeds defense-in-depth middleware directly at the framework layer without third-party dependencies. Rather than sprinkling ad-hoc header checks across handlers, you compose compiled security headers, strict CORS rules, timing-safe double-submit CSRF protection, CIDR-verified proxy trust, request timeouts, and rate limiters cleanly around your router or route groups (`ADR-019`, `ADR-030`).
 
 ---
 
@@ -22,8 +22,8 @@
 **File:** `src/security-quickstart.ts`
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
-import { securityPreset } from "@rovixjs-internal/security";
+import { createApplication } from "@rovixjs/node";
+import { securityPreset } from "@rovixjs/security";
 
 const app = createApplication();
 
@@ -105,8 +105,8 @@ Safely parses `X-Forwarded-For` and `X-Forwarded-Proto` headers only when the im
 **File:** `src/proxy-check.ts`
 
 ```ts
-import { resolveClientIp, resolveClientProtocol } from "@rovixjs-internal/security";
-import type { HttpRequest } from "@rovixjs-internal/http";
+import { resolveClientIp, resolveClientProtocol } from "@rovixjs/security";
+import type { HttpRequest } from "@rovixjs/http";
 
 const proxiedRequest: HttpRequest = {
   body: (async function* () {})(),
@@ -172,7 +172,7 @@ export class MemoryRateLimitStore implements RateLimitStore {
 **Solution 1 (`src/exercises/ex1-cors-guard.ts`):**
 
 ```ts
-import { cors } from "@rovixjs-internal/security";
+import { cors } from "@rovixjs/security";
 
 try {
   cors({ origin: "*", credentials: true });
@@ -187,8 +187,8 @@ console.log("Safe CORS middleware ready:", typeof safeCors === "function");
 **Solution 2 (`src/exercises/ex2-rate-limit.ts`):**
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
-import { MemoryRateLimitStore, rateLimit } from "@rovixjs-internal/security";
+import { createApplication } from "@rovixjs/node";
+import { MemoryRateLimitStore, rateLimit } from "@rovixjs/security";
 
 const store = new MemoryRateLimitStore(5_000);
 
@@ -240,7 +240,7 @@ hardened-gateway/
 **File:** `src/server.ts`
 
 ```ts
-import { createApplication } from "@rovixjs-internal/node";
+import { createApplication } from "@rovixjs/node";
 import {
   MemoryRateLimitStore,
   csrf,
@@ -248,7 +248,7 @@ import {
   requestTimeout,
   resolveClientIp,
   securityPreset,
-} from "@rovixjs-internal/security";
+} from "@rovixjs/security";
 
 const limitStore = new MemoryRateLimitStore();
 
@@ -370,4 +370,4 @@ try {
 - **Request Body Limits & Multipart**: [Request Body Parsing](../architecture/body-parsing.md)
 - **RFC 7807 Errors**: [HTTP and Error Handling](./http-and-error-handling.md)
 - **Production Operations**: [Deployment Guide](./deployment.md)
-- **Security Package Reference**: [`@rovixjs-internal/security` README](../../packages/security/README.md)
+- **Security Package Reference**: [`@rovixjs/security` README](../../packages/security/README.md)

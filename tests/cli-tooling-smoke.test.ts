@@ -25,7 +25,7 @@ describe("@rovixjs/cli executable smoke test", () => {
       encoding: "utf8",
     });
     expect(versionResult.status).toBe(0);
-    expect(versionResult.stdout).toContain("rovix v0.0.0");
+    expect(versionResult.stdout).toContain("rovix v0.1.0");
 
     // 3. generate --help
     const genHelpResult = spawnSync(process.execPath, [binPath, "generate", "--help"], {
@@ -50,7 +50,7 @@ describe("@rovixjs/cli executable smoke test", () => {
         JSON.stringify({
           name: "smoke-app",
           dependencies: {
-            "@rovixjs-internal/core": "^0.0.0",
+            "@rovixjs/core": "^0.1.0",
           },
         }),
         "utf8",

@@ -17,7 +17,7 @@ import {
   type CoreLogger,
   type FeatureDefinition,
   type ProviderDefinition,
-} from "@rovixjs-internal/core";
+} from "@rovixjs/core";
 import {
   bodyParser,
   createHttpErrorHandler,
@@ -39,7 +39,7 @@ import {
   type HttpServerConfiguration,
   type HttpServerConfigurationInput,
   type HttpServerState,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";
 import {
   createRouter,
   registerController,
@@ -55,7 +55,7 @@ import {
   type RouteRegistrationOptions,
   type RouteRegistry,
   type RouterOptions,
-} from "@rovixjs-internal/router";
+} from "@rovixjs/router";
 
 export interface NodeHttpRequest extends HttpRequest {
   readonly raw: IncomingMessage;
@@ -913,7 +913,7 @@ export {
   type RouteRegistrationOptions,
   type RouteRegistry,
   type RouterOptions,
-} from "@rovixjs-internal/router";
+} from "@rovixjs/router";
 
 export {
   BadRequestError,
@@ -936,7 +936,7 @@ export {
   type ErrorLogEvent,
   type HttpErrorOptions,
   type ProblemDetails,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";
 
 export {
   empty,
@@ -952,7 +952,7 @@ export {
   text,
   textResponse,
   type HttpResponseInit,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";
 
 export {
   DEFAULT_MAX_BODY_BYTES,
@@ -990,4 +990,4 @@ export {
   type ParsedMediaType,
   type TextBodyOptions,
   type UrlEncodedBodyOptions,
-} from "@rovixjs-internal/http";
+} from "@rovixjs/http";

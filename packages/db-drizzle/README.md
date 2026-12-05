@@ -1,4 +1,4 @@
-# `@rovixjs-internal/db-drizzle`
+# `@rovixjs/db-drizzle`
 
 Official **Drizzle ORM** adapter for **RovixJS**. Exposes your native Drizzle database instance directly without query wrappers while managing driver pool creation, ping health checks, credential redaction, and automatic pool closing during shutdown (`ADR-017`, `ADR-031`).
 
@@ -14,8 +14,8 @@ Official **Drizzle ORM** adapter for **RovixJS**. Exposes your native Drizzle da
 ```ts
 import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { createDrizzleFeature, getDrizzleToken } from "@rovixjs-internal/db-drizzle";
-import { createApplication } from "@rovixjs-internal/node";
+import { createDrizzleFeature, getDrizzleToken } from "@rovixjs/db-drizzle";
+import { createApplication } from "@rovixjs/node";
 
 const DB_TOKEN = getDrizzleToken<ReturnType<typeof drizzle>>("default");
 
@@ -52,19 +52,19 @@ await app.shutdown();
 **File:** `src/drizzle-structural.ts`
 
 ```ts
-import { defineFeature, type FeatureHandlerContext } from "@rovixjs-internal/core";
+import { defineFeature, type FeatureHandlerContext } from "@rovixjs/core";
 import {
   createDrizzleFeature,
   getDrizzleClient,
   isDrizzleClientAvailable,
   type DrizzleDatabaseLike,
-} from "@rovixjs-internal/db-drizzle";
+} from "@rovixjs/db-drizzle";
 import {
   createApplication,
   readJsonBody,
   type NodeHttpRequest,
   type RouteContext,
-} from "@rovixjs-internal/node";
+} from "@rovixjs/node";
 
 interface MemoryDrizzle extends DrizzleDatabaseLike {
   readonly records: Array<{ readonly title: string }>;

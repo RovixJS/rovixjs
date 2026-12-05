@@ -2,7 +2,7 @@
 
 Observability enables developers and operators to understand the internal state of a system based on its external outputs. In distributed backend systems and high-throughput microservices, answering questions like _"Why did this request take 300ms?"_, _"Which downstream service failed?"_, or _"How is application throughput trending under load?"_ requires a cohesive telemetry foundation.
 
-RovixJS delivers a unified, zero-dependency, OpenTelemetry- and W3C-compatible observability foundation through `@rovixjs-internal/observability`, tightly integrated with the framework's HTTP request lifecycle, DI system, and `@rovixjs-internal/logger-pino`.
+RovixJS delivers a unified, zero-dependency, OpenTelemetry- and W3C-compatible observability foundation through `@rovixjs/observability`, tightly integrated with the framework's HTTP request lifecycle, DI system, and `@rovixjs/logger-pino`.
 
 ---
 
@@ -26,7 +26,7 @@ Observability in modern applications is built on three complementary signals:
 └──────────────────┴─────────────────────────────┴───────────────────────┘
 ```
 
-- **Logs**: High-cardinality textual or structured JSON descriptions of discrete events via `@rovixjs-internal/logger-pino`.
+- **Logs**: High-cardinality textual or structured JSON descriptions of discrete events via `@rovixjs/logger-pino`.
 - **Traces**: Visual, timed representations of a request's execution journey across spans sharing a `traceId`.
 - **Metrics**: Quantifiable numeric aggregations (`Counter`, `UpDownCounter`/`Gauge`, `Histogram`) exported on demand or via Prometheus text format.
 
@@ -55,7 +55,7 @@ A `Span` represents an individual timed operation:
 **File:** `src/manual-span.ts`
 
 ```ts
-import { SpanKind, SpanStatusCode, Tracer } from "@rovixjs-internal/observability";
+import { SpanKind, SpanStatusCode, Tracer } from "@rovixjs/observability";
 
 async function processPayment(amount: number): Promise<string> {
   return `paid-${String(amount)}`;
@@ -118,13 +118,13 @@ Expose `/metrics` using `createPrometheusMetricsHandler(registry)`:
 **File:** `src/prometheus-server.ts`
 
 ```ts
-import type { HttpRequest } from "@rovixjs-internal/http";
-import { createApplication } from "@rovixjs-internal/node";
+import type { HttpRequest } from "@rovixjs/http";
+import { createApplication } from "@rovixjs/node";
 import {
   createObservabilityManager,
   createPrometheusMetricsHandler,
   observability,
-} from "@rovixjs-internal/observability";
+} from "@rovixjs/observability";
 
 const manager = createObservabilityManager({ serviceName: "api-gateway" });
 const app = createApplication({
@@ -146,7 +146,7 @@ await manager.shutdown();
 
 ## 4. Log and Trace Correlation (Pino Integration)
 
-When `@rovixjs-internal/observability` (`observability()`) wraps `@rovixjs-internal/logger-pino` (`requestLogger()`), each request logger binds `{ reqId, traceId, spanId }` automatically.
+When `@rovixjs/observability` (`observability()`) wraps `@rovixjs/logger-pino` (`requestLogger()`), each request logger binds `{ reqId, traceId, spanId }` automatically.
 
 Use the typed `WeakMap` helpers **`getActiveSpan(ctx)`** and **`getRequestLogger(ctx)`** inside handlers so TypeScript knows exact `Span` and `Logger` methods without casting `ctx.span` or `ctx.logger`.
 
@@ -166,16 +166,16 @@ Use the typed `WeakMap` helpers **`getActiveSpan(ctx)`** and **`getRequestLogger
 **File:** `src/end-to-end-observability.ts`
 
 ```ts
-import type { HttpRequest } from "@rovixjs-internal/http";
-import { createLogger, getRequestLogger, requestLogger } from "@rovixjs-internal/logger-pino";
-import { createApplication } from "@rovixjs-internal/node";
+import type { HttpRequest } from "@rovixjs/http";
+import { createLogger, getRequestLogger, requestLogger } from "@rovixjs/logger-pino";
+import { createApplication } from "@rovixjs/node";
 import {
   InMemorySpanExporter,
   createObservabilityManager,
   createPrometheusMetricsHandler,
   getActiveSpan,
   observability,
-} from "@rovixjs-internal/observability";
+} from "@rovixjs/observability";
 
 const spanExporter = new InMemorySpanExporter();
 const manager = createObservabilityManager({
@@ -237,5 +237,5 @@ await manager.shutdown();
 ## 8. Related Documentation
 
 - **Practical Learning Guide**: [Logging and Observability Guide](../guides/logging-and-observability.md)
-- **Observability Package Reference**: [`@rovixjs-internal/observability` README](../../packages/observability/README.md)
-- **Pino Logger Package Reference**: [`@rovixjs-internal/logger-pino` README](../../packages/logger-pino/README.md)
+- **Observability Package Reference**: [`@rovixjs/observability` README](../../packages/observability/README.md)
+- **Pino Logger Package Reference**: [`@rovixjs/logger-pino` README](../../packages/logger-pino/README.md)

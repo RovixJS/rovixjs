@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 
 import { runDoctor } from "../doctor/index.js";
+import { formatDoctorJsonReport } from "../protocol.js";
 import { colors } from "../utils/formatting.js";
 
 import type { DoctorDiagnosticStatus } from "../types.js";
@@ -61,7 +62,8 @@ export async function handleDoctorCommand(argv: readonly string[]): Promise<numb
   const report = await runDoctor(cwd);
 
   if (jsonOutput) {
-    console.log(JSON.stringify(report, null, 2));
+    const payload = await formatDoctorJsonReport(report);
+    console.log(JSON.stringify(payload, null, 2));
     return report.isHealthy ? 0 : 1;
   }
 
