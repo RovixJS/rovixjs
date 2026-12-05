@@ -20,10 +20,10 @@ async function getInitializerPackageInfo(): Promise<{
     const parsed = JSON.parse(content) as { name?: string; version?: string };
     return {
       name: parsed.name ?? "rovixjs",
-      version: parsed.version ?? "0.1.3",
+      version: parsed.version ?? "0.1.4",
     };
   } catch {
-    return { name: "rovixjs", version: "0.1.3" };
+    return { name: "rovixjs", version: "0.1.4" };
   }
 }
 

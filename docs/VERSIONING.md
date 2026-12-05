@@ -4,11 +4,11 @@ Status: Active Public Pre-Release Documentation Baseline (`0.1.x`)
 
 ## 1. Current Version Channel
 
-RovixJS is published on public npm under the `@rovixjs/*` scope at version **`0.1.1`** (`public-prerelease`). The maintained unscoped initializer is `create-rovixjs@0.1.3` / `rovixjs@0.1.3` (ADR-039).
+RovixJS is published on public npm under the `@rovixjs/*` scope at version **`0.1.2`** (`public-prerelease`). The maintained unscoped initializer is `create-rovixjs@0.1.4` / `rovixjs@0.1.4` (ADR-039).
 
 | Channel                      | Package Scope              | Version                       | Stability                   | Verification Target                             |
 | :--------------------------- | :------------------------- | :---------------------------- | :-------------------------- | :---------------------------------------------- |
-| **`0.1.x` (Current Public)** | `@rovixjs/*` and `rovixjs` | `0.1.1` / initializer `0.1.3` | Pre-1.0 Public Release      | Public npm packages + workspace `pnpm validate` |
+| **`0.1.x` (Current Public)** | `@rovixjs/*` and `rovixjs` | `0.1.2` / initializer `0.1.4` | Pre-1.0 Public Release      | Public npm packages + workspace `pnpm validate` |
 | **Future `1.0.0` Stable**    | `@rovixjs/*` and `rovixjs` | SemVer                        | Stability gates (`REL-001`) | Public npm registry artifacts                   |
 
 For machine-readable version metadata consumed by documentation tools and website builds, see [versions.json](./versions.json).
@@ -54,7 +54,7 @@ When RovixJS ships subsequent releases (driven by Changesets per `REL-002`):
 
 1. Each tagged release line (`0.x`, `1.x`) freezes its corresponding documentation snapshot and `versions.json` entry.
 2. Breaking changes increment the major (or `0.x` minor) version, update migration notes, and must pass `pnpm verify:docs` against the tagged package artifacts before publication (`REL-004`).
-3. Documentation pages always display the active version channel badge (`0.1.1`) so readers know the exact published npm release line.
+3. Documentation pages always display the active version channel badge (`0.1.2`) so readers know the exact published npm release line.
 
 ---
 

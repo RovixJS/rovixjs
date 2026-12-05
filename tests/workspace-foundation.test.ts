@@ -69,7 +69,7 @@ describe("Phase 02 workspace metadata", () => {
       },
       sideEffects: false,
       type: "module",
-      version: name === "rovixjs" ? "0.1.3" : "0.1.1",
+      version: name === "rovixjs" ? "0.1.4" : "0.1.2",
     });
     expect(manifest["private"]).toBeUndefined();
     expect(manifest["repository"]).toBeDefined();

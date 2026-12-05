@@ -4,6 +4,10 @@ All notable releases of the RovixJS ecosystem are documented in this file.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-05
+
+- Phase 13 Real-World Integration & Compatibility (`create-rovixjs` `0.1.4`): auto-registration of class constructors from `feature.controllers` and `feature.routes.controller` in `@rovixjs/core`, lazy per-request DI scope resolution (`ctx.container`) and missing-DI startup guard in `@rovixjs/router`, `createApp({ gracefulShutdown: true })` OS signal target fix and `securityPreset -> requestTimeout -> bodyParser -> middleware` ordering in `@rovixjs/node`, PostgreSQL Todo REST API consumer fixture, comprehensive Phase 13 integration matrix, and real-world/functional/class-based application guides.
+
 ## [0.1.1] - 2026-12-05
 
 - Minimal + Flexible `createApp()` composition root in `@rovixjs/node` (`ADR-040`), zero-cast DI constructors & typed factory/class overrides, compile-time controller action checks, end-to-end route schema & param inference, AST-token `rovix inspect`, deep secret redaction (`@rovixjs/http`, `@rovixjs/logger-pino`, `@rovixjs/observability`), distributed atomic `RedisRateLimitStore` & bounded `MemoryRateLimitStore`, pagination & explicit-timezone date utilities, and redesigned `rovixjs` (`0.1.3`) starter templates & `@rovixjs/cli` generators.

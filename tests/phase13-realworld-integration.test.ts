@@ -797,7 +797,7 @@ describe("Phase 13 — Real-World Integration & Compatibility Matrix", () => {
         await writeFile(
           join(tempProj, "package.json"),
           JSON.stringify({
-            dependencies: { "@rovixjs/core": "^0.1.1", "@rovixjs/node": "^0.1.1" },
+            dependencies: { "@rovixjs/core": "^0.1.2", "@rovixjs/node": "^0.1.2" },
             name: "cli-gen-test",
             type: "module",
           }),

@@ -76,7 +76,7 @@ describe("Phase 12 CLI JSON protocol and static workspace inspector", () => {
 
       expect(payload.command).toBe("doctor");
       expect(payload.protocolVersion).toBe(CLI_PROTOCOL_VERSION);
-      expect(payload.cliVersion).toBe("0.1.1");
+      expect(payload.cliVersion).toBe("0.1.2");
       expect(Array.isArray(payload.diagnostics)).toBe(true);
     } finally {
       await rm(tempDir, { force: true, recursive: true });

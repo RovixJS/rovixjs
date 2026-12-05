@@ -17,21 +17,21 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@rovixjs/core": "^0.1.1",
-    "@rovixjs/database": "^0.1.1",
-    "@rovixjs/db-drizzle": "^0.1.1",
-    "@rovixjs/db-prisma": "^0.1.1",
-    "@rovixjs/http": "^0.1.1",
-    "@rovixjs/logger-pino": "^0.1.1",
-    "@rovixjs/node": "^0.1.1",
-    "@rovixjs/observability": "^0.1.1",
-    "@rovixjs/router": "^0.1.1",
-    "@rovixjs/security": "^0.1.1",
-    "@rovixjs/validation": "^0.1.1"
+    "@rovixjs/core": "^0.1.2",
+    "@rovixjs/database": "^0.1.2",
+    "@rovixjs/db-drizzle": "^0.1.2",
+    "@rovixjs/db-prisma": "^0.1.2",
+    "@rovixjs/http": "^0.1.2",
+    "@rovixjs/logger-pino": "^0.1.2",
+    "@rovixjs/node": "^0.1.2",
+    "@rovixjs/observability": "^0.1.2",
+    "@rovixjs/router": "^0.1.2",
+    "@rovixjs/security": "^0.1.2",
+    "@rovixjs/validation": "^0.1.2"
   },
   "devDependencies": {
-    "@rovixjs/cli": "^0.1.1",
-    "@rovixjs/testing": "^0.1.1",
+    "@rovixjs/cli": "^0.1.2",
+    "@rovixjs/testing": "^0.1.2",
     "@types/node": "^24.0.0",
     "typescript": "^6.0.0",
     "vitest": "^5.1.0"
