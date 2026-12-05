@@ -281,7 +281,10 @@ export function resolveSafeProjectFile(projectRoot: string, candidatePath: strin
   if (candidatePath.includes("\0")) {
     throw new Error(`Invalid path "${candidatePath}": path must not contain null bytes.`);
   }
-  const target = isAbsolute(candidatePath) ? candidatePath : join(projectRoot, candidatePath);
+  const normalizedCandidate = candidatePath.replace(/\\/g, "/");
+  const target = isAbsolute(normalizedCandidate)
+    ? normalizedCandidate
+    : join(projectRoot, normalizedCandidate);
   return assertSafePathWithinRoot(target, projectRoot);
 }
 
