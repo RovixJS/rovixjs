@@ -525,4 +525,37 @@ declare module "pg" {
       await rm(tempParent, { force: true, recursive: true });
     }
   });
+
+  it("includes pnpm-workspace.yaml with allowBuilds only for pnpm projects", () => {
+    const pnpmFiles = composeTemplateFiles({
+      database: "prisma",
+      dialect: "postgresql",
+      dryRun: false,
+      initializeGit: false,
+      installDependencies: false,
+      packageManager: "pnpm",
+      projectName: "pnpm-app",
+      starter: "database",
+      targetDirectory: join(tmpdir(), "pnpm-app"),
+    });
+
+    const pnpmWorkspace = pnpmFiles.find((f) => f.path === "pnpm-workspace.yaml");
+    expect(pnpmWorkspace).toBeDefined();
+    expect(pnpmWorkspace?.content).toContain("allowBuilds:");
+    expect(pnpmWorkspace?.content).toContain("esbuild: true");
+    expect(pnpmWorkspace?.content).toContain('"@prisma/client": true');
+
+    const npmFiles = composeTemplateFiles({
+      database: "none",
+      dryRun: false,
+      initializeGit: false,
+      installDependencies: false,
+      packageManager: "npm",
+      projectName: "npm-app",
+      starter: "minimal",
+      targetDirectory: join(tmpdir(), "npm-app"),
+    });
+
+    expect(npmFiles.find((f) => f.path === "pnpm-workspace.yaml")).toBeUndefined();
+  });
 });

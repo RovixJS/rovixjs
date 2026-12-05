@@ -1,6 +1,7 @@
 import { rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { PassThrough } from "node:stream";
 
 import {
   compileProjectPlan,
@@ -8,6 +9,7 @@ import {
   parseCliArguments,
   printHelp,
   resolveProjectPath,
+  selectOption,
   validateProjectName,
 } from "rovixjs";
 import { describe, expect, it, vi } from "vitest";
@@ -224,6 +226,104 @@ describe("rovixjs unit tests", () => {
           projectName: "CON",
         }),
       ).toThrow("Invalid project name");
+    });
+  });
+
+  describe("selectOption", () => {
+    function createMockTtyStreams(): {
+      input: PassThrough & { isTTY: boolean; setRawMode: (mode: boolean) => void };
+      output: PassThrough;
+      rawModes: boolean[];
+    } {
+      const rawModes: boolean[] = [];
+      const input = Object.assign(new PassThrough(), {
+        isTTY: true,
+        setRawMode: (mode: boolean) => {
+          rawModes.push(mode);
+        },
+      });
+      const output = new PassThrough();
+      return { input, output, rawModes };
+    }
+
+    it("selects option using Arrow Down and Enter in TTY mode", async () => {
+      const { input, output, rawModes } = createMockTtyStreams();
+
+      const promise = selectOption({
+        title: "Select starter:",
+        choices: [
+          { value: "minimal", label: "Minimal" },
+          { value: "database", label: "Database" },
+        ],
+        input: input as unknown as NodeJS.ReadStream,
+        output: output as unknown as NodeJS.WriteStream,
+      });
+
+      input.write("\x1b[B");
+      input.write("\r");
+
+      await expect(promise).resolves.toBe("database");
+      expect(rawModes).toEqual([true, false]);
+    });
+
+    it("wraps around on Arrow Up from the first option", async () => {
+      const { input, output } = createMockTtyStreams();
+
+      const promise = selectOption({
+        title: "Select dialect:",
+        choices: [
+          { value: "postgresql", label: "PostgreSQL" },
+          { value: "mysql", label: "MySQL" },
+          { value: "sqlite", label: "SQLite" },
+        ],
+        input: input as unknown as NodeJS.ReadStream,
+        output: output as unknown as NodeJS.WriteStream,
+      });
+
+      input.write("\x1b[A");
+      input.write("\r");
+
+      await expect(promise).resolves.toBe("sqlite");
+    });
+
+    it("supports number key jump and Enter in TTY mode", async () => {
+      const { input, output } = createMockTtyStreams();
+
+      const promise = selectOption({
+        title: "Select database:",
+        choices: [
+          { value: "prisma", label: "Prisma" },
+          { value: "drizzle", label: "Drizzle" },
+          { value: "mongoose", label: "Mongoose" },
+        ],
+        input: input as unknown as NodeJS.ReadStream,
+        output: output as unknown as NodeJS.WriteStream,
+      });
+
+      input.write("2");
+      input.write("\r");
+
+      await expect(promise).resolves.toBe("drizzle");
+    });
+
+    it("falls back to numbered input in non-TTY mode", async () => {
+      const input = new PassThrough();
+      const output = new PassThrough();
+
+      const promise = selectOption({
+        title: "Select package manager:",
+        choices: [
+          { value: "pnpm", label: "pnpm" },
+          { value: "npm", label: "npm" },
+          { value: "yarn", label: "yarn" },
+        ],
+        input: input as unknown as NodeJS.ReadStream,
+        output: output as unknown as NodeJS.WriteStream,
+      });
+
+      input.write("3\n");
+
+      await expect(promise).resolves.toBe("yarn");
     });
   });
 });

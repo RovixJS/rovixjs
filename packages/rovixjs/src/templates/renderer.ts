@@ -120,6 +120,23 @@ export function composeTemplateFiles(plan: ProjectPlan): TemplateFile[] {
     path: "package.json",
   });
 
+  if (plan.packageManager === "pnpm") {
+    const allowedBuilds = ["esbuild"];
+    if (plan.starter === "database") {
+      if (plan.database === "prisma") {
+        allowedBuilds.push('"@prisma/client"', '"@prisma/engines"', "prisma");
+      } else if (plan.database === "drizzle" && plan.dialect === "sqlite") {
+        allowedBuilds.push("better-sqlite3");
+      }
+    }
+
+    const allowBuildsYaml = allowedBuilds.map((pkg) => `  ${pkg}: true`).join("\n");
+    files.push({
+      content: `allowBuilds:\n${allowBuildsYaml}\n`,
+      path: "pnpm-workspace.yaml",
+    });
+  }
+
   return files;
 }
 

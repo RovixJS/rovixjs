@@ -57,6 +57,7 @@ export async function runPackageManagerInstall(
     // On Windows, npm/pnpm/yarn are cmd batch scripts, so shell execution is needed on Windows
     await execFileAsync(binary, args, {
       cwd: targetDirectory,
+      maxBuffer: 10 * 1024 * 1024,
       shell: process.platform === "win32",
       windowsHide: true,
     });
