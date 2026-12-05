@@ -1,0 +1,81 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Validate and publish npm packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.20.0"
+          cache: pnpm
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run full validation suite
+        run: pnpm validate
+
+      - name: Verify documentation examples
+        run: pnpm verify:docs
+
+      - name: Publish unpublished package versions to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          node -e '
+          const { execFileSync } = require("node:child_process");
+          const { readdirSync, readFileSync } = require("node:fs");
+          const { join } = require("node:path");
+
+          for (const dir of readdirSync("packages", { withFileTypes: true })) {
+            if (!dir.isDirectory()) continue;
+            const pkgDir = join("packages", dir.name);
+            const pkg = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
+            if (pkg.private) continue;
+
+            let alreadyPublished = false;
+            try {
+              execFileSync("npm", ["view", `${pkg.name}@${pkg.version}`, "version"], { stdio: "ignore" });
+              alreadyPublished = true;
+            } catch {
+              alreadyPublished = false;
+            }
+
+            if (alreadyPublished) {
+              console.log(`Skipping ${pkg.name}@${pkg.version} (already published).`);
+              continue;
+            }
+
+            console.log(`Publishing ${pkg.name}@${pkg.version}...`);
+            execFileSync("pnpm", ["publish", "--access", "public", "--no-git-checks"], {
+              cwd: pkgDir,
+              stdio: "inherit",
+            });
+          }
+          '
