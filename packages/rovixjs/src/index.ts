@@ -15,9 +15,9 @@ async function getInitializerVersion(): Promise<string> {
     const pkgPath = join(currentDir, "..", "package.json");
     const content = await readFile(pkgPath, "utf8");
     const parsed = JSON.parse(content) as { version?: string };
-    return parsed.version ?? "0.1.0";
+    return parsed.version ?? "0.1.1";
   } catch {
-    return "0.1.0";
+    return "0.1.1";
   }
 }
 
@@ -44,7 +44,7 @@ export async function runCli(argv: readonly string[] = process.argv.slice(2)): P
   }
 
   if (options.version) {
-    console.log(`create-rovixjs v${await getInitializerVersion()}`);
+    console.log(`rovixjs v${await getInitializerVersion()}`);
     return;
   }
 

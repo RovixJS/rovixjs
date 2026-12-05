@@ -1,15 +1,15 @@
 # RovixJS Documentation Versioning & Compatibility Policy
 
-Status: Active Public Pre-Release Documentation Baseline (`0.1.0`)
+Status: Active Public Pre-Release Documentation Baseline (`0.1.x`)
 
 ## 1. Current Version Channel
 
-RovixJS is published on public npm under the `@rovixjs/*` scope (plus unscoped `create-rovixjs`) at version **`0.1.0`** (`public-prerelease`).
+RovixJS is published on public npm under the `@rovixjs/*` scope at version **`0.1.0`** (`public-prerelease`). The maintained unscoped initializer is `rovixjs@0.1.1`; its replacement publication follows ADR-039.
 
-| Channel                      | Package Scope                   | Version | Stability                   | Verification Target                             |
-| :--------------------------- | :------------------------------ | :------ | :-------------------------- | :---------------------------------------------- |
-| **`0.1.0` (Current Public)** | `@rovixjs/*` (`create-rovixjs`) | `0.1.0` | Pre-1.0 Public Release      | Public npm packages + workspace `pnpm validate` |
-| **Future `1.0.0` Stable**    | `@rovixjs/*` (`create-rovixjs`) | SemVer  | Stability gates (`REL-001`) | Public npm registry artifacts                   |
+| Channel                      | Package Scope              | Version                       | Stability                   | Verification Target                             |
+| :--------------------------- | :------------------------- | :---------------------------- | :-------------------------- | :---------------------------------------------- |
+| **`0.1.x` (Current Public)** | `@rovixjs/*` and `rovixjs` | `0.1.0` / initializer `0.1.1` | Pre-1.0 Public Release      | Public npm packages + workspace `pnpm validate` |
+| **Future `1.0.0` Stable**    | `@rovixjs/*` and `rovixjs` | SemVer                        | Stability gates (`REL-001`) | Public npm registry artifacts                   |
 
 For machine-readable version metadata consumed by documentation tools and website builds, see [versions.json](./versions.json).
 
@@ -21,30 +21,30 @@ For machine-readable version metadata consumed by documentation tools and websit
 | :------------------- | :---------------------------------------------------- | :------------------------------------------------------------------------------------------------------ |
 | **Node.js**          | `>= 20.18.0` (CI verified on `22.14.0` and `24.20.0`) | Pure ESM (`"type": "module"`, `NodeNext`). Final minimum Node release remains tracked under `OPEN-001`. |
 | **TypeScript**       | `6.0.3` (strict `tsconfig.base.json`)                 | `strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `erasableSyntaxOnly`, `NodeNext`.   |
-| **Package Managers** | `pnpm` (`12.9.1`), `npm`, `yarn`                      | Verified across `create-rovixjs` and isolated `.tgz` consumers.                                         |
+| **Package Managers** | `pnpm` (`12.9.1`), `npm`, `yarn`                      | Verified across `rovixjs` and isolated `.tgz` consumers.                                                |
 | **Module Format**    | ESM-first                                             | CommonJS dual-build support remains an open decision (`OPEN-002`).                                      |
 
 ---
 
-## 3. Package Inventory (`0.1.0` Public Baseline)
+## 3. Package Inventory (`0.1.x` Public Baseline)
 
-| Package                   | npm Package Name         | Runtime Dependencies                         | Peer Dependencies (Optional) |
-| :------------------------ | :----------------------- | :------------------------------------------- | :--------------------------- |
-| `packages/core`           | `@rovixjs/core`          | Zero                                         | —                            |
-| `packages/http`           | `@rovixjs/http`          | Zero                                         | —                            |
-| `packages/router`         | `@rovixjs/router`        | `http`                                       | —                            |
-| `packages/node`           | `@rovixjs/node`          | `core`, `http`, `router`                     | —                            |
-| `packages/validation`     | `@rovixjs/validation`    | `http`                                       | —                            |
-| `packages/security`       | `@rovixjs/security`      | `http`                                       | —                            |
-| `packages/database`       | `@rovixjs/database`      | `core`                                       | —                            |
-| `packages/db-prisma`      | `@rovixjs/db-prisma`     | `core`, `database`                           | `@prisma/client`             |
-| `packages/db-drizzle`     | `@rovixjs/db-drizzle`    | `core`, `database`                           | `drizzle-orm`                |
-| `packages/db-mongoose`    | `@rovixjs/db-mongoose`   | `core`, `database`                           | `mongoose`                   |
-| `packages/logger-pino`    | `@rovixjs/logger-pino`   | `core`, `http`                               | `pino`, `pino-pretty`        |
-| `packages/observability`  | `@rovixjs/observability` | `core`, `http`                               | —                            |
-| `packages/testing`        | `@rovixjs/testing`       | `core`, `http`, `router`, `node`, `database` | —                            |
-| `packages/create-rovixjs` | `create-rovixjs`         | Zero                                         | —                            |
-| `packages/cli`            | `@rovixjs/cli`           | Zero                                         | —                            |
+| Package                  | npm Package Name         | Runtime Dependencies                         | Peer Dependencies (Optional) |
+| :----------------------- | :----------------------- | :------------------------------------------- | :--------------------------- |
+| `packages/core`          | `@rovixjs/core`          | Zero                                         | —                            |
+| `packages/http`          | `@rovixjs/http`          | Zero                                         | —                            |
+| `packages/router`        | `@rovixjs/router`        | `http`                                       | —                            |
+| `packages/node`          | `@rovixjs/node`          | `core`, `http`, `router`                     | —                            |
+| `packages/validation`    | `@rovixjs/validation`    | `http`                                       | —                            |
+| `packages/security`      | `@rovixjs/security`      | `http`                                       | —                            |
+| `packages/database`      | `@rovixjs/database`      | `core`                                       | —                            |
+| `packages/db-prisma`     | `@rovixjs/db-prisma`     | `core`, `database`                           | `@prisma/client`             |
+| `packages/db-drizzle`    | `@rovixjs/db-drizzle`    | `core`, `database`                           | `drizzle-orm`                |
+| `packages/db-mongoose`   | `@rovixjs/db-mongoose`   | `core`, `database`                           | `mongoose`                   |
+| `packages/logger-pino`   | `@rovixjs/logger-pino`   | `core`, `http`                               | `pino`, `pino-pretty`        |
+| `packages/observability` | `@rovixjs/observability` | `core`, `http`                               | —                            |
+| `packages/testing`       | `@rovixjs/testing`       | `core`, `http`, `router`, `node`, `database` | —                            |
+| `packages/rovixjs`       | `rovixjs`                | Zero                                         | —                            |
+| `packages/cli`           | `@rovixjs/cli`           | Zero                                         | —                            |
 
 ---
 

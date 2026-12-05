@@ -90,7 +90,7 @@ The website is an independent project deployed as a containerized Node.js servic
 An interactive terminal simulator showcasing the project creation workflow:
 
 ```
-$ npx create-rovixjs@latest my-app
+$ npx rovixjs@latest my-app
 
 ? Select starter template:
   > Minimal (Lightweight HTTP & Router)
@@ -117,7 +117,7 @@ Project created successfully in ./my-app!
 
 - **Interactive Controls:** Play, Pause, Replay, Step-by-Step, Speed toggle (1x / 2x).
 - **Template Selector:** Clickable tabs (Minimal, Prisma, Drizzle, Mongoose) showing real generated file structures.
-- **One-Click Copy:** Instant copy of the `npx create-rovixjs@latest my-app` command with visual confirmation.
+- **One-Click Copy:** Instant copy of the `npx rovixjs@latest my-app` command with visual confirmation.
 - **Authentic Stack Badges:** Visual badges highlighting the active technology stack.
 
 ### 4.3 Architecture Explorer (`src/client/components/ArchitectureDiagram.tsx`)
@@ -168,8 +168,8 @@ The documentation engine powers full-text search, persistent sidebar navigation,
 docs/
 ├── 01-getting-started/
 │   ├── 01-introduction.md          # Philosophy, core principles, comparisons overview
-│   ├── 02-quick-start.md            # 2-minute starter guide with create-rovixjs
-│   ├── 03-cli-and-generation.md     # create-rovixjs options, rovix CLI generators
+│   ├── 02-quick-start.md            # 2-minute starter guide with rovixjs
+│   ├── 03-cli-and-generation.md     # rovixjs options, rovix CLI generators
 │   └── 04-project-structure.md      # Clean folder anatomy & conventions
 ├── 02-core-architecture/
 │   ├── 01-architecture-overview.md  # Lightweight core, transport neutrality, package graph

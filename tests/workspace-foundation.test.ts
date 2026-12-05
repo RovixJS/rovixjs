@@ -16,7 +16,7 @@ const packageDirectories = [
   "db-drizzle",
   "db-mongoose",
   "testing",
-  "create-rovixjs",
+  "rovixjs",
   "cli",
 ] as const;
 
@@ -63,13 +63,13 @@ describe("Phase 02 workspace metadata", () => {
         },
       },
       license: "MIT",
-      name: name === "create-rovixjs" ? "create-rovixjs" : `@rovixjs/${name}`,
+      name: name === "rovixjs" ? "rovixjs" : `@rovixjs/${name}`,
       publishConfig: {
         access: "public",
       },
       sideEffects: false,
       type: "module",
-      version: "0.1.0",
+      version: name === "rovixjs" ? "0.1.1" : "0.1.0",
     });
     expect(manifest["private"]).toBeUndefined();
     expect(manifest["repository"]).toBeDefined();

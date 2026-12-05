@@ -1,10 +1,10 @@
 # Project Status
 
-Last verified: 2026-12-04
+Last verified: 2026-12-05
 
-Latest completed delivery: Phase 13 - Public npm Release Preparation (`0.1.0`) [Verified Locally; Pending npm Auth for Publish]
+Latest completed delivery: Phase 13 - Public npm Release (`@rovixjs/*` and `create-rovixjs` at `0.1.0`)
 
-Current active delivery: Phase 13 Public npm Release (`@rovixjs/*` & `create-rovixjs` at `0.1.0`)
+Current active delivery: Phase 13 initializer identity migration from `create-rovixjs@0.1.0` to `rovixjs@0.1.1` (ADR-039; replacement publication pending npm's post-unpublish registry hold)
 
 Phase 05 commit: `43a9deb0c036eb948d55c5bac20d198b93ffebe9` (`feat(router): implement routing and middleware engine`)
 Phase 06 commit: `dfe12a7135ae4a4feeb1bd1092ab480ee9616d97` (`feat(core): implement phase 06 dependency injection and feature system`)
@@ -16,23 +16,30 @@ Phase 10 commit: `c51111c` (`perf(core): implement benchmarking and optimize fra
 Phase 11 website progress commit: `4bbcf07` (`feat(docs): automated compilation and execution tests for documentation examples`) in the independent `rovixjs-website` repository
 Phase 11 documentation & DX audit commit: `21c1712` (`docs(phase-12): record complete content and developer experience audit`, recorded in `docs/development/phase-12-content-dx-audit.md` — belongs to Phase 11 Documentation per `ROADMAP.md`)
 Phase 12 VS Code extension & CLI protocol: Completed and extracted to standalone repository https://github.com/RovixJS/rovixjs-vscode (`packages/cli` protocol `v1.0.0` retained in-repo, `docs/development/phase-12-vscode-extension.md`, `ADR-037`)
-Official CLI Startup & Build System: Implemented `rovix start` (`--watch`, `--debug`/`--inspect`, `--prod`, `--port`, `--host`, `--entry`) and `rovix build` (`--clean`, `--tsconfig`, `buildScripts`), updated `create-rovixjs` starter scripts, integrated with `rovixjs-website` backend (`ADR-038`)
+Official CLI Startup & Build System: Implemented `rovix start` (`--watch`, `--debug`/`--inspect`, `--prod`, `--port`, `--host`, `--entry`) and `rovix build` (`--clean`, `--tsconfig`, `buildScripts`), updated initializer starter scripts, integrated with `rovixjs-website` backend (`ADR-038`); the initializer package identity is now `rovixjs` (`ADR-039`)
 
 ## Current state
 
-RovixJS is an unpublished private pnpm monorepo with fifteen packages: Core, HTTP, Router, Node, Validation, Security, Database, Prisma Adapter, Drizzle Adapter, Mongoose Adapter, Pino Logger, Observability, Testing, create-rovixjs, and CLI. Phases 01 through 12 have delivered the architecture baseline, development toolchain, Core lifecycle foundation, HTTP/Node foundation, manual routing/middleware engine, Dependency Injection and Feature System, Security, Validation & Error Hardening, the Security Integration & Production Readiness Audit, Database Core Contracts & Infrastructure, the official Prisma Database Adapter, the official Drizzle ORM Adapter, the official Mongoose Adapter, Observability, Distributed Tracing & Metrics Foundation, the official `@rovixjs-internal/testing` package (`PKG-027` / `TEST-001`), CLI Architecture & Generator Design, the standalone `create-rovixjs` project initializer, the official developer CLI `@rovixjs/cli`, benchmarking and optimization, framework documentation audit, and the VS Code extension foundation.
+RovixJS is a public pnpm monorepo with fifteen package boundaries: Core, HTTP, Router, Node, Validation, Security, Database, Prisma Adapter, Drizzle Adapter, Mongoose Adapter, Pino Logger, Observability, Testing, `rovixjs`, and CLI. The fourteen `@rovixjs/*` packages are published at `0.1.0`. The initializer was initially published as `create-rovixjs@0.1.0`; ADR-039 renames its maintained package identity to `rovixjs`, with `0.1.1` prepared as the first reusable version after `rovixjs@0.1.0` was unpublished.
 
 Phase 09.4 concludes Phase 09 with ecosystem-wide stabilization, complete audit remediation, and end-to-end matrix validation (`tests/cli-e2e-matrix.test.ts`). It verifies: clean generation across all four starter templates (Minimal, Prisma, Drizzle, Mongoose); live HTTP socket request serving and graceful drain; multi-dialect Drizzle configurations (PostgreSQL, MySQL, SQLite); 100% manifest-driven runtime doctor diagnostics without dependency directory traversal; `--cwd` option consistency for developer generators; adversarial path traversal and Windows reserved device protection; and clean packed-package consumer distribution.
 
 Phase 09.3 establishes the official developer CLI package `@rovixjs-internal/cli` (`@rovixjs/cli`), providing the standalone `rovix` command-line executable with zero runtime dependencies. It provides dual-style (functional and class-based) code generation for controllers, services, repositories, middleware, guards, validators, and features; strict path-traversal and reserved-device sanitization; live `tsc --noEmit` verified TypeScript compatibility; comprehensive project environment and configuration diagnostics (`rovix doctor`) with absolute secret and credential redaction; and seamless integration into scaffolded starter templates.
 
-Phase 09.2 delivers the official standalone initializer `create-rovixjs` with zero runtime dependencies, interactive terminal wizard (`CLI-002`), deterministic CLI options and declarative JSON plans (`CLI-006`), sibling parent-filesystem transactional staging with atomic directory rename (`CLI-007`), existing-directory protection, complete Minimal and Database starters (Prisma, Drizzle, Mongoose) (`CLI-005`), and decoupled package-manager and Git automation (`CLI-008`).
+Phase 09.2 delivered the standalone initializer under its historical `create-rovixjs` name with zero runtime dependencies, interactive terminal wizard (`CLI-002`), deterministic CLI options and declarative JSON plans (`CLI-006`), sibling parent-filesystem transactional staging with atomic directory rename (`CLI-007`), existing-directory protection, complete Minimal and Database starters (Prisma, Drizzle, Mongoose) (`CLI-005`), and decoupled package-manager and Git automation (`CLI-008`). ADR-039 changes the current public identity to `rovixjs` without changing those behaviors.
 
 Phase 08.4 establishes the official Mongoose adapter package `@rovixjs-internal/db-mongoose`, providing document-oriented MongoDB connectivity while exposing native Mongoose `Connection`, `Model`, schemas, queries, and `ClientSession` instances directly into the DI container and route contexts without synthetic query facades or relational/SQL abstractions (reaffirming ADR-017). It provides isolated `mongoose.createConnection()` instances, external connection ownership preservation (`manageConnection: false`), model overwrite prevention, health-check diagnostics with millisecond latency, credential secret redaction, resilient optional connection failure semantics (`optional: true`) with thenable-safe proxies, multi-document transactions (`session.withTransaction`), and complete functional and class-based DX parity.
 
 Phase 05 remains complete for its assigned manual-engine scope. File-route discovery and the deterministic production route-manifest compiler remain owner-gated under `ROUTE-010` and `OPEN-004`.
 
-All 15 framework packages (`@rovixjs/core`, `@rovixjs/http`, `@rovixjs/router`, `@rovixjs/node`, `@rovixjs/validation`, `@rovixjs/security`, `@rovixjs/database`, `@rovixjs/db-prisma`, `@rovixjs/db-drizzle`, `@rovixjs/db-mongoose`, `@rovixjs/logger-pino`, `@rovixjs/observability`, `@rovixjs/testing`, `@rovixjs/cli`, and `create-rovixjs`) are configured at `0.1.0` with MIT licensing, `engines.node >= 20.18.0`, and public npm exports (`publishConfig.access = "public"`). Note: historical Phase 01–12 sections below retain their original `@rovixjs-internal/*` prototype terminology as historical evidence.
+The fourteen scoped framework packages (`@rovixjs/core`, `@rovixjs/http`, `@rovixjs/router`, `@rovixjs/node`, `@rovixjs/validation`, `@rovixjs/security`, `@rovixjs/database`, `@rovixjs/db-prisma`, `@rovixjs/db-drizzle`, `@rovixjs/db-mongoose`, `@rovixjs/logger-pino`, `@rovixjs/observability`, `@rovixjs/testing`, and `@rovixjs/cli`) are published at `0.1.0`. The replacement initializer `rovixjs` is configured at `0.1.1`. All use MIT licensing, `engines.node >= 20.18.0`, and public npm exports. Historical Phase 01–12 sections below retain their original names and prototype terminology as delivery evidence.
+
+Phase 13 ADR-039 migration verification on 2026-12-05:
+
+- `pnpm validate` passed formatting, lint, strict type checking, build, 631 Vitest tests across 46 files, 15 workspace ESM export contracts, 15 clean packed-package consumer checks, and recursive workspace validation.
+- `pnpm verify:docs` passed across 35 files, 306 classified code blocks, 256 links/anchors, 127 TypeScript compilations, 109 runtime executions, 12 JSON blocks, 38 AST checks, and 23 CLI parity checks.
+- Windows CLI process tests use bounded recursive-delete retries to tolerate delayed handle release without masking process-exit assertions.
+- Public registry verification confirmed `@rovixjs/core@0.1.0`, `@rovixjs/cli@0.1.0`, and `create-rovixjs@0.1.0`; `rovixjs` remains unavailable until npm's post-unpublish hold clears.
 
 ## Completed phases
 
@@ -208,7 +215,7 @@ Implementation of a proposed design records evidence; it does not automatically 
 
 ### CLI and Project Initialization
 
-- Official standalone project initializer and scaffolding package `create-rovixjs` (`packages/create-rovixjs`).
+- Official standalone project initializer and scaffolding package `rovixjs` (`packages/rovixjs`), renamed by ADR-039 from the historical `create-rovixjs` identity.
 - Zero runtime dependencies: leverages Node.js built-ins (`node:fs/promises`, `node:path`, `node:readline/promises`, `node:child_process`, `node:util`).
 - Interactive terminal wizard (`CLI-002`) with step-by-step prompts for project name, starter, ORM/ODM, SQL dialect, package manager, install, and Git initialization with signal/interrupt safety.
 - Non-interactive automation (`CLI-006`): comprehensive flags (`--starter`, `--database`, `--dialect`, `--package-manager`, `--install`/`--skip-install`, `--git`/`--skip-git`, `--yes`, `--dry-run`) and declarative JSON plan files (`--plan <file.json>`).
@@ -478,10 +485,10 @@ The Phase 05 delivery at commit `43a9deb0c036eb948d55c5bac20d198b93ffebe9` recor
 - No final public manual-routing, file-routing, or manifest schema.
 - No automatic filesystem feature discovery or production feature manifests (deferred to later tooling/manifest phases).
 - No automatic HEAD/OPTIONS behavior, 405 negotiation, trailing-slash redirects, host/version constraints, or optional/constrained route parameters.
-- Testing utilities and HTTP/Database adapter conformance suites are implemented privately in `@rovixjs-internal/testing` (`0.0.0`); public npm release of `@rovixjs/testing` and `.vsix` Marketplace-packaged VS Code extension artifacts remain deferred to Phase 13 (website release gates remain in `rovixjs-website`).
+- Testing utilities and HTTP/Database adapter conformance suites are published as `@rovixjs/testing@0.1.0`; `.vsix` Marketplace-packaged VS Code extension artifacts and website release gates remain separate release work.
 - No process-signal/automatic-exit integration, default HTTP engine decision, or comparative engine benchmark.
 - No approved minimum Node.js version, CommonJS policy, public npm scope/names, license, support matrix, numeric performance budgets, coverage thresholds, or release policy.
-- No public npm release exists (packages are private at `0.0.0`).
+- `rovixjs@0.1.1` cannot be published until npm's 24-hour hold following the full unpublish of `rovixjs` clears; `rovixjs@0.1.0` can never be reused.
 
 ## Owner approval required
 
@@ -491,6 +498,6 @@ The Phase 05 delivery at commit `43a9deb0c036eb948d55c5bac20d198b93ffebe9` recor
 
 ## Immediate next steps
 
-1. Obtain explicit owner decisions for release governance (`OPEN-001`, `OPEN-002`, `OPEN-006`, `OPEN-008`, `OPEN-010`, `REL-005`) and routing/manifest syntax (`ROUTE-010`, `OPEN-004`) before starting Phase 13 (Release Preparation and npm Publishing) or `.vsix` Marketplace packaging.
-2. Optionally implement remaining Phase 11 website operational gates in `rovixjs-website` (client bundle splitting, automated accessibility/performance budgets, remote configuration, and versioned docs).
-3. Evaluate remaining Phase 08 optional adapters (`cache`, `auth`, `health`) as pre-release scope if prioritized by the owner (`packages/testing` for `PKG-027` / `TEST-001` is now implemented at `0.0.0`).
+1. Publish and verify `rovixjs@0.1.1` after npm's registry hold clears, then deprecate (do not unpublish) `create-rovixjs@0.1.0` with a migration message.
+2. Resolve the remaining release-governance owner gates (`OPEN-001`, `OPEN-002`, `OPEN-006`, `OPEN-008`, `OPEN-010`, `REL-005`) and the routing/manifest gates (`ROUTE-010`, `OPEN-004`).
+3. Optionally implement remaining Phase 11 website operational gates in `rovixjs-website` and evaluate optional adapters (`cache`, `auth`, `health`) if prioritized.

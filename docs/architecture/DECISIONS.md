@@ -4,7 +4,7 @@ Status: Canonical decision index through Phase 10 (Website Integration Readiness
 
 Created: 2026-11-09
 
-Last verified: 2026-11-15
+Last verified: 2026-12-05
 
 Authority: proposals require explicit project-owner acceptance
 
@@ -45,13 +45,14 @@ This file indexes both the original Phase 01 decision records below and the late
 | ADR-029 | Phase 06 DI and feature system                                            | Accepted                                                    | [ADR file](./adr/adr-029-phase-06-di-feature-system.md)                      |
 | ADR-030 | Phase 07 security, validation, and error hardening                        | Accepted                                                    | [ADR file](./adr/adr-030-phase-07-security-validation-errors.md)             |
 | ADR-031 | Phase 08 database integration architecture                                | Accepted (ADR-031, Phases 08.0–08.4)                        | [ADR file](./adr/adr-031-phase-08-database-integration-architecture.md)      |
-| ADR-032 | Phase 09 CLI architecture and project generator                           | Accepted (ADR-032, Phases 09.1–09.4)                        | [ADR file](./adr/adr-032-phase-09-cli-architecture.md)                       |
+| ADR-032 | Phase 09 CLI architecture and project generator                           | Accepted; initializer identity superseded by ADR-039        | [ADR file](./adr/adr-032-phase-09-cli-architecture.md)                       |
 | ADR-033 | Phase 06 Controller and Application API Foundation                        | Accepted                                                    | [ADR file](./adr/adr-033-phase-06-controller-application-api.md)             |
 | ADR-034 | Phase 07 Request Body & Data Parsing Foundation                           | Accepted                                                    | [ADR file](./adr/adr-034-phase-07-request-body-parsing.md)                   |
 | ADR-035 | Phase 08 Observability, Distributed Tracing & Metrics                     | Accepted                                                    | [ADR file](./adr/adr-035-phase-08-observability.md)                          |
 | ADR-036 | Phase 09 CLI & Starter Modernization & Integration                        | Accepted                                                    | [ADR file](./adr/adr-036-phase-09-cli-starter-generator-modernization.md)    |
 | ADR-037 | Phase 12 VS Code Extension and CLI JSON Protocol                          | Proposed                                                    | [ADR file](./adr/adr-037-phase-12-vscode-extension-cli-protocol.md)          |
 | ADR-038 | Official CLI Application Startup and Build (`rovix start`, `rovix build`) | Accepted                                                    | [ADR file](./adr/adr-038-official-cli-application-startup-and-build.md)      |
+| ADR-039 | Official `rovixjs` initializer package identity                           | Accepted                                                    | [ADR file](./adr/adr-039-rovixjs-initializer-package-name.md)                |
 
 ## Active owner gates
 
@@ -438,3 +439,7 @@ This record documents the private manual routing/middleware prototype without ap
 ## Phase 12 provisional ADR
 
 - [ADR-037: Phase 12 VS Code extension and versioned CLI JSON protocol](./adr/adr-037-phase-12-vscode-extension-cli-protocol.md)
+
+## Phase 13 ADR
+
+- [ADR-039: Official `rovixjs` initializer package identity](./adr/adr-039-rovixjs-initializer-package-name.md)

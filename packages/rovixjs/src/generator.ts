@@ -55,7 +55,7 @@ export async function generateProject(plan: ProjectPlan): Promise<ProjectScaffol
     installSucceeded = installResult.success;
     if (!installResult.success) {
       console.warn(
-        `\n[create-rovixjs] Warning: Dependency installation failed: ${installResult.error ?? "Unknown error"}`,
+        `\n[rovixjs] Warning: Dependency installation failed: ${installResult.error ?? "Unknown error"}`,
       );
       console.warn(
         `You can install dependencies manually by running:\n  cd "${plan.projectName}" && ${plan.packageManager} install\n`,
@@ -69,7 +69,7 @@ export async function generateProject(plan: ProjectPlan): Promise<ProjectScaffol
     gitInitialized = gitResult.success;
     if (!gitResult.success) {
       console.warn(
-        `\n[create-rovixjs] Warning: Git initialization failed: ${gitResult.error ?? "Unknown error"}`,
+        `\n[rovixjs] Warning: Git initialization failed: ${gitResult.error ?? "Unknown error"}`,
       );
     }
   }

@@ -19,7 +19,7 @@ export default defineConfig({
       "@rovixjs/observability": resolve(import.meta.dirname, "packages/observability/src/index.ts"),
       "@rovixjs/testing": resolve(import.meta.dirname, "packages/testing/src/index.ts"),
       "@rovixjs/cli": resolve(import.meta.dirname, "packages/cli/src/index.ts"),
-      "create-rovixjs": resolve(import.meta.dirname, "packages/create-rovixjs/src/index.ts"),
+      rovixjs: resolve(import.meta.dirname, "packages/rovixjs/src/index.ts"),
     },
   },
   test: {

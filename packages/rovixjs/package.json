@@ -1,9 +1,8 @@
 {
-  "name": "create-rovixjs",
-  "version": "0.1.0",
+  "name": "rovixjs",
+  "version": "0.1.1",
   "description": "Official project initializer and scaffolder for RovixJS applications",
   "keywords": [
-    "create-rovixjs",
     "rovixjs",
     "starter",
     "scaffolder",
@@ -12,14 +11,14 @@
     "typescript"
   ],
   "license": "MIT",
-  "homepage": "https://github.com/RovixJS/rovixjs/tree/main/packages/create-rovixjs#readme",
+  "homepage": "https://github.com/RovixJS/rovixjs/tree/main/packages/rovixjs#readme",
   "bugs": {
     "url": "https://github.com/RovixJS/rovixjs/issues"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/RovixJS/rovixjs.git",
-    "directory": "packages/create-rovixjs"
+    "directory": "packages/rovixjs"
   },
   "engines": {
     "node": ">=20.18.0"
@@ -30,7 +29,7 @@
   "type": "module",
   "sideEffects": false,
   "bin": {
-    "create-rovixjs": "./bin/create-rovixjs.js"
+    "rovixjs": "./bin/rovixjs.js"
   },
   "files": [
     "bin/**/*.js",

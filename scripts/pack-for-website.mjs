@@ -32,7 +32,7 @@ const packageDirectories = [
   "logger-pino",
   "observability",
   "testing",
-  "create-rovixjs",
+  "rovixjs",
   "cli",
 ];
 
@@ -60,7 +60,7 @@ function runPnpm(args, cwd) {
 
 for (const pkg of packageDirectories) {
   const pkgDir = resolve(workspaceRoot, "packages", pkg);
-  const label = pkg === "create-rovixjs" ? pkg : `@rovixjs/${pkg}`;
+  const label = pkg === "rovixjs" ? pkg : `@rovixjs/${pkg}`;
   process.stdout.write(`Packing ${label}...\n`);
   const result = runPnpm(["pack", "--pack-destination", targetDir], pkgDir);
   if (result.status !== 0) {

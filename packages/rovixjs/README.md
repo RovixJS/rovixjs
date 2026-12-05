@@ -1,8 +1,8 @@
-# create-rovixjs
+# rovixjs
 
 Official standalone project initializer and scaffolding CLI for **RovixJS**, a performance-first, lightweight, production-oriented Node.js backend framework.
 
-`create-rovixjs` scaffolds complete, runnable RovixJS applications with zero runtime dependencies. It provides an interactive terminal wizard, deterministic non-interactive CLI flags, declarative JSON plan files, transactional parent-filesystem staging, and decoupled package manager and Git initialization.
+`rovixjs` scaffolds complete, runnable RovixJS applications with zero runtime dependencies. It provides an interactive terminal wizard, deterministic non-interactive CLI flags, declarative JSON plan files, transactional parent-filesystem staging, and decoupled package manager and Git initialization.
 
 For a complete step-by-step walkthrough—including file-by-file explanations, database setup, and building a full feature with `@rovixjs/cli` (`rovix`)—see [CLI Documentation & Practical Tutorials](../../docs/architecture/cli.md).
 
@@ -15,17 +15,17 @@ For a complete step-by-step walkthrough—including file-by-file explanations, d
 Run the interactive wizard without installing anything globally:
 
 ```sh
-npm create rovixjs@latest
+npx rovixjs@latest
 # or
-pnpm create rovixjs@latest
+pnpm dlx rovixjs@latest
 # or
-yarn create rovixjs
+yarn dlx rovixjs
 ```
 
 Or pass a project directory name directly:
 
 ```sh
-pnpm create rovixjs my-api
+npx rovixjs@latest my-api
 ```
 
 > **Prerequisites**: Node.js `>= 20.18.0` (Node.js 20+ or 22+ LTS recommended). The positional project name must be a valid lowercase npm package name (no `/`, `\`, or `..`). To scaffold into another folder, `cd` into that parent directory first or use `--plan`.
@@ -34,7 +34,7 @@ pnpm create rovixjs my-api
 
 ## Non-Interactive & Automated Usage
 
-`create-rovixjs` supports headless and scripted environments (CI/CD, automated templates, containers).
+`rovixjs` supports headless and scripted environments (CI/CD, automated templates, containers).
 
 ### CLI Options
 
@@ -53,28 +53,28 @@ pnpm create rovixjs my-api
 | `--dry-run`                       | —     | boolean                             | `false`                                                | Simulate scaffolding without writing files              |
 | `--package-scope <scope>`         | —     | `@rovixjs` \| `@rovixjs-internal`   | `@rovixjs` _(unless `ROVIXJS_INTERNAL_PACKAGES=true`)_ | Override package import scope                           |
 | `--help`                          | `-h`  | boolean                             | —                                                      | Display help message                                    |
-| `--version`                       | `-v`  | boolean                             | —                                                      | Display version (`create-rovixjs v0.1.0`)               |
+| `--version`                       | `-v`  | boolean                             | —                                                      | Display version (`rovixjs v0.1.1`)                      |
 
 ### Examples
 
 ```sh
 # Minimal starter with pnpm
-pnpm create rovixjs my-service --starter minimal --package-manager pnpm --yes
+npx rovixjs my-service --starter minimal --package-manager pnpm --yes
 
 # Database starter with Drizzle ORM and PostgreSQL
-pnpm create rovixjs my-drizzle-api --starter database --database drizzle --dialect postgresql --yes
+npx rovixjs my-drizzle-api --starter database --database drizzle --dialect postgresql --yes
 
 # Database starter with Prisma ORM and SQLite
-pnpm create rovixjs my-prisma-api --starter database --database prisma --dialect sqlite --yes
+npx rovixjs my-prisma-api --starter database --database prisma --dialect sqlite --yes
 
 # Database starter with Mongoose (MongoDB)
-pnpm create rovixjs my-mongo-api --starter database --database mongoose --yes
+npx rovixjs my-mongo-api --starter database --database mongoose --yes
 
 # Scaffold without installing dependencies or initializing git
-pnpm create rovixjs custom-app --starter minimal --skip-install --skip-git --yes
+npx rovixjs custom-app --starter minimal --skip-install --skip-git --yes
 
 # Dry run (verify plan without writing to disk)
-pnpm create rovixjs test-app --starter minimal --dry-run --yes
+npx rovixjs test-app --starter minimal --dry-run --yes
 ```
 
 ### JSON Plan File (`--plan`)
@@ -97,7 +97,7 @@ For repeatable scaffolding across environments, define a declarative plan file:
 Invoke with:
 
 ```sh
-pnpm create rovixjs --plan ./billing-service.plan.json
+npx rovixjs --plan ./billing-service.plan.json
 ```
 
 ---
@@ -138,7 +138,7 @@ Recommended for data-backed backends. Requires configuring `.env` / environment 
 
 ### Transactional Filesystem Staging
 
-`create-rovixjs` guarantees that partial generations or process interruptions never leave half-written projects:
+`rovixjs` guarantees that partial generations or process interruptions never leave half-written projects:
 
 1. **Sibling Staging**: Templates are written to `.rovixjs-staging-<uuid>` inside the destination's parent directory (same filesystem volume, avoiding `EXDEV` cross-device errors).
 2. **Integrity Verification**: Critical files (`package.json`, `tsconfig.json`, `src/server.ts`, `src/app.ts`) are validated before publishing.
@@ -148,7 +148,7 @@ Recommended for data-backed backends. Requires configuring `.env` / environment 
 ### Existing Directory Protection
 
 - New or empty directories are allowed.
-- Non-empty directories abort immediately—`create-rovixjs` **never** merges or overwrites existing files.
+- Non-empty directories abort immediately—`rovixjs` **never** merges or overwrites existing files.
 
 ### Decoupled Tooling
 
@@ -159,7 +159,7 @@ Recommended for data-backed backends. Requires configuring `.env` / environment 
 ## Programmatic API
 
 ```ts
-import { generateProject, compileProjectPlan, validateProjectName } from "create-rovixjs";
+import { generateProject, compileProjectPlan, validateProjectName } from "rovixjs";
 
 const validation = validateProjectName("my-api");
 if (!validation.valid) {

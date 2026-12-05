@@ -1,12 +1,12 @@
 # RovixJS CLI Documentation & Practical Tutorials
 
-This guide documents the official RovixJS command-line tools—**`create-rovixjs`** (project initializer) and **`@rovixjs/cli`** (`rovix`, developer generators and diagnostics)—and walks you through building real RovixJS applications step by step.
+This guide documents the official RovixJS command-line tools—**`rovixjs`** (project initializer) and **`@rovixjs/cli`** (`rovix`, developer generators and diagnostics)—and walks you through building real RovixJS applications step by step.
 
 > **Authority & Workspace Note**
 >
-> Architectural decisions and specifications for the CLI live in [Phase 09 CLI & Project Generator Design](./phase-09-cli-project-generator-design.md), [ADR-032](./adr/adr-032-phase-09-cli-architecture.md), [ADR-036](./adr/adr-036-phase-09-cli-starter-generator-modernization.md), and [ADR-038](./adr/adr-038-official-cli-application-startup-and-build.md).
+> Architectural decisions and specifications for the CLI live in [Phase 09 CLI & Project Generator Design](./phase-09-cli-project-generator-design.md), [ADR-032](./adr/adr-032-phase-09-cli-architecture.md), [ADR-036](./adr/adr-036-phase-09-cli-starter-generator-modernization.md), [ADR-038](./adr/adr-038-official-cli-application-startup-and-build.md), and [ADR-039](./adr/adr-039-rovixjs-initializer-package-name.md).
 >
-> RovixJS packages are released under the `@rovixjs/*` scope (plus unscoped `create-rovixjs`) at version `0.1.0`. `create-rovixjs` defaults to `@rovixjs` unless `--package-scope @rovixjs-internal` or `ROVIXJS_INTERNAL_PACKAGES=true` is passed, while `rovix generate` automatically detects the scope declared in your project's `package.json`.
+> RovixJS framework packages are released under the `@rovixjs/*` scope at version `0.1.0`; the unscoped `rovixjs` initializer is version `0.1.1`. `rovixjs` defaults to `@rovixjs` unless `--package-scope @rovixjs-internal` or `ROVIXJS_INTERNAL_PACKAGES=true` is passed, while `rovix generate` automatically detects the scope declared in your project's `package.json`.
 
 ---
 
@@ -36,7 +36,7 @@ RovixJS separates initial project creation from ongoing in-project developer too
 
 | Package | Executable | Purpose |
 | :--- | :--- | :--- |
-| `create-rovixjs` | `create-rovixjs` | Standalone project initializer. Runs an interactive wizard or non-interactive flags/JSON plans, stages files safely in the destination parent directory, and optionally installs dependencies and initializes Git. |
+| `rovixjs` | `rovixjs` | Standalone project initializer. Runs an interactive wizard or non-interactive flags/JSON plans, stages files safely in the destination parent directory, and optionally installs dependencies and initializes Git. |
 | `@rovixjs/cli` | `rovix` | Project-level developer CLI installed as a `devDependency` in generated projects. Runs and builds applications (`rovix start`, `rovix build`), generates typed TypeScript components (`rovix generate`), statically inspects workspaces (`rovix inspect`), and audits project health (`rovix doctor`). |
 
 ### Key Design Principles
@@ -44,7 +44,7 @@ RovixJS separates initial project creation from ongoing in-project developer too
 1. **Zero third-party runtime dependencies**: Both CLIs use only Node.js built-in modules (`node:fs/promises`, `node:path`, `node:readline/promises`, `node:util`, `node:child_process`, `node:crypto`).
 2. **Unified application startup & build lifecycle (`ADR-038`)**: Standard project scripts (`start`, `start:dev`, `start:debug`, `start:prod`, `build`) delegate directly to the single official `rovix` CLI (`rovix start`, `rovix build`), with zero shell-command concatenation and safe `SIGINT`/`SIGTERM` child-process cleanup.
 3. **No mandatory decorators or runtime reflection**: Generated code follows RovixJS's feature-oriented, function-first hybrid architecture with optional constructor injection via `static readonly inject = [...] as const`.
-4. **Transactional safety**: `create-rovixjs` never merges into non-empty directories, and `rovix generate` never overwrites existing files unless you explicitly pass `--overwrite`.
+4. **Transactional safety**: `rovixjs` never merges into non-empty directories, and `rovix generate` never overwrites existing files unless you explicitly pass `--overwrite`.
 
 ---
 
@@ -55,31 +55,24 @@ RovixJS separates initial project creation from ongoing in-project developer too
 - **Node.js**: `>= 20.18.0` (Node.js 20.18+ or 22+ LTS recommended).
 - **Package manager**: `pnpm` (recommended), `npm`, or `yarn`.
 
-### Running `create-rovixjs` (No Global Install Needed)
+### Running `rovixjs` (No Global Install Needed)
 
-You do not install `create-rovixjs` permanently. Invoke it directly with your package manager:
+You do not install `rovixjs` permanently. Invoke it directly with your package manager:
 
 ```bash
-# npm
-npx create-rovixjs@latest my-api
-# or
-npm create rovixjs@latest my-api
+# npm / npx
+npx rovixjs@latest my-api
 
-# pnpm
-pnpm create rovixjs my-api
+# pnpm dlx
+pnpm dlx rovixjs@latest my-api
 
-# yarn
-yarn create rovixjs my-api
+# yarn dlx
+yarn dlx rovixjs@latest my-api
 ```
-
-> **Note for `npm create` with flags**: When passing flags with `npm create`, place `--` before the flags so npm forwards them to `create-rovixjs`:
-> ```bash
-> npm create rovixjs@latest -- my-api --starter minimal --yes
-> ```
 
 ### Running `rovix` Inside a Project
 
-Projects scaffolded by `create-rovixjs` already include `@rovixjs/cli` (or `@rovixjs/cli`) in `devDependencies` and a `"generate": "rovix"` script in `package.json`. Global installation is not required.
+Projects scaffolded by `rovixjs` already include `@rovixjs/cli` in `devDependencies` and a `"generate": "rovix"` script in `package.json`. Global installation is not required.
 
 If you are adding the CLI manually to an existing RovixJS project:
 
@@ -118,10 +111,10 @@ You can create a RovixJS project in three ways:
 
 ### 1. Interactive Terminal Wizard
 
-Run `create-rovixjs` without `--yes` in an interactive terminal to step through the guided prompts:
+Run `rovixjs` without `--yes` in an interactive terminal to step through the guided prompts:
 
 ```bash
-npx create-rovixjs@latest
+npx rovixjs@latest
 ```
 
 The wizard prompts for:
@@ -147,11 +140,11 @@ The wizard prompts for:
 Pass `--yes` (`-y`) with explicit flags for reproducible scripts or CI/CD:
 
 ```bash
-npx create-rovixjs my-api --starter minimal --package-manager pnpm --yes
+npx rovixjs@latest my-api --starter minimal --package-manager pnpm --yes
 ```
 
 ```bash
-npx create-rovixjs my-db-api \
+npx rovixjs@latest my-db-api \
   --starter database \
   --database drizzle \
   --dialect postgresql \
@@ -179,7 +172,7 @@ Store project choices in a JSON file (for example, `project.plan.json`):
 Then execute:
 
 ```bash
-npx create-rovixjs --plan ./project.plan.json
+npx rovixjs@latest --plan ./project.plan.json
 ```
 
 You can combine `--plan ./project.plan.json --dry-run` to preview the file count and plan summary without writing to disk.
@@ -188,7 +181,7 @@ You can combine `--plan ./project.plan.json --dry-run` to preview the file count
 
 ## CLI Options and Flags
 
-### `create-rovixjs` Options
+### `rovixjs` Options
 
 > **Important distinction**: `--starter` selects the application archetype (`minimal` or `database`). When `--starter database` is selected, `--database` selects the ORM/ODM (`prisma`, `drizzle`, or `mongoose`), and `--dialect` selects the SQL dialect (`postgresql`, `mysql`, or `sqlite`) for Prisma and Drizzle.
 
@@ -207,7 +200,7 @@ You can combine `--plan ./project.plan.json --dry-run` to preview the file count
 | `--dry-run` | — | boolean | `false` | Validate and simulate scaffolding without writing to disk |
 | `--package-scope <scope>` | — | `@rovixjs` \| `@rovixjs-internal` | `@rovixjs` *(unless `ROVIXJS_INTERNAL_PACKAGES=true`)* | Override framework package import scope |
 | `--help` | `-h` | boolean | — | Display help message |
-| `--version` | `-v` | boolean | — | Display `create-rovixjs` version |
+| `--version` | `-v` | boolean | — | Display `rovixjs` version |
 
 ### `rovix generate` (`rovix g`) Options
 
@@ -233,10 +226,10 @@ You can combine `--plan ./project.plan.json --dry-run` to preview the file count
 
 ## Available Commands
 
-### `create-rovixjs`
+### `rovixjs`
 
 ```text
-create-rovixjs [project-directory] [options]
+rovixjs [project-directory] [options]
 ```
 
 Creates a new RovixJS project in a new or empty directory using sibling-directory staging and atomic directory rename.
@@ -430,7 +423,7 @@ A stateless RovixJS HTTP API (`my-api`) with:
 1. **Scaffold the Minimal Starter**:
 
 ```bash
-pnpm create rovixjs my-api --starter minimal --package-manager pnpm --yes
+pnpm dlx rovixjs@latest my-api --starter minimal --package-manager pnpm --yes
 ```
 
 - `--starter minimal`: creates a stateless application with zero database dependencies.
@@ -452,7 +445,7 @@ pnpm run dev
 
 #### Expected Generated Files
 
-`create-rovixjs` prints the plan and generates 15 files:
+`rovixjs` prints the plan and generates 15 files:
 
 ```text
 my-api/
@@ -777,13 +770,13 @@ pnpm test
 
 #### Common Mistakes and Solutions
 
-- **Passing a path with slashes as the project name** (e.g., `create-rovixjs ./apps/my-api`): `create-rovixjs` validates the positional argument as an npm package name and rejects `/`, `\`, and `..`. `cd` into the parent directory first (`cd apps && pnpm create rovixjs my-api`) or use `--plan` with an explicit `targetDirectory`.
-- **Running inside a non-empty folder**: `create-rovixjs` aborts if the destination folder already contains files. Target a new directory name or an empty directory.
+- **Passing a path with slashes as the project name** (e.g., `rovixjs ./apps/my-api`): `rovixjs` validates the positional argument as an npm package name and rejects `/`, `\`, and `..`. `cd` into the parent directory first (`cd apps && pnpm dlx rovixjs@latest my-api`) or use `--plan` with an explicit `targetDirectory`.
+- **Running inside a non-empty folder**: `rovixjs` aborts if the destination folder already contains files. Target a new directory name or an empty directory.
 - **Using `--template` or `--pm`**: Those flags do not exist. Use `--starter` and `--package-manager`.
 
 #### Related Documentation
 
-- [packages/create-rovixjs/README.md](../../packages/create-rovixjs/README.md)
+- [packages/rovixjs/README.md](../../packages/rovixjs/README.md)
 - [Core Design](./core-design.md)
 - [Routing Design](./routing-design.md)
 
@@ -806,7 +799,7 @@ A database-backed RovixJS API (`my-drizzle-api`) using **`--starter database`** 
 #### Commands
 
 ```bash
-pnpm create rovixjs my-drizzle-api \
+pnpm dlx rovixjs@latest my-drizzle-api \
   --starter database \
   --database drizzle \
   --dialect postgresql \
@@ -824,10 +817,10 @@ If you prefer **Prisma** or **Mongoose**, use:
 
 ```bash
 # Prisma with PostgreSQL (also supports --dialect mysql or --dialect sqlite)
-pnpm create rovixjs my-prisma-api --starter database --database prisma --dialect postgresql --yes
+pnpm dlx rovixjs@latest my-prisma-api --starter database --database prisma --dialect postgresql --yes
 
 # Mongoose with MongoDB (no --dialect flag needed)
-pnpm create rovixjs my-mongo-api --starter database --database mongoose --yes
+pnpm dlx rovixjs@latest my-mongo-api --starter database --database mongoose --yes
 ```
 
 #### Expected Generated Files (Drizzle + PostgreSQL)
@@ -1929,9 +1922,9 @@ How to inspect CLI commands and versions, run `rovix doctor` in human-readable a
 
 ```bash
 # Initializer help and version
-npx create-rovixjs --help
-npx create-rovixjs --version
-# Output: create-rovixjs v0.1.0
+npx rovixjs@latest --help
+npx rovixjs@latest --version
+# Output: rovixjs v0.1.1
 
 # Developer CLI help and version
 pnpm exec rovix --help
@@ -2037,8 +2030,8 @@ pnpm exec rovix generate service users
 
 | Symptom / Error | Cause | Fix |
 | :--- | :--- | :--- |
-| `Invalid project name: Project name must not contain path separators...` | Passed a path like `./apps/my-api` to `create-rovixjs` | `cd` into the parent directory first (`cd apps && pnpm create rovixjs my-api`) or use `--plan`. |
-| `Target directory "..." exists and is not empty.` | Destination already has files | Choose a new directory name or an empty directory. `create-rovixjs` never merges into existing files. |
+| `Invalid project name: Project name must not contain path separators...` | Passed a path like `./apps/my-api` to `rovixjs` | `cd` into the parent directory first (`cd apps && pnpm dlx rovixjs@latest my-api`) or use `--plan`. |
+| `Target directory "..." exists and is not empty.` | Destination already has files | Choose a new directory name or an empty directory. `rovixjs` never merges into existing files. |
 | `Warning: Dependency installation failed` | Offline network, private registry, or missing package manager | Files on disk are intact. `cd <project>` and run `<pm> install` manually once connectivity/registry access is fixed. |
 | `Error: Unknown generator type "..."` | Unsupported generator name (e.g., `module`, `dto`) | Run `rovix generate --help` to see the 8 supported types (`controller`, `route`, `service`, `repository`, `middleware`, `guard`, `validator`, `feature`). |
 | `Mixed package scopes detected` in `rovix doctor` | Mixing `@rovixjs/*` and `@rovixjs/*` packages | Align all RovixJS packages in `package.json` to a single scope. |
@@ -2051,9 +2044,9 @@ pnpm exec rovix generate service users
 
 ## Frequently Asked Questions
 
-**Do I need to install `create-rovixjs` or `@rovixjs/cli` globally?**
+**Do I need to install `rovixjs` or `@rovixjs/cli` globally?**
 
-No. Run `create-rovixjs` via `npx` / `pnpm create` / `npm create` / `yarn create`, and run `rovix` locally inside your project via `pnpm exec rovix`, `npm exec -- rovix`, `yarn rovix`, or `pnpm run generate -- ...`.
+No. Run `rovixjs` via `npx` / `pnpm dlx` / `yarn dlx`, and run `rovix` locally inside your project via `pnpm exec rovix`, `npm exec -- rovix`, `yarn rovix`, or `pnpm run generate -- ...`.
 
 **What is the difference between `--starter` and `--database`?**
 

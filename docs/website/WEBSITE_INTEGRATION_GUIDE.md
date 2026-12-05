@@ -101,7 +101,7 @@ const packages = [
   "logger-pino",
   "observability",
   "testing",
-  "create-rovixjs",
+  "rovixjs",
   "cli",
 ];
 
@@ -115,7 +115,7 @@ if (!existsSync(targetDir)) {
 const pnpmBin = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 for (const pkg of packages) {
   const pkgDir = resolve("packages", pkg);
-  console.log(`Packing ${pkg === "create-rovixjs" ? pkg : `@rovixjs/${pkg}`}...`);
+  console.log(`Packing ${pkg === "rovixjs" ? pkg : `@rovixjs/${pkg}`}...`);
   const res = spawnSync(pnpmBin, ["pack", "--pack-destination", targetDir], {
     cwd: pkgDir,
     encoding: "utf8",

@@ -13,7 +13,7 @@ const packageNames = [
   "@rovixjs/observability",
   "@rovixjs/testing",
   "@rovixjs/cli",
-  "create-rovixjs",
+  "rovixjs",
 ];
 
 const { createNodeHttpApplication } = await import("@rovixjs/node");

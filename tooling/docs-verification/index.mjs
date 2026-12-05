@@ -791,7 +791,7 @@ const COMPILE_ONLY_RULES = [
     meta: { reason: "Generated feature using public @rovixjs/* scope", scope: "public" },
   },
   {
-    match: { file: "packages/create-rovixjs/README.md", heading: "Programmatic API", lang: "ts" },
+    match: { file: "packages/rovixjs/README.md", heading: "Programmatic API", lang: "ts" },
     meta: { reason: "Scaffolds ./my-api in cwd; compiled strictly and verified via CLI matrix" },
   },
 ];
@@ -1027,8 +1027,8 @@ async function setupSandboxNodeModules(workspaceRoot, sandboxRoot, scope) {
   const packagesRoot = join(workspaceRoot, "packages");
   for (const pkg of readdirSync(packagesRoot).sort()) {
     const pkgDir = join(packagesRoot, pkg);
-    if (pkg === "create-rovixjs") {
-      await symlink(pkgDir, join(nmDir, "create-rovixjs"), "junction");
+    if (pkg === "rovixjs") {
+      await symlink(pkgDir, join(nmDir, "rovixjs"), "junction");
     } else {
       await symlink(pkgDir, join(scopeDir, pkg), "junction");
     }
@@ -1209,14 +1209,14 @@ async function runExecutionBatches(tasks, concurrency = 6) {
  */
 async function verifyCliDocumentation(workspaceRoot, sandboxParent, blockById) {
   const results = [];
-  const createBin = join(workspaceRoot, "packages/create-rovixjs/bin/create-rovixjs.js");
+  const createBin = join(workspaceRoot, "packages/rovixjs/bin/rovixjs.js");
   const rovixBin = join(workspaceRoot, "packages/cli/bin/rovix.js");
   const tscBin = join(workspaceRoot, "node_modules/typescript/bin/tsc");
 
   const cliSandbox = join(sandboxParent, "cli-parity");
   await mkdir(cliSandbox, { recursive: true });
 
-  // 1. Verify JSON plan scaffolding from docs/architecture/cli.md#11 (or #12) and packages/create-rovixjs/README.md
+  // 1. Verify JSON plan scaffolding from docs/architecture/cli.md#11 (or #12) and packages/rovixjs/README.md
   const planBlocks = [...blockById.values()].filter(
     (b) => b.lang === "json" && b.code.includes('"projectName"') && b.code.includes('"starter"'),
   );

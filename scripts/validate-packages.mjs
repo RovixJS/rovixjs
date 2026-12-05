@@ -20,11 +20,11 @@ const packageDirectories = [
   "logger-pino",
   "observability",
   "testing",
-  "create-rovixjs",
+  "rovixjs",
   "cli",
 ];
 const packageNames = packageDirectories.map((name) =>
-  name === "create-rovixjs" ? "create-rovixjs" : `@rovixjs/${name}`,
+  name === "rovixjs" ? "rovixjs" : `@rovixjs/${name}`,
 );
 const temporaryRoot = await mkdtemp(join(tmpdir(), "rovixjs-package-validation-"));
 const expectedTemporaryParent = resolve(tmpdir()) + sep;
@@ -106,11 +106,11 @@ try {
   const localPackageSpecifiers = Object.fromEntries(
     packageDirectories.map((packageDirectory) => {
       const tarballName =
-        packageDirectory === "create-rovixjs"
-          ? "create-rovixjs-0.1.0.tgz"
+        packageDirectory === "rovixjs"
+          ? "rovixjs-0.1.1.tgz"
           : `rovixjs-${packageDirectory}-0.1.0.tgz`;
       const packageName =
-        packageDirectory === "create-rovixjs" ? "create-rovixjs" : `@rovixjs/${packageDirectory}`;
+        packageDirectory === "rovixjs" ? "rovixjs" : `@rovixjs/${packageDirectory}`;
       const tarball = tarballs.find((candidate) => candidate.endsWith(tarballName));
 
       if (tarball === undefined) {

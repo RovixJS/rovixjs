@@ -9,10 +9,10 @@ import {
   printHelp,
   resolveProjectPath,
   validateProjectName,
-} from "create-rovixjs";
+} from "rovixjs";
 import { describe, expect, it, vi } from "vitest";
 
-describe("create-rovixjs unit tests", () => {
+describe("rovixjs unit tests", () => {
   describe("validateProjectName", () => {
     it("accepts valid npm package and directory names", () => {
       expect(validateProjectName("my-app")).toEqual({ valid: true });

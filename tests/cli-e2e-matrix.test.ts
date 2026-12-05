@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { composePackageJson, detectPackageManager, generateProject } from "create-rovixjs";
+import { composePackageJson, detectPackageManager, generateProject } from "rovixjs";
 import { describe, expect, it } from "vitest";
 
 import { runCli } from "../packages/cli/src/cli.js";
@@ -86,7 +86,7 @@ function httpPostJson(
 }
 
 describe("Phase 09.4 End-to-End Verification Matrix", () => {
-  describe("Project Generator Matrix (create-rovixjs)", () => {
+  describe("Project Generator Matrix (rovixjs)", () => {
     it("scaffolds all four starter configurations with complete manifests and files", async () => {
       const starters = [
         { database: "none" as const, name: "app-minimal", starter: "minimal" as const },

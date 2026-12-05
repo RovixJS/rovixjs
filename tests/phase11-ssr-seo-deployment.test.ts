@@ -277,7 +277,7 @@ describe("Phase 11 Website Compatibility, SSR, SEO, Bundle & Deployment Verifica
       "database",
       "observability",
       "testing",
-      "create-rovixjs",
+      "rovixjs",
       "cli",
     ] as const;
 

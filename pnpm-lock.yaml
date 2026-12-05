@@ -207,8 +207,6 @@ importers:
 
   packages/core: {}
 
-  packages/create-rovixjs: {}
-
   packages/database:
     dependencies:
       '@rovixjs/core':
@@ -279,6 +277,8 @@ importers:
       '@rovixjs/http':
         specifier: workspace:*
         version: link:../http
+
+  packages/rovixjs: {}
 
   packages/security:
     dependencies:
@@ -354,9 +354,9 @@ importers:
       '@rovixjs/validation':
         specifier: workspace:*
         version: link:../../packages/validation
-      create-rovixjs:
+      rovixjs:
         specifier: workspace:*
-        version: link:../../packages/create-rovixjs
+        version: link:../../packages/rovixjs
 
 packages:
 

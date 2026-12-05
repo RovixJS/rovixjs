@@ -7,7 +7,7 @@ Last verified: 2026-11-11
 Authority: `ROVIXJS_MASTER_SPEC.md` defines requirement status; `docs/architecture/DECISIONS.md` and linked ADRs define decision status.
 
 > [!NOTE]
-> **Documentation Classification (`Historical` Snapshot through Phase 05)**: This document preserves the canonical architecture summary verified through Phase 05 (`core`, `http`, `router`, `node`). Later shipped phases (`validation`, `security`, `database`, `db-drizzle`, `db-prisma`, `db-mongoose`, `logger-pino`, `observability`, `cli`, `create-rovixjs`, plus automatic `HEAD`/`OPTIONS`/`405` negotiation and Phase 06 DI/features) are **`Current`** per [`PROJECT_STATUS.md`](../../PROJECT_STATUS.md), [`DECISIONS.md`](./DECISIONS.md) (`ADR-029`–`ADR-036`), and the [`docs/guides/`](../guides/) manuals. File-based routing syntax (`ROUTE-010`) and the production route-manifest compiler (`OPEN-004`) remain **`Owner Review Required`** / unimplemented.
+> **Documentation Classification (`Historical` Snapshot through Phase 05)**: This document preserves the canonical architecture summary verified through Phase 05 (`core`, `http`, `router`, `node`). Later shipped phases (`validation`, `security`, `database`, `db-drizzle`, `db-prisma`, `db-mongoose`, `logger-pino`, `observability`, `cli`, `rovixjs`, plus automatic `HEAD`/`OPTIONS`/`405` negotiation and Phase 06 DI/features) are **`Current`** per [`PROJECT_STATUS.md`](../../PROJECT_STATUS.md), [`DECISIONS.md`](./DECISIONS.md) (`ADR-029`–`ADR-039`), and the [`docs/guides/`](../guides/) manuals. File-based routing syntax (`ROUTE-010`) and the production route-manifest compiler (`OPEN-004`) remain **`Owner Review Required`** / unimplemented.
 
 ## Purpose and identity
 

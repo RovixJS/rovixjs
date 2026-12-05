@@ -10,7 +10,7 @@ For step-by-step end-to-end tutorials (scaffolding, database setup, building a c
 
 ## 1. Installation
 
-Scaffolded projects created by [`create-rovixjs`](../create-rovixjs/README.md) already include `@rovixjs/cli` in `devDependencies` and a `"generate": "rovix"` script.
+Scaffolded projects created by [`rovixjs`](../rovixjs/README.md) already include `@rovixjs/cli` in `devDependencies` and a `"generate": "rovix"` script.
 
 To install it manually in an existing project:
 
@@ -377,6 +377,6 @@ Projects using custom bundlers (such as Vite SSR) can declare optional `"rovix"`
 ## 9. Related Documentation
 
 - [RovixJS CLI Documentation & Practical Tutorials](../../docs/architecture/cli.md)
-- [`create-rovixjs` Initializer README](../create-rovixjs/README.md)
+- [`rovixjs` Initializer README](../rovixjs/README.md)
 - [Phase 09 CLI Architecture (ADR-032)](../../docs/architecture/adr/adr-032-phase-09-cli-architecture.md)
 - [Official CLI Startup & Build (ADR-038)](../../docs/architecture/adr/adr-038-official-cli-application-startup-and-build.md)

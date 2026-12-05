@@ -69,7 +69,7 @@ afterEach(async () => {
   while (tempDirs.length > 0) {
     const dir = tempDirs.pop();
     if (dir !== undefined) {
-      await rm(dir, { force: true, recursive: true });
+      await rm(dir, { force: true, maxRetries: 5, recursive: true, retryDelay: 100 });
     }
   }
 });

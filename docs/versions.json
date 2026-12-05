@@ -29,6 +29,6 @@
     "@rovixjs/observability",
     "@rovixjs/testing",
     "@rovixjs/cli",
-    "create-rovixjs"
+    "rovixjs"
   ]
 }

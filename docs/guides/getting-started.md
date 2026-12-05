@@ -8,7 +8,7 @@ Use this guide when you are:
 
 - Creating your first HTTP server in RovixJS.
 - Learning how requests, routes, responses, and shutdown work together.
-- Deciding between starting with the CLI wizard (`create-rovixjs`) or assembling a server manually from workspace packages.
+- Deciding between starting with the CLI wizard (`rovixjs`) or assembling a server manually from workspace packages.
 
 > [!NOTE]
 > **Workspace Package Imports**: In the RovixJS monorepo, runtime packages are scoped as `@rovixjs/*` (for example `@rovixjs/node`). Every file path and example in this guide compiles directly against the workspace packages.
@@ -193,12 +193,12 @@ export function buildEchoApp() {
 
 Throwing `BadRequestError` is automatically caught by `@rovixjs/node`'s default `createHttpErrorHandler` and formatted as RFC 7807 `application/problem+json` with status `400`.
 
-### Example 2: Scaffolding a New Project with `create-rovixjs`
+### Example 2: Scaffolding a New Project with `rovixjs`
 
 If you want a complete directory layout, `tsconfig.json`, tests, and observability wired upfront, scaffold a starter project with the zero-dependency generator:
 
 ```sh
-npx create-rovixjs my-service --starter minimal --yes
+npx rovixjs@latest my-service --starter minimal --yes
 ```
 
 See the [CLI & Project Generator Guide](../architecture/cli.md) for interactive prompts, Drizzle/Prisma/Mongoose starters, and `rovix generate` commands.

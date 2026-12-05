@@ -5,7 +5,7 @@ Welcome to the official framework documentation and structured developer learnin
 Every guide here follows the [RovixJS Documentation Learning Standard](./development/documentation-standards.md): **Learn → Understand → Explore API → Practice → Build → Verify**. Rather than merely summarizing signatures, each topic pairs accurate TypeScript contracts with independent function/class examples, progressive exercises, and a cohesive mini-project.
 
 > [!NOTE]
-> **Public Package Naming & Version (`0.1.0`)**: Framework packages are published under `@rovixjs/*` (plus unscoped `create-rovixjs`), and all documentation examples use those exact public npm imports. See [Documentation Versioning & Compatibility](./VERSIONING.md) and [Project Status](../PROJECT_STATUS.md).
+> **Public Package Naming & Version**: Framework packages are published under `@rovixjs/*` at `0.1.0`; the unscoped `rovixjs` initializer is `0.1.1`. All documentation examples use those exact public npm imports. See [Documentation Versioning & Compatibility](./VERSIONING.md) and [Project Status](../PROJECT_STATUS.md).
 
 ---
 
@@ -30,7 +30,7 @@ Every guide here follows the [RovixJS Documentation Learning Standard](./develop
 Build mental models first, run a real HTTP endpoint, and practice generating clean project scaffolding.
 
 1. [Getting Started with RovixJS](./guides/getting-started.md) — Architecture fit, first HTTP application, and **Greeting API** mini-project.
-2. [CLI & Project Generator Reference](./architecture/cli.md) — Scaffolding Minimal, Drizzle, Prisma, and Mongoose apps with `create-rovixjs` and `rovix generate`.
+2. [CLI & Project Generator Reference](./architecture/cli.md) — Scaffolding Minimal, Drizzle, Prisma, and Mongoose apps with `rovixjs` and `rovix generate`.
 3. [Routing and Middleware](./guides/routing-and-middleware.md) — Radix tries, params, query parsing, middleware composition, and **Product Catalog API**.
 
 ### 2. Core Concepts Path
@@ -62,7 +62,7 @@ Every package maintains its own standalone README with Quick Start, exported API
 | `@rovixjs/logger-pino`   | Pino child loggers, request IDs, error serialization, redaction      | [Logger Pino README](../packages/logger-pino/README.md)      |
 | `@rovixjs/observability` | W3C trace context, spans, metrics registry, Prometheus export        | [Observability README](../packages/observability/README.md)  |
 | `@rovixjs/testing`       | Test app harness, request injection, fakes, conformance suites       | [Testing README](../packages/testing/README.md)              |
-| `create-rovixjs`         | Zero-dependency interactive & CI project starter generator           | [Starter CLI README](../packages/create-rovixjs/README.md)   |
+| `rovixjs`                | Zero-dependency interactive & CI project starter generator           | [Starter CLI README](../packages/rovixjs/README.md)          |
 | `@rovixjs/cli`           | Application runner (`rovix start`), build, generators & doctor       | [CLI README](../packages/cli/README.md)                      |
 
 ### 4. Practical Tutorials and Mini-Projects
@@ -100,7 +100,7 @@ RovixJS enforces `ADR-017`: no artificial repository facade or proprietary query
 ### 6. CLI Path
 
 1. [CLI & Project Generator Guide](./architecture/cli.md) — Full command flags, dual functional/class generator modes, JSON plan automation, and five complete tutorials.
-2. [`create-rovixjs` Package README](../packages/create-rovixjs/README.md) — Starter selection (`minimal`, `prisma`, `drizzle`, `mongoose`), atomic staging safety, and exit codes.
+2. [`rovixjs` Package README](../packages/rovixjs/README.md) — Starter selection (`minimal`, `prisma`, `drizzle`, `mongoose`), atomic staging safety, and exit codes.
 3. [`@rovixjs/cli` Package README](../packages/cli/README.md) — Resource generators (`controller`, `service`, `repository`, `middleware`, `guard`, `validator`, `route`, `feature`) and `rovix doctor`.
 
 ### 7. Advanced Topics Path

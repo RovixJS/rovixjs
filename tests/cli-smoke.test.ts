@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { generateProject } from "create-rovixjs";
+import { generateProject } from "rovixjs";
 import { describe, expect, it } from "vitest";
 
 function httpGetJson(url: string): Promise<{ body: Record<string, unknown>; statusCode: number }> {
@@ -26,7 +26,7 @@ function httpGetJson(url: string): Promise<{ body: Record<string, unknown>; stat
   });
 }
 
-describe("create-rovixjs end-to-end starter smoke test", () => {
+describe("rovixjs end-to-end starter smoke test", () => {
   it("scaffolds Minimal Starter and boots runnable HTTP application", async () => {
     const tempParent = await mkdtemp(join(tmpdir(), "rovix-smoke-"));
     const targetDir = join(tempParent, "smoke-app");

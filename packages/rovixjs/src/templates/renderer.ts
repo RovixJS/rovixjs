@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { generateBaseFiles } from "./base.js";
 import { generateDrizzleFiles } from "./drizzle.js";
@@ -12,16 +10,7 @@ import { generatePrismaFiles } from "./prisma.js";
 import type { ProjectPlan } from "../types.js";
 import type { TemplateFile } from "./types.js";
 
-function getFrameworkVersionRange(): string {
-  try {
-    const currentDir = dirname(fileURLToPath(import.meta.url));
-    const pkgPath = join(currentDir, "..", "..", "package.json");
-    const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as { version?: string };
-    return `^${parsed.version ?? "0.1.0"}`;
-  } catch {
-    return "^0.1.0";
-  }
-}
+const FRAMEWORK_VERSION_RANGE = "^0.1.0";
 
 export function getPackageScope(plan: ProjectPlan): string {
   return (
@@ -32,7 +21,7 @@ export function getPackageScope(plan: ProjectPlan): string {
 
 export function composePackageJson(plan: ProjectPlan): Record<string, unknown> {
   const scope = getPackageScope(plan);
-  const fwVersion = getFrameworkVersionRange();
+  const fwVersion = FRAMEWORK_VERSION_RANGE;
 
   const dependencies: Record<string, string> = {
     [`${scope}/core`]: fwVersion,

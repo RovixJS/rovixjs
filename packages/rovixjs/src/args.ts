@@ -152,7 +152,7 @@ export function compileProjectPlan(options: CliOptions): ProjectPlan {
 export function printHelp(): void {
   console.log(`
 Usage:
-  npx create-rovixjs [project-directory] [options]
+  npx rovixjs [project-directory] [options]
 
 Options:
   -s, --starter <type>          Starter template: 'minimal' | 'database'
@@ -171,8 +171,8 @@ Options:
   -v, --version                 Display version information
 
 Examples:
-  npx create-rovixjs my-api
-  npx create-rovixjs my-app --starter database --database drizzle --dialect postgresql --yes
-  npx create-rovixjs my-service --starter minimal --package-manager pnpm --yes
+  npx rovixjs my-api
+  npx rovixjs my-app --starter database --database drizzle --dialect postgresql --yes
+  npx rovixjs my-service --starter minimal --package-manager pnpm --yes
 `);
 }

@@ -22,6 +22,6 @@
     "@rovixjs/observability": "workspace:*",
     "@rovixjs/testing": "workspace:*",
     "@rovixjs/cli": "workspace:*",
-    "create-rovixjs": "workspace:*"
+    "rovixjs": "workspace:*"
   }
 }

@@ -18,7 +18,7 @@
       "@rovixjs/logger-pino": ["./packages/logger-pino/src/index.ts"],
       "@rovixjs/observability": ["./packages/observability/src/index.ts"],
       "@rovixjs/testing": ["./packages/testing/src/index.ts"],
-      "create-rovixjs": ["./packages/create-rovixjs/src/index.ts"]
+      "rovixjs": ["./packages/rovixjs/src/index.ts"]
     },
     "types": ["node", "vitest/globals"]
   },

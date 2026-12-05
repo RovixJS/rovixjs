@@ -2,6 +2,12 @@
 
 All notable releases of the RovixJS ecosystem are documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- Renamed the maintained project initializer package from `create-rovixjs` to `rovixjs` (ADR-039). The first publishable replacement version is `rovixjs@0.1.1` because the unpublished `rovixjs@0.1.0` name/version cannot be reused.
+
 ## [0.1.0] - 2026-12-04
 
 Initial public pre-release of the RovixJS 15-package ecosystem on npm under MIT license (`engines.node >= 20.18.0`, pure ESM).

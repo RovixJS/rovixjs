@@ -3,10 +3,10 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { composePackageJson, composeTemplateFiles, generateProject } from "create-rovixjs";
+import { composePackageJson, composeTemplateFiles, generateProject } from "rovixjs";
 import { describe, expect, it } from "vitest";
 
-describe("create-rovixjs template rendering", () => {
+describe("rovixjs template rendering", () => {
   it("renders minimal starter template correctly", () => {
     const plan = {
       database: "none" as const,
