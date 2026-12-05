@@ -1,6 +1,6 @@
 {
   "name": "@rovixjs/http",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Transport-neutral HTTP contracts, response builders, middleware runner, body parser, and RFC 7807 errors for RovixJS",
   "keywords": [
     "rovixjs",

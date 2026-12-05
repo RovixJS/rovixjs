@@ -1,15 +1,23 @@
 {
-  "currentVersion": "0.1.0",
+  "currentVersion": "0.1.1",
   "channel": "public-prerelease",
   "packageScope": "@rovixjs",
   "nodeBaseline": ">=20.18.0",
   "ciVerifiedNodeVersions": ["22.14.0", "24.20.0"],
   "versions": [
     {
-      "id": "0.1.0",
-      "label": "0.1.0 (Public Pre-Release)",
+      "id": "0.1.1",
+      "label": "0.1.1 (Public Pre-Release)",
       "status": "active",
-      "branch": "dev",
+      "branch": "main",
+      "packageScope": "@rovixjs",
+      "docsPath": "/docs"
+    },
+    {
+      "id": "0.1.0",
+      "label": "0.1.0 (Initial Public Pre-Release)",
+      "status": "superseded",
+      "branch": "main",
       "packageScope": "@rovixjs",
       "docsPath": "/docs"
     }

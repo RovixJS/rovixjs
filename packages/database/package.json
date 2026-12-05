@@ -1,6 +1,6 @@
 {
   "name": "@rovixjs/database",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Database core contracts, typed tokens, connection lifecycle management, and health check infrastructure for RovixJS",
   "keywords": [
     "rovixjs",

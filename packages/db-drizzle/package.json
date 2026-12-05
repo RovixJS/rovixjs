@@ -1,6 +1,6 @@
 {
   "name": "@rovixjs/db-drizzle",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Official Drizzle ORM database adapter, feature composition, and lifecycle integration for RovixJS",
   "keywords": [
     "rovixjs",

@@ -4,6 +4,10 @@ All notable releases of the RovixJS ecosystem are documented in this file.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-05
+
+- Minimal + Flexible `createApp()` composition root in `@rovixjs/node` (`ADR-040`), zero-cast DI constructors & typed factory/class overrides, compile-time controller action checks, end-to-end route schema & param inference, AST-token `rovix inspect`, deep secret redaction (`@rovixjs/http`, `@rovixjs/logger-pino`, `@rovixjs/observability`), distributed atomic `RedisRateLimitStore` & bounded `MemoryRateLimitStore`, pagination & explicit-timezone date utilities, and redesigned `rovixjs` (`0.1.3`) starter templates & `@rovixjs/cli` generators.
+
 ### Changed
 
 - Renamed the maintained project initializer package from `create-rovixjs` to `rovixjs` (ADR-039). The first publishable replacement version is `rovixjs@0.1.1` because the unpublished `rovixjs@0.1.0` name/version cannot be reused.

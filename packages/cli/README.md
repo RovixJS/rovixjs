@@ -63,7 +63,7 @@ yarn generate <command> [options]
 | `rovix inspect [options]`                | —                                 | Statically scan workspace routes, features, DI tokens, components, and diagnostics without executing code |
 | `rovix protocol [options]`               | —                                 | Output CLI protocol version (`v1.0.0`), commands, generator types, and IDE integration capabilities       |
 | `rovix help`                             | `--help`, `-h`                    | Display main CLI help                                                                                     |
-| `rovix version`                          | `--version`, `-v`                 | Display installed CLI version (`rovix v0.1.0`)                                                            |
+| `rovix version`                          | `--version`, `-v`                 | Display installed CLI version (`rovix v0.1.1`)                                                            |
 
 ---
 
