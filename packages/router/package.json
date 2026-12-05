@@ -1,6 +1,6 @@
 {
   "name": "@rovixjs/router",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Precompiled radix-trie router, middleware pipeline, and route parameter inference for RovixJS",
   "keywords": [
     "rovixjs",

@@ -10,7 +10,7 @@ import { generatePrismaFiles } from "./prisma.js";
 import type { ProjectPlan } from "../types.js";
 import type { TemplateFile } from "./types.js";
 
-const FRAMEWORK_VERSION_RANGE = "^0.1.1";
+const FRAMEWORK_VERSION_RANGE = "^0.1.2";
 
 export function getPackageScope(plan: ProjectPlan): string {
   return (

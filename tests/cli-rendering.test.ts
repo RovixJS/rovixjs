@@ -59,7 +59,7 @@ describe("rovixjs template rendering", () => {
 
     // Verify scripts use official rovix start / build / generate CLI commands
     expect(scripts["generate"]).toBe("rovix");
-    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.1");
+    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.2");
     expect(scripts["start"]).toBe("rovix start");
     expect(scripts["start:dev"]).toBe("rovix start --watch");
     expect(scripts["start:debug"]).toBe("rovix start --debug --watch");
@@ -120,7 +120,7 @@ describe("rovixjs template rendering", () => {
     expect(scripts["db:generate"]).toBe("prisma generate");
     expect(scripts["db:migrate"]).toBe("prisma migrate dev");
     expect(scripts["generate"]).toBe("rovix");
-    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.1");
+    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.2");
 
     const schemaFile = files.find((f) => f.path === "prisma/schema.prisma");
     expect(schemaFile?.content).toContain('provider = "postgresql"');
@@ -173,7 +173,7 @@ describe("rovixjs template rendering", () => {
     expect(deps["drizzle-orm"]).toBeDefined();
     expect(deps["pg"]).toBeDefined();
     expect(devDeps["drizzle-kit"]).toBeDefined();
-    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.1");
+    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.2");
     expect(scripts["db:generate"]).toBe("drizzle-kit generate");
     expect(scripts["generate"]).toBe("rovix");
 
@@ -279,7 +279,7 @@ describe("rovixjs template rendering", () => {
     expect(deps["@rovixjs/db-mongoose"]).toBeDefined();
     expect(deps["mongoose"]).toBeDefined();
     expect(scripts["generate"]).toBe("rovix");
-    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.1");
+    expect(devDeps["@rovixjs/cli"]).toBe("^0.1.2");
 
     const userServiceFile = files.find((f) => f.path === "src/features/users/users.service.ts");
     expect(userServiceFile?.content).toContain("getMongooseModelToken(");
@@ -320,7 +320,7 @@ describe("rovixjs template rendering", () => {
     expect(deps["@rovixjs-internal/node"]).toBeDefined();
     expect(deps["@rovixjs-internal/router"]).toBeDefined();
     expect(deps["@rovixjs/core"]).toBeUndefined();
-    expect(devDeps["@rovixjs-internal/cli"]).toBe("^0.1.1");
+    expect(devDeps["@rovixjs-internal/cli"]).toBe("^0.1.2");
     expect(devDeps["@rovixjs/cli"]).toBeUndefined();
   });
 

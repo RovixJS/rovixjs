@@ -1,6 +1,6 @@
 # Project Status
 
-Last verified: 2026-12-05
+Last verified: 2026-12-05 (Phase 13 Real-World Integration & Compatibility)
 
 Latest completed delivery: Phase 13 - Public npm Release (`@rovixjs/*` and `create-rovixjs` at `0.1.0`)
 
@@ -40,6 +40,18 @@ Phase 13 ADR-039 migration verification on 2026-12-05:
 - `pnpm verify:docs` passed across 35 files, 306 classified code blocks, 256 links/anchors, 127 TypeScript compilations, 109 runtime executions, 12 JSON blocks, 38 AST checks, and 23 CLI parity checks.
 - Windows CLI process tests use bounded recursive-delete retries to tolerate delayed handle release without masking process-exit assertions.
 - Public registry verification confirmed `@rovixjs/core@0.1.0`, `@rovixjs/cli@0.1.0`, and `create-rovixjs@0.1.0`; `rovixjs` remains unavailable until npm's post-unpublish hold clears.
+
+Phase 13 Real-World Integration & Compatibility verification on 2026-12-05:
+
+- Built isolated external-consumer PostgreSQL Todo REST API fixture (`tests/fixtures/phase13-realworld-todo/`) consuming published `@rovixjs/*` package exports across functional (`defineFeature` + `createApp`) and class-based (`static readonly inject` + controller classes) architectures, Drizzle/Prisma adapter flows, Standard Schema validation, HMAC auth/authz, and pagination.
+- Resolved four integration gaps discovered during consumer verification without breaking public APIs:
+  1. Auto-registered class constructors from `feature.controllers` and `feature.routes.controller` inside `packages/core/src/graph.ts` under owning feature boundaries.
+  2. Added lazy per-request DI scope resolution (`ctx.container`) and automatic request-scope disposal in `packages/router/src/index.ts`, plus startup fail-fast validation (`RouteDefinitionError`) for controllers declaring constructor/static DI metadata that are missing from the DI container.
+  3. Fixed `createApp({ gracefulShutdown: true })` in `packages/node/src/index.ts` so OS signal listeners target the lifecycle-capable `application` instance without duplicate handler registration.
+  4. Reordered `createApp()` pipeline in `packages/node/src/index.ts` so `securityPreset` and `requestTimeout` execute before `bodyParser`, ensuring `400`/`413`/`415` body-parsing errors receive CORS and security headers.
+- Added comprehensive integration test matrix (`tests/phase13-realworld-integration.test.ts`), real-world tutorial & functional/class guides (`docs/guides/real-world-todo-tutorial.md`, `docs/guides/functional-applications.md`, `docs/guides/class-based-applications.md`), and updated package/hub docs.
+- `pnpm validate` passed formatting, lint, strict type checking, build, 679 Vitest tests across 50 files, 15 workspace ESM export contracts, 15 clean packed-package consumer checks, and recursive workspace validation.
+- `pnpm verify:docs` passed across 38 files, 318 classified code blocks, 262 links/anchors, 131 TypeScript compilations, 113 runtime executions, 12 JSON blocks, 38 AST checks, and 23 CLI parity checks.
 
 ## Completed phases
 

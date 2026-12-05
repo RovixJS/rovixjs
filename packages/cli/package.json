@@ -1,6 +1,6 @@
 {
   "name": "@rovixjs/cli",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Official developer CLI (rovix) with application runner, build tooling, code generators, and diagnostics for RovixJS",
   "keywords": [
     "rovixjs",

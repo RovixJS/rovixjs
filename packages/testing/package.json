@@ -1,6 +1,6 @@
 {
   "name": "@rovixjs/testing",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Official runner-agnostic test harness, request injection, fakes, and conformance suites for RovixJS",
   "keywords": [
     "rovixjs",

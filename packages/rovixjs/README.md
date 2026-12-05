@@ -53,7 +53,7 @@ npx rovixjs@latest my-api
 | `--dry-run`                       | —     | boolean                             | `false`                                                | Simulate scaffolding without writing files              |
 | `--package-scope <scope>`         | —     | `@rovixjs` \| `@rovixjs-internal`   | `@rovixjs` _(unless `ROVIXJS_INTERNAL_PACKAGES=true`)_ | Override package import scope                           |
 | `--help`                          | `-h`  | boolean                             | —                                                      | Display help message                                    |
-| `--version`                       | `-v`  | boolean                             | —                                                      | Display version (`rovixjs v0.1.1`)                      |
+| `--version`                       | `-v`  | boolean                             | —                                                      | Display version (`rovixjs v0.1.4`)                      |
 
 ### Examples
 

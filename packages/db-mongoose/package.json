@@ -1,6 +1,6 @@
 {
   "name": "@rovixjs/db-mongoose",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Official Mongoose (MongoDB) database adapter, feature composition, model registration, and lifecycle integration for RovixJS",
   "keywords": [
     "rovixjs",

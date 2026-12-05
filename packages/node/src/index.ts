@@ -111,6 +111,7 @@ export interface NodeHttpApplicationOptions<T = unknown> {
   readonly controllers?: readonly unknown[] | undefined;
   readonly environment?: "development" | "production" | "test" | undefined;
   readonly features?: readonly FeatureDefinition[] | undefined;
+  readonly gracefulShutdown?: boolean | undefined;
   readonly handler?: NodeHttpHandler | undefined;
   readonly http?: NodeHttpApplicationHttpOptions | undefined;
   readonly initialize?:
@@ -942,7 +943,8 @@ export function createNodeHttpApplication<T = unknown>(
 ): NodeHttpApplication<T> {
   let pendingListenOverride: HttpServerConfigurationInput | undefined;
   let compiledRouter: HttpRouter<NodeHttpRequest> | undefined;
-  let gracefulSignalsEnabled = false;
+  let gracefulSignalsEnabled = options.gracefulShutdown === true;
+  let gracefulSignalsAttached = false;
 
   const routeActions: ((
     routes: RouteRegistry<NodeHttpRequest>,
@@ -1035,7 +1037,8 @@ export function createNodeHttpApplication<T = unknown>(
     initialize: async (context: ApplicationInitializationContext<T>) => {
       compileAppRouter(context.container);
       await options.initialize?.(context);
-      if (gracefulSignalsEnabled) {
+      if (gracefulSignalsEnabled && !gracefulSignalsAttached) {
+        gracefulSignalsAttached = true;
         attachGracefulSignals(application, context.registerResource);
       }
       context.registerResource({
@@ -1361,6 +1364,15 @@ export function createApp<T = unknown>(options: CreateAppOptions<T> = {}): NodeH
     appMiddleware.push(requestTimeout<RouteContext<NodeHttpRequest>>(options.requestTimeoutMs));
   }
 
+  const resolvedBodyParser = options.bodyParser ?? true;
+  if (resolvedBodyParser === true || typeof resolvedBodyParser === "object") {
+    appMiddleware.push(
+      bodyParser<RouteContext<NodeHttpRequest>>(
+        typeof resolvedBodyParser === "object" ? resolvedBodyParser : undefined,
+      ),
+    );
+  }
+
   if (options.middleware !== undefined) {
     appMiddleware.push(...options.middleware);
   }
@@ -1390,11 +1402,14 @@ export function createApp<T = unknown>(options: CreateAppOptions<T> = {}): NodeH
     });
 
   return createNodeHttpApplication<T>({
-    bodyParser: options.bodyParser ?? true,
+    bodyParser: false,
     ...(options.configuration !== undefined ? { configuration: options.configuration } : {}),
     ...(options.controllers !== undefined ? { controllers: options.controllers } : {}),
     environment,
     ...(options.features !== undefined ? { features: options.features } : {}),
+    ...(options.gracefulShutdown !== undefined
+      ? { gracefulShutdown: options.gracefulShutdown }
+      : {}),
     ...(options.handler !== undefined ? { handler: options.handler } : {}),
     http: {
       ...options.http,
@@ -1416,12 +1431,6 @@ export function createApp<T = unknown>(options: CreateAppOptions<T> = {}): NodeH
           dispose: () => store.dispose?.(),
           name: "security:rate-limit-store",
         });
-      }
-      if (options.gracefulShutdown === true) {
-        attachGracefulSignals(
-          context as unknown as CoreApplication<unknown>,
-          context.registerResource,
-        );
       }
       await options.initialize?.(context);
     },
