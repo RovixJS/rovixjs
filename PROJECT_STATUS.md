@@ -298,6 +298,16 @@ The Phase 10 delivery and performance optimization recorded:
 - passing clean packed tarball validation (`pnpm validate:packages`) with all 12 packages packed and verified in an isolated TypeScript consumer;
 - passing recursive workspace check (`pnpm validate:workspace`) across all 14 workspace projects.
 
+### DX Evolution & Framework Hardening (`ADR-040`)
+
+Completed after independent application reviews under `ADR-040`:
+
+- **Minimal + Flexible DX**: Added `createApp()` and `mountApplicationFeatures()` in `@rovixjs/node` with sensible defaults (RFC 7807 error redaction, security headers, optional CORS/rate limiting, observability, body parsing, `.start()` graceful shutdown) while preserving `createNodeHttpApplication` and `@rovixjs/core`'s HTTP isolation; redesigned `rovixjs` starter templates (`minimal`, `prisma`, `drizzle`, `mongoose`) and `@rovixjs/cli` generators with zero manual `application.container?.get(...)` wiring or `as` casts.
+- **Type Safety (Phases A–C)**: Relaxed `ClassConstructor<T>` / `ProviderLifecycle<T>` / typed `defineProvider({ inject, factory / useClass })` and `@rovixjs/testing` overrides; added compile-time controller action verification (`defineController`, `registerController`, `app.controller`, `defineFeature`), route parameter inference (`ExtractRouteParams`), unified Standard Schema v1 validation in `@rovixjs/http` (`RouteRegistrationOptions.schema`, `ctx.validated`), and `TypedHttpResponse<TData>`.
+- **AST Workspace Inspector (Phase D)**: Replaced regex route parsing in `packages/cli/src/inspect` with a zero-dependency TypeScript/JS lexer and scoped structural walker supporting arbitrary receiver names, `.on()`, nested `.group()`, cross-file helpers, middleware/feature/controller metadata, and dynamic params.
+- **Security Redaction & Distributed Rate Limiting (Phases E–F)**: Added deep secret redaction across `createHttpErrorHandler` (including cause chains and whitespace-bounded URI credentials), `@rovixjs/logger-pino` (metadata, SQL parameters, `AggregateError.errors`, cycles, child bindings), and `@rovixjs/observability` (span status messages & exceptions); added zero-dependency atomic `RedisRateLimitStore`, bounded `maxKeys` in `MemoryRateLimitStore`, and configurable `failureMode` (`fail-closed` / `fail-open`).
+- **Pagination & Explicit Timezone/Date Utilities (Phase G)**: Added `normalizePagination`, `parsePaginationQuery`, `createPaginationMeta` (`totalPages = 0` on zero total), and `paginate` in `@rovixjs/http`, plus explicit IANA timezone date helpers (`isIsoDateString`, `parseDateOnly`, `formatDateOnlyInTimeZone`, `todayDateOnlyInTimeZone`, `toUtcTimestamp`, `getTimeZoneDayRange`) in `@rovixjs/core`.
+
 ### Phase 11 website progress
 
 Phase 11 remains in progress. The independent `rovixjs-website` repository now has a verified RovixJS-backed React 19 SSR documentation experience at commit `548f3c1`:

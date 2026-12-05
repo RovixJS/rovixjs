@@ -3,13 +3,14 @@ import { RovixError } from "../errors.js";
 import type { ResourceManager } from "../resource-manager.js";
 
 export type InternalProviderToken<T = unknown> =
-  (new (...arguments_: never[]) => T) | string | symbol;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (new (...arguments_: any[]) => T) | string | symbol;
 
 type InternalProviderOwnership = "container" | "external";
 
 interface InternalProviderLifecycle<T> {
-  readonly dispose?: (value: T, signal: AbortSignal) => Promise<void> | void;
-  readonly initialize?: (value: T) => Promise<void> | void;
+  dispose?(value: T, signal: AbortSignal): Promise<void> | void;
+  initialize?(value: T): Promise<void> | void;
   readonly ownership?: InternalProviderOwnership;
 }
 
@@ -24,13 +25,15 @@ export interface InternalValueProvider<T = unknown> extends InternalProviderBase
 }
 
 export interface InternalFactoryProvider<T = unknown> extends InternalProviderBase<T> {
-  readonly factory: (...dependencies: never[]) => Promise<T> | T;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  readonly factory: (...dependencies: any[]) => Promise<T> | T;
   readonly kind: "factory";
 }
 
 export interface InternalClassProvider<T = unknown> extends InternalProviderBase<T> {
   readonly kind: "class";
-  readonly useClass: new (...dependencies: never[]) => T;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  readonly useClass: new (...dependencies: any[]) => T;
 }
 
 export interface InternalAliasProvider<T = unknown> {
@@ -159,7 +162,7 @@ export class CompiledProviderGraph {
       return Reflect.apply(provider.factory, undefined, dependencies);
     }
 
-    return Reflect.construct(provider.useClass, dependencies) as unknown;
+    return Reflect.construct(provider.useClass, dependencies);
   }
 }
 

@@ -39,7 +39,7 @@ describe("Phase 10 Performance Regression & Hot Path Thresholds", () => {
   it("maintains high-throughput parametric route matching (< 0.05ms per match)", () => {
     const router = createRouter((routes) => {
       routes.get("/api/v1/orgs/:orgId/projects/:projectId", (ctx) => ({
-        body: `${ctx.params.orgId ?? ""}/${ctx.params.projectId ?? ""}`,
+        body: `${ctx.params.orgId}/${ctx.params.projectId}`,
         statusCode: 200,
       }));
     });

@@ -18,6 +18,19 @@ export {
   type DeepReadonly,
 } from "./configuration.js";
 export {
+  formatDateOnlyInTimeZone,
+  getTimeZoneDayRange,
+  isIsoDateString,
+  isIsoTimestampString,
+  parseDateOnly,
+  toUtcTimestamp,
+  todayDateOnlyInTimeZone,
+  type IsoDateString,
+  type IsoTimestampString,
+  type ParsedDateOnly,
+  type TimeZoneDayRange,
+} from "./datetime.js";
+export {
   ApplicationInitializationError,
   ApplicationShutdownError,
   ConfigurationValidationError,
@@ -47,12 +60,15 @@ export {
   defineFeature,
   type ApplicationOverride,
   type CompiledFeatureRoute,
+  type FeatureActionValue,
+  type FeatureControllerActionKeys,
   type FeatureDefinition,
   type FeatureHandlerContext,
   type FeatureOverride,
   type FeatureRoutesDefinition,
   type FeatureRoutesMap,
   type ProviderOverride,
+  type TypedFeatureRoutesRecord,
 } from "./features.js";
 export { CompiledProviderGraph, ProviderGraphBuilder, type GraphBuilderOptions } from "./graph.js";
 export { isLifecycleTransitionAllowed, type ApplicationState } from "./lifecycle.js";
@@ -65,8 +81,11 @@ export {
   type DefineClassProviderOptions,
   type DefineFactoryProviderOptions,
   type DefineProviderOptions,
+  type DefineTypedClassProviderOptions,
+  type DefineTypedFactoryProviderOptions,
   type DefineValueProviderOptions,
   type FactoryProvider,
+  type InferInjectedValues,
   type ProviderBase,
   type ProviderDefinition,
   type ProviderLifecycle,

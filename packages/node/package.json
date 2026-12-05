@@ -51,6 +51,8 @@
   "dependencies": {
     "@rovixjs/core": "workspace:*",
     "@rovixjs/http": "workspace:*",
-    "@rovixjs/router": "workspace:*"
+    "@rovixjs/observability": "workspace:*",
+    "@rovixjs/router": "workspace:*",
+    "@rovixjs/security": "workspace:*"
   }
 }

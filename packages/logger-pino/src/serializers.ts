@@ -1,4 +1,4 @@
-import { redactSecrets } from "./redact.js";
+import { redactSecrets, sanitizeErrorForLog, sanitizeLogValue } from "./redact.js";
 
 import type { HttpResponseHeaderValue } from "@rovixjs/http";
 
@@ -6,83 +6,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function sanitizeDiagnostic(diagnostic: unknown): unknown {
-  if (!isRecord(diagnostic)) {
-    return diagnostic;
-  }
-  const result: Record<string, unknown> = {};
-  for (const [key, val] of Object.entries(diagnostic)) {
-    if (typeof val === "string") {
-      result[key] = redactSecrets(val);
-    } else if (isRecord(val)) {
-      result[key] = sanitizeDiagnostic(val);
-    } else {
-      result[key] = val;
-    }
-  }
-  return result;
-}
-
 export function createErrorSerializer(): (err: unknown) => Record<string, unknown> {
   const serialize = (err: unknown): Record<string, unknown> => {
-    if (!(err instanceof Error)) {
-      if (typeof err === "string") {
-        return { message: redactSecrets(err), type: "Error" };
-      }
-      return { message: String(err), type: "Error" };
+    if (err instanceof Error) {
+      const seen = new WeakSet([err]);
+      return sanitizeErrorForLog(err, undefined, seen, 0);
     }
-
-    const serialized: Record<string, unknown> = {
-      message: redactSecrets(err.message),
-      type: err.name || "Error",
-    };
-
-    if (err.stack !== undefined) {
-      serialized["stack"] = redactSecrets(err.stack);
+    if (typeof err === "string") {
+      return { message: redactSecrets(err), type: "Error" };
     }
-
-    if ("code" in err && typeof err.code === "string") {
-      serialized["code"] = err.code;
+    if (err !== null && typeof err === "object") {
+      return {
+        details: sanitizeLogValue(err),
+        message: "Non-Error thrown value",
+        type: "Error",
+      };
     }
-
-    if ("statusCode" in err && typeof err.statusCode === "number") {
-      serialized["statusCode"] = err.statusCode;
-    }
-
-    if ("title" in err && typeof err.title === "string") {
-      serialized["title"] = err.title;
-    }
-
-    if ("category" in err && typeof err.category === "string") {
-      serialized["category"] = err.category;
-    }
-
-    if ("issues" in err && Array.isArray(err.issues)) {
-      serialized["issues"] = err.issues;
-    }
-
-    if ("connectionName" in err && typeof err.connectionName === "string") {
-      serialized["connectionName"] = err.connectionName;
-    }
-
-    if ("toDiagnostic" in err && typeof err.toDiagnostic === "function") {
-      try {
-        const diag = (err.toDiagnostic as () => unknown)();
-        serialized["diagnostic"] = sanitizeDiagnostic(diag);
-      } catch {
-        // Fallback safely if toDiagnostic fails
-      }
-    }
-
-    if ("context" in err && isRecord(err.context)) {
-      serialized["context"] = sanitizeDiagnostic(err.context);
-    }
-
-    if (err.cause !== undefined && err.cause !== null) {
-      serialized["cause"] = serialize(err.cause);
-    }
-
-    return serialized;
+    return { message: redactSecrets(String(err)), type: "Error" };
   };
 
   return serialize;

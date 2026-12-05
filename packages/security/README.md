@@ -45,7 +45,7 @@ await app.shutdown();
 - **CORS**: `cors` (rejects `origin: "*"` + `credentials: true` with `TypeError`; unwinds onto `HttpError`).
 - **CSRF**: `csrf`, `generateCsrfToken` (32 random bytes hex, double-submit cookie `"rvx-csrf"`, `timingSafeEqual` UTF-8 checks).
 - **Proxy Trust**: `compileProxyTrust`, `resolveClientIp`, `resolveClientProtocol` (defaults to `false`; normalizes `::ffff:` IPv4-mapped IPv6 and CIDR ranges).
-- **Rate Limiting**: `rateLimit`, `MemoryRateLimitStore` (`unref()`'d sweep timer, `.reset()`, `.dispose()`, custom `RateLimitStore` supported for distributed Redis stores).
+- **Rate Limiting**: `rateLimit` (`failureMode?: "fail-closed" | "fail-open"`, `onStoreError?`), `MemoryRateLimitStore` (bounded `maxKeys`, `unref()`'d sweep timer, `.reset()`, `.dispose()`), and distributed atomic `RedisRateLimitStore` (`RedisClientLike` structural contract compatible with `ioredis` and `node-redis` with zero runtime dependency).
 - **Timeouts & Body Bounds**: `requestTimeout`, `readBody`, `readTextBody`, `readJsonBody`, `defaultMaxBodyBytes` (`1_048_576`).
 - **Preset Composer**: `securityPreset({ headers?, cors?, rateLimit? })`.
 

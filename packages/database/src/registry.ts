@@ -132,7 +132,7 @@ export class DatabaseRegistry {
         scope: "singleton",
       });
 
-      providers.push(connectionProvider as unknown as ProviderDefinition, clientProvider);
+      providers.push(connectionProvider, clientProvider);
       exportedTokens.push(clientToken, connectionToken);
     }
 

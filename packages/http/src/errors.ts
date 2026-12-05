@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import { redactSecrets } from "./redact.js";
+
 import type {
   HttpErrorHandler,
   HttpRequest,
@@ -309,21 +311,52 @@ export function createHttpErrorHandler<TRequest extends HttpRequest = HttpReques
       detail = defaultErrorMessage;
       diagnostics = undefined;
     } else if (!isProduction && cause instanceof Error) {
-      detail = cause.message;
-      diagnostics = {
-        name: cause.name,
-        ...(cause.cause !== undefined
-          ? { cause: cause.cause instanceof Error ? cause.cause.message : "Error" }
-          : {}),
-      };
+      detail = redactSecrets(cause.message);
+      const causeDiagnostics = ((): Readonly<Record<string, unknown>> => {
+        const result: Record<string, unknown> = {
+          name: cause.name,
+        };
+        const seen = new WeakSet([cause]);
+        let current: unknown = cause.cause;
+        let depth = 0;
+        let cursor = result;
+        while (current !== undefined && current !== null && depth < 5) {
+          if (current instanceof Error) {
+            if (seen.has(current)) {
+              cursor["cause"] = "[Circular]";
+              break;
+            }
+            seen.add(current);
+            const nextCause: Record<string, unknown> = {
+              message: redactSecrets(current.message),
+              name: current.name,
+            };
+            cursor["cause"] = nextCause;
+            cursor = nextCause;
+            current = current.cause;
+            depth += 1;
+          } else {
+            cursor["cause"] = typeof current === "string" ? redactSecrets(current) : "Error";
+            break;
+          }
+        }
+        return result;
+      })();
+      diagnostics = causeDiagnostics;
+    } else if (typeof detail === "string") {
+      detail = redactSecrets(detail);
     }
+
+    const sanitizedLogMessage = redactSecrets(
+      cause instanceof Error ? cause.message : String(cause),
+    );
 
     try {
       options.logger?.({
         correlationId,
         error: cause,
         level: statusCode >= 500 ? "error" : "warn",
-        message: cause instanceof Error ? cause.message : String(cause),
+        message: sanitizedLogMessage,
         request,
       });
     } catch {
@@ -339,7 +372,7 @@ export function createHttpErrorHandler<TRequest extends HttpRequest = HttpReques
       instance: request.url,
       ...(invalidParams !== undefined ? { invalidParams } : {}),
       ...(!isProduction && cause instanceof Error && cause.stack !== undefined
-        ? { stack: cause.stack }
+        ? { stack: redactSecrets(cause.stack) }
         : {}),
       status: statusCode,
       title,

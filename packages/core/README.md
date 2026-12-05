@@ -59,6 +59,7 @@ console.log("State after shutdown:", app.state); // "stopped"
 - **Configuration**: `createConfigurationSnapshot`, `ConfigurationSnapshot` (`.get()`, `.redacted()`, `.toJSON()`).
 - **DI Tokens & Providers**: `createToken`, `isToken`, `tokenName`, `defineProvider` (`useValue`, `useExisting`, `factory`, `useClass` with `"singleton" | "transient" | "request"` scopes), `ProviderGraphBuilder`, `CompiledProviderGraph`.
 - **Features & Overrides**: `defineFeature`, `compileFeatureRoutes`, `FeatureOverride`, `ProviderOverride`.
+- **Explicit Date & Timezone Helpers**: `isIsoDateString`, `isIsoTimestampString`, `parseDateOnly`, `formatDateOnlyInTimeZone`, `todayDateOnlyInTimeZone`, `toUtcTimestamp`, `getTimeZoneDayRange`.
 - **Structured Errors**: `RovixError`, `LifecycleStateError`, `ApplicationInitializationError`, `ApplicationShutdownError`, `ConfigurationValidationError`, `ConfigurationValueError`, `ProviderMissingError`, `ProviderCycleError`, `ProviderScopeError`, `FeatureVisibilityError`, and related diagnostic subclasses.
 
 ---

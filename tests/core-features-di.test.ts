@@ -667,6 +667,7 @@ describe("Phase 06 — Route Compilation & Controller Method Binding", () => {
       routes: {
         controller: Controller,
         routes: {
+          // @ts-expect-error Intentional invalid method name to verify runtime FeatureActionError
           "GET /test": "nonExistentMethod",
         },
       },

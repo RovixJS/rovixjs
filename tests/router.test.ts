@@ -153,11 +153,11 @@ describe("router matching and dispatch", () => {
   it("uses static, then dynamic, then catch-all precedence regardless of registration order", async () => {
     const router = createRouter((routes) => {
       routes.get("/files/*path", ({ params }) => ({
-        body: `catch:${params["path"] ?? ""}`,
+        body: `catch:${params["path"]}`,
         statusCode: 200,
       }));
       routes.get("/files/:name", ({ params }) => ({
-        body: `dynamic:${params["name"] ?? ""}`,
+        body: `dynamic:${params["name"]}`,
         statusCode: 200,
       }));
       routes.get("/files/new", () => ({ body: "static", statusCode: 200 }));
@@ -422,7 +422,7 @@ describe("Node.js and Core lifecycle integration", () => {
           ],
         },
         ({ params, queryString, request: incoming }) => ({
-          body: `${params["id"] ?? ""}|${queryString}|${incoming.raw.method ?? ""}`,
+          body: `${params["id"]}|${queryString}|${incoming.raw.method ?? ""}`,
           statusCode: 200,
         }),
       );
@@ -522,7 +522,7 @@ describe("multi-parameter dynamic routing and type safety", () => {
       routes.get("/users/:userId/posts/:postId", (context) => {
         capturedParams = context.params;
         return {
-          body: `${context.params["userId"] ?? ""}:${context.params["postId"] ?? ""}`,
+          body: `${context.params["userId"]}:${context.params["postId"]}`,
           statusCode: 200,
         };
       });
@@ -544,15 +544,15 @@ describe("multi-parameter dynamic routing and type safety", () => {
   it("respects static over dynamic over catch-all at multi-parameter depths", async () => {
     const router = createRouter((routes) => {
       routes.get("/users/:userId/posts/*tags", ({ params }) => ({
-        body: `catch:${params["userId"] ?? ""}:${params["tags"] ?? ""}`,
+        body: `catch:${params["userId"]}:${params["tags"]}`,
         statusCode: 200,
       }));
       routes.get("/users/:userId/posts/:postId", ({ params }) => ({
-        body: `dynamic:${params["userId"] ?? ""}:${params["postId"] ?? ""}`,
+        body: `dynamic:${params["userId"]}:${params["postId"]}`,
         statusCode: 200,
       }));
       routes.get("/users/:userId/posts/featured", ({ params }) => ({
-        body: `static:${params["userId"] ?? ""}`,
+        body: `static:${params["userId"]}`,
         statusCode: 200,
       }));
     });
@@ -580,7 +580,7 @@ describe("multi-parameter dynamic routing and type safety", () => {
   it("handles catch-all parameters with multiple slashes", async () => {
     const router = createRouter((routes) => {
       routes.get("/files/*filePath", ({ params }) => ({
-        body: params["filePath"] ?? "",
+        body: params["filePath"],
         statusCode: 200,
       }));
     });

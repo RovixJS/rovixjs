@@ -1,7 +1,9 @@
 import {
   composeMiddleware,
+  createValidationMiddleware,
   emptyResponse,
   getCachedBody,
+  getValidatedData,
   htmlResponse,
   jsonResponse,
   parseQueryString,
@@ -20,12 +22,16 @@ import {
   type HttpRequest,
   type HttpResponse,
   type HttpResponseInit,
+  type InferSchemaOutput,
   type JsonBodyOptions,
   type MultipartBodyOptions,
   type MultipartData,
   type ParseBodyOptions,
+  type SchemaValidator,
   type TextBodyOptions,
+  type TypedHttpResponse,
   type UrlEncodedBodyOptions,
+  type ValidatedRequestData,
 } from "@rovixjs/http";
 
 export const STANDARD_HTTP_METHODS = Object.freeze([
@@ -52,11 +58,11 @@ export type ExtractParamNames<T extends string> = T extends `${string}:${infer P
       ? CatchAll
       : never;
 
-export type ExtractRouteParams<TPath extends string> = [ExtractParamNames<TPath>] extends [never]
+export type ExtractRouteParams<TPath extends string> = string extends TPath
   ? RouteParameters
-  : Readonly<
-      { [K in ExtractParamNames<TPath>]: RouteParameterValue } & Record<string, RouteParameterValue>
-    >;
+  : [ExtractParamNames<TPath>] extends [never]
+    ? RouteParameters
+    : Readonly<{ [K in ExtractParamNames<TPath>]: string }>;
 
 export interface RouteMetadata {
   readonly [key: string]: unknown;
@@ -76,9 +82,75 @@ export interface RouteMatch<TParams extends RouteParameters = RouteParameters> {
   readonly route: RouteInfo;
 }
 
+export interface RouteSchemaDefinition<
+  TBodySchema extends SchemaValidator<unknown, unknown> | undefined =
+    SchemaValidator<unknown, unknown> | undefined,
+  TQuerySchema extends SchemaValidator<unknown, unknown> | undefined =
+    SchemaValidator<unknown, unknown> | undefined,
+  TParamsSchema extends SchemaValidator<unknown, unknown> | undefined =
+    SchemaValidator<unknown, unknown> | undefined,
+  THeadersSchema extends SchemaValidator<unknown, unknown> | undefined =
+    SchemaValidator<unknown, unknown> | undefined,
+> {
+  readonly body?: TBodySchema;
+  readonly headers?: THeadersSchema;
+  readonly params?: TParamsSchema;
+  readonly query?: TQuerySchema;
+}
+
+export type InferSchemaValidatedData<TSchema> =
+  TSchema extends RouteSchemaDefinition<
+    infer TBodySchema,
+    infer TQuerySchema,
+    infer TParamsSchema,
+    infer THeadersSchema
+  >
+    ? ValidatedRequestData<
+        TBodySchema extends SchemaValidator<unknown, unknown>
+          ? InferSchemaOutput<TBodySchema>
+          : unknown,
+        TQuerySchema extends SchemaValidator<unknown, unknown>
+          ? InferSchemaOutput<TQuerySchema>
+          : unknown,
+        TParamsSchema extends SchemaValidator<unknown, unknown>
+          ? InferSchemaOutput<TParamsSchema>
+          : unknown,
+        THeadersSchema extends SchemaValidator<unknown, unknown>
+          ? InferSchemaOutput<THeadersSchema>
+          : unknown
+      >
+    : ValidatedRequestData;
+
+type MergeValidatedData<
+  A extends ValidatedRequestData,
+  B extends ValidatedRequestData,
+> = ValidatedRequestData<
+  unknown extends A["body"] ? B["body"] : A["body"],
+  unknown extends A["query"] ? B["query"] : A["query"],
+  unknown extends A["params"] ? B["params"] : A["params"],
+  unknown extends A["headers"] ? B["headers"] : A["headers"]
+>;
+
+export type InferMiddlewareValidatedData<TMiddleware extends readonly unknown[]> =
+  TMiddleware extends readonly [infer First, ...infer Rest]
+    ? First extends { readonly __validatedType?: infer V extends ValidatedRequestData }
+      ? MergeValidatedData<V, InferMiddlewareValidatedData<Rest>>
+      : InferMiddlewareValidatedData<Rest>
+    : ValidatedRequestData;
+
+export type InferRouteValidatedData<
+  TSchema,
+  TMiddleware extends readonly unknown[] = readonly [],
+> = [TSchema] extends [undefined]
+  ? InferMiddlewareValidatedData<TMiddleware>
+  : TSchema extends RouteSchemaDefinition
+    ? InferSchemaValidatedData<TSchema>
+    : InferMiddlewareValidatedData<TMiddleware>;
+
 export interface RouteContext<
   TRequest extends HttpRequest = HttpRequest,
   TParams extends RouteParameters = RouteParameters,
+  TValidated extends ValidatedRequestData = ValidatedRequestData,
 > {
   readonly allowedMethods?: readonly string[] | undefined;
   body?: unknown;
@@ -100,6 +172,7 @@ export interface RouteContext<
   readonly state: Record<string, unknown>;
   readonly trace?: unknown;
   readonly url: string;
+  readonly validated: TValidated;
 
   empty(init?: HttpResponseInit | number): HttpResponse;
   getHeader(name: string): string | undefined;
@@ -108,7 +181,7 @@ export interface RouteContext<
   getQuery(name: string): string | undefined;
   getQueryAll(name: string): readonly string[];
   html(data: string, init?: HttpResponseInit | number): HttpResponse;
-  json(data: unknown, init?: HttpResponseInit | number): HttpResponse;
+  json<TData = unknown>(data: TData, init?: HttpResponseInit | number): TypedHttpResponse<TData>;
   parseBody<T = unknown>(options?: ParseBodyOptions): Promise<T>;
   readBody(options?: BodyReaderOptions): Promise<Buffer>;
   readJson<T = unknown>(options?: JsonBodyOptions): Promise<T>;
@@ -124,12 +197,16 @@ export interface RouteContext<
 export type HandlerContext<
   TRequest extends HttpRequest = HttpRequest,
   TParams extends RouteParameters = RouteParameters,
-> = RouteContext<TRequest, TParams>;
+  TValidated extends ValidatedRequestData = ValidatedRequestData,
+> = RouteContext<TRequest, TParams, TValidated>;
 
 export type RouteHandler<
   TRequest extends HttpRequest = HttpRequest,
   TParams extends RouteParameters = RouteParameters,
-> = (context: HandlerContext<TRequest, TParams>) => HttpResponse | Promise<HttpResponse>;
+  TValidated extends ValidatedRequestData = ValidatedRequestData,
+> = (
+  context: HandlerContext<TRequest, TParams, TValidated>,
+) => HttpResponse | Promise<HttpResponse>;
 
 export type RouteMiddleware<
   TRequest extends HttpRequest = HttpRequest,
@@ -139,10 +216,16 @@ export type RouteMiddleware<
 export interface RouteRegistrationOptions<
   TRequest extends HttpRequest = HttpRequest,
   TParams extends RouteParameters = RouteParameters,
+  TSchema extends RouteSchemaDefinition | undefined = RouteSchemaDefinition | undefined,
+  TMiddleware extends readonly RouteMiddleware<TRequest, TParams>[] = readonly RouteMiddleware<
+    TRequest,
+    TParams
+  >[],
 > {
   readonly id?: string | undefined;
   readonly metadata?: RouteMetadata | undefined;
-  readonly middleware?: readonly RouteMiddleware<TRequest, TParams>[] | undefined;
+  readonly middleware?: TMiddleware | undefined;
+  readonly schema?: TSchema | undefined;
 }
 
 export interface RouteGroupOptions<TRequest extends HttpRequest = HttpRequest> {
@@ -164,29 +247,121 @@ export interface RouterOptions<TRequest extends HttpRequest = HttpRequest> {
   readonly trailingSlash?: "ignore" | "strict" | undefined;
 }
 
-export type ClassConstructor<T = unknown> = new (...args: readonly unknown[]) => T;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type ClassConstructor<T = unknown> = new (...args: any[]) => T;
 
-export interface ControllerActionOptions<TRequest extends HttpRequest = HttpRequest> {
-  readonly action?: string | undefined;
-  readonly handler?: RouteHandler<TRequest> | undefined;
+export type ControllerActionKeys<TController> = {
+  [K in keyof TController & string]: TController[K] extends (
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    context: any,
+  ) => HttpResponse | Promise<HttpResponse>
+    ? K
+    : never;
+}[keyof TController & string];
+
+export type ExtractRouteKeyPath<TKey extends string> = TKey extends `${string} ${infer TPath}`
+  ? TPath
+  : string;
+
+export interface ControllerActionOptions<
+  TRequest extends HttpRequest = HttpRequest,
+  TAction extends string = string,
+  TParams extends RouteParameters = RouteParameters,
+  TSchema extends RouteSchemaDefinition | undefined = RouteSchemaDefinition | undefined,
+> {
+  readonly action?: TAction | undefined;
+  readonly handler?: RouteHandler<TRequest, TParams, InferSchemaValidatedData<TSchema>> | undefined;
   readonly id?: string | undefined;
   readonly metadata?: RouteMetadata | undefined;
-  readonly middleware?: readonly RouteMiddleware<TRequest>[] | undefined;
+  readonly middleware?: readonly RouteMiddleware<TRequest, TParams>[] | undefined;
+  readonly schema?: TSchema | undefined;
 }
 
-export type ControllerActionDefinition<TRequest extends HttpRequest = HttpRequest> =
-  string | RouteHandler<TRequest> | ControllerActionOptions<TRequest>;
+export type ControllerActionDefinition<
+  TRequest extends HttpRequest = HttpRequest,
+  TAction extends string = string,
+  TParams extends RouteParameters = RouteParameters,
+> = TAction | RouteHandler<TRequest, TParams> | ControllerActionOptions<TRequest, TAction, TParams>;
 
-export type ControllerActionMap<TRequest extends HttpRequest = HttpRequest> = Readonly<
-  Record<string, ControllerActionDefinition<TRequest>>
->;
+export type ControllerActionMap<
+  TRequest extends HttpRequest = HttpRequest,
+  TAction extends string = string,
+> = Readonly<Record<string, ControllerActionDefinition<TRequest, TAction>>>;
 
-export interface ControllerOptions<TRequest extends HttpRequest = HttpRequest> {
+export type ControllerRoutes<
+  TController extends object,
+  TRequest extends HttpRequest = HttpRequest,
+> = ControllerActionMap<TRequest, ControllerActionKeys<TController>>;
+
+export type TypedControllerRouteMap<
+  TRequest extends HttpRequest,
+  TController,
+  TRoutes extends Record<string, unknown>,
+> = {
+  readonly [K in keyof TRoutes & string]: TRoutes[K] extends {
+    readonly schema: infer TSchema extends RouteSchemaDefinition;
+  }
+    ? TRoutes[K] extends { readonly action: unknown }
+      ? [TController] extends [never]
+        ? never
+        : {
+            readonly action: ControllerActionKeys<TController>;
+            readonly id?: string | undefined;
+            readonly metadata?: RouteMetadata | undefined;
+            readonly middleware?:
+              | readonly RouteMiddleware<TRequest, ExtractRouteParams<ExtractRouteKeyPath<K>>>[]
+              | undefined;
+            readonly schema: TSchema;
+          }
+      : {
+          readonly handler: RouteHandler<
+            TRequest,
+            ExtractRouteParams<ExtractRouteKeyPath<K>>,
+            InferSchemaValidatedData<TSchema>
+          >;
+          readonly id?: string | undefined;
+          readonly metadata?: RouteMetadata | undefined;
+          readonly middleware?:
+            | readonly RouteMiddleware<TRequest, ExtractRouteParams<ExtractRouteKeyPath<K>>>[]
+            | undefined;
+          readonly schema: TSchema;
+        }
+    : TRoutes[K] extends string
+      ? [TController] extends [never]
+        ? never
+        : ControllerActionKeys<TController>
+      : TRoutes[K] extends { readonly action: unknown }
+        ? [TController] extends [never]
+          ? never
+          : {
+              readonly action: ControllerActionKeys<TController>;
+              readonly id?: string | undefined;
+              readonly metadata?: RouteMetadata | undefined;
+              readonly middleware?:
+                | readonly RouteMiddleware<TRequest, ExtractRouteParams<ExtractRouteKeyPath<K>>>[]
+                | undefined;
+            }
+        : | ([TController] extends [never] ? never : ControllerActionKeys<TController>)
+          | RouteHandler<TRequest, ExtractRouteParams<ExtractRouteKeyPath<K>>>
+          | ControllerActionOptions<
+              TRequest,
+              [TController] extends [never] ? never : ControllerActionKeys<TController>,
+              ExtractRouteParams<ExtractRouteKeyPath<K>>
+            >;
+};
+
+export interface ControllerOptions<
+  TRequest extends HttpRequest = HttpRequest,
+  TController extends object = object,
+  TRoutes extends Record<string, unknown> = ControllerActionMap<TRequest>,
+> {
   readonly container?: unknown;
   readonly middleware?: readonly RouteMiddleware<TRequest>[] | undefined;
   readonly prefix?: string | undefined;
   readonly routes?:
-    ControllerActionMap<TRequest> | ((routes: RouteRegistry<TRequest>) => void) | undefined;
+    | TypedControllerRouteMap<TRequest, TController, TRoutes>
+    | ((routes: RouteRegistry<TRequest>) => void)
+    | undefined;
 }
 
 export const CONTROLLER_DEFINITION_BRAND = Symbol.for("rovix.controller_definition");
@@ -201,41 +376,111 @@ export interface ControllerDefinition<TRequest extends HttpRequest = HttpRequest
 
 type RouteConfigure<TRequest extends HttpRequest> = (routes: RouteRegistry<TRequest>) => void;
 
+type ValidateStaticRoutes<TClass, TController extends object> = TClass extends {
+  readonly routes: infer TRoutes;
+}
+  ? TRoutes extends Readonly<Record<string, unknown>>
+    ? {
+        readonly [K in keyof TRoutes]: TRoutes[K] extends string
+          ? string extends TRoutes[K]
+            ? TRoutes[K]
+            : ControllerActionKeys<TController>
+          : TRoutes[K] extends { readonly action: infer TAct extends string }
+            ? string extends TAct
+              ? TRoutes[K]
+              : Omit<TRoutes[K], "action"> & {
+                  readonly action: ControllerActionKeys<TController>;
+                }
+            : TRoutes[K];
+      }
+    : unknown
+  : unknown;
+
+type ControllerTarget<TRequest extends HttpRequest, TController extends object> =
+  | ControllerDefinition<TRequest>
+  | ClassConstructor<TController>
+  | TController
+  | ((routes: RouteRegistry<TRequest>) => void);
+
+type ResolveControllerType<TTarget, TFallback extends object> =
+  TTarget extends ClassConstructor<infer TInst extends object>
+    ? TInst
+    : TTarget extends ControllerDefinition
+      ? TFallback
+      : TTarget extends (...args: never[]) => void
+        ? TFallback
+        : TTarget extends object
+          ? TTarget
+          : TFallback;
+
 export interface RouteRegistry<TRequest extends HttpRequest = HttpRequest> {
   all<TPath extends string = string>(
     path: TPath,
     handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
-  all<TPath extends string = string>(
+  all<
+    TPath extends string = string,
+    TSchema extends RouteSchemaDefinition | undefined = undefined,
+    const TMiddleware extends readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[] =
+      readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[],
+  >(
     path: TPath,
-    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
-    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>, TSchema, TMiddleware>,
+    handler: RouteHandler<
+      TRequest,
+      ExtractRouteParams<TPath>,
+      InferRouteValidatedData<TSchema, TMiddleware>
+    >,
   ): void;
-  controller(
-    controller:
-      | ControllerDefinition<TRequest>
-      | ClassConstructor
-      | object
-      | ((routes: RouteRegistry<TRequest>) => void),
-    options?: ControllerOptions<TRequest>,
+  controller<
+    TController extends object = object,
+    TTarget extends ControllerTarget<TRequest, TController> = ControllerTarget<
+      TRequest,
+      TController
+    >,
+    TRoutes extends Record<string, unknown> = ControllerActionMap<TRequest>,
+  >(
+    controller: TTarget &
+      (TTarget extends ClassConstructor<infer TInst extends object>
+        ? ValidateStaticRoutes<TTarget, TInst>
+        : unknown),
+    options?: ControllerOptions<TRequest, ResolveControllerType<TTarget, TController>, TRoutes>,
   ): void;
   delete<TPath extends string = string>(
     path: TPath,
     handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
-  delete<TPath extends string = string>(
+  delete<
+    TPath extends string = string,
+    TSchema extends RouteSchemaDefinition | undefined = undefined,
+    const TMiddleware extends readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[] =
+      readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[],
+  >(
     path: TPath,
-    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
-    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>, TSchema, TMiddleware>,
+    handler: RouteHandler<
+      TRequest,
+      ExtractRouteParams<TPath>,
+      InferRouteValidatedData<TSchema, TMiddleware>
+    >,
   ): void;
   get<TPath extends string = string>(
     path: TPath,
     handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
-  get<TPath extends string = string>(
+  get<
+    TPath extends string = string,
+    TSchema extends RouteSchemaDefinition | undefined = undefined,
+    const TMiddleware extends readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[] =
+      readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[],
+  >(
     path: TPath,
-    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
-    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>, TSchema, TMiddleware>,
+    handler: RouteHandler<
+      TRequest,
+      ExtractRouteParams<TPath>,
+      InferRouteValidatedData<TSchema, TMiddleware>
+    >,
   ): void;
   group(prefix: string, configure: RouteConfigure<TRequest>): void;
   group(
@@ -247,65 +492,125 @@ export interface RouteRegistry<TRequest extends HttpRequest = HttpRequest> {
     path: TPath,
     handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
-  head<TPath extends string = string>(
+  head<
+    TPath extends string = string,
+    TSchema extends RouteSchemaDefinition | undefined = undefined,
+    const TMiddleware extends readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[] =
+      readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[],
+  >(
     path: TPath,
-    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
-    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>, TSchema, TMiddleware>,
+    handler: RouteHandler<
+      TRequest,
+      ExtractRouteParams<TPath>,
+      InferRouteValidatedData<TSchema, TMiddleware>
+    >,
   ): void;
   on<TPath extends string = string>(
     methods: string | readonly string[],
     path: TPath,
     handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
-  on<TPath extends string = string>(
+  on<
+    TPath extends string = string,
+    TSchema extends RouteSchemaDefinition | undefined = undefined,
+    const TMiddleware extends readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[] =
+      readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[],
+  >(
     methods: string | readonly string[],
     path: TPath,
-    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
-    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>, TSchema, TMiddleware>,
+    handler: RouteHandler<
+      TRequest,
+      ExtractRouteParams<TPath>,
+      InferRouteValidatedData<TSchema, TMiddleware>
+    >,
   ): void;
   options<TPath extends string = string>(
     path: TPath,
     handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
-  options<TPath extends string = string>(
+  options<
+    TPath extends string = string,
+    TSchema extends RouteSchemaDefinition | undefined = undefined,
+    const TMiddleware extends readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[] =
+      readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[],
+  >(
     path: TPath,
-    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
-    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>, TSchema, TMiddleware>,
+    handler: RouteHandler<
+      TRequest,
+      ExtractRouteParams<TPath>,
+      InferRouteValidatedData<TSchema, TMiddleware>
+    >,
   ): void;
   patch<TPath extends string = string>(
     path: TPath,
     handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
-  patch<TPath extends string = string>(
+  patch<
+    TPath extends string = string,
+    TSchema extends RouteSchemaDefinition | undefined = undefined,
+    const TMiddleware extends readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[] =
+      readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[],
+  >(
     path: TPath,
-    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
-    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>, TSchema, TMiddleware>,
+    handler: RouteHandler<
+      TRequest,
+      ExtractRouteParams<TPath>,
+      InferRouteValidatedData<TSchema, TMiddleware>
+    >,
   ): void;
   post<TPath extends string = string>(
     path: TPath,
     handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
-  post<TPath extends string = string>(
+  post<
+    TPath extends string = string,
+    TSchema extends RouteSchemaDefinition | undefined = undefined,
+    const TMiddleware extends readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[] =
+      readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[],
+  >(
     path: TPath,
-    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
-    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>, TSchema, TMiddleware>,
+    handler: RouteHandler<
+      TRequest,
+      ExtractRouteParams<TPath>,
+      InferRouteValidatedData<TSchema, TMiddleware>
+    >,
   ): void;
   put<TPath extends string = string>(
     path: TPath,
     handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
   ): void;
-  put<TPath extends string = string>(
+  put<
+    TPath extends string = string,
+    TSchema extends RouteSchemaDefinition | undefined = undefined,
+    const TMiddleware extends readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[] =
+      readonly RouteMiddleware<TRequest, ExtractRouteParams<TPath>>[],
+  >(
     path: TPath,
-    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>>,
-    handler: RouteHandler<TRequest, ExtractRouteParams<TPath>>,
+    options: RouteRegistrationOptions<TRequest, ExtractRouteParams<TPath>, TSchema, TMiddleware>,
+    handler: RouteHandler<
+      TRequest,
+      ExtractRouteParams<TPath>,
+      InferRouteValidatedData<TSchema, TMiddleware>
+    >,
   ): void;
-  registerController(
-    controller:
-      | ControllerDefinition<TRequest>
-      | ClassConstructor
-      | object
-      | ((routes: RouteRegistry<TRequest>) => void),
-    options?: ControllerOptions<TRequest>,
+  registerController<
+    TController extends object = object,
+    TTarget extends ControllerTarget<TRequest, TController> = ControllerTarget<
+      TRequest,
+      TController
+    >,
+    TRoutes extends Record<string, unknown> = ControllerActionMap<TRequest>,
+  >(
+    controller: TTarget &
+      (TTarget extends ClassConstructor<infer TInst extends object>
+        ? ValidateStaticRoutes<TTarget, TInst>
+        : unknown),
+    options?: ControllerOptions<TRequest, ResolveControllerType<TTarget, TController>, TRoutes>,
   ): void;
   use(
     ...middleware: readonly (RouteMiddleware<TRequest> | HttpMiddleware<RouteContext<TRequest>>)[]
@@ -408,7 +713,14 @@ interface RegistryState<TRequest extends HttpRequest> {
 type RegistrationArgument<
   TRequest extends HttpRequest,
   TParams extends RouteParameters = RouteParameters,
-> = RouteHandler<TRequest, TParams> | RouteRegistrationOptions<TRequest, TParams>;
+  TSchema extends RouteSchemaDefinition | undefined = RouteSchemaDefinition | undefined,
+  TMiddleware extends readonly RouteMiddleware<TRequest, TParams>[] = readonly RouteMiddleware<
+    TRequest,
+    TParams
+  >[],
+> =
+  | RouteHandler<TRequest, TParams, InferRouteValidatedData<TSchema, TMiddleware>>
+  | RouteRegistrationOptions<TRequest, TParams, TSchema, TMiddleware>;
 
 const methodPattern = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/u;
 const parameterNamePattern = /^[A-Za-z_][A-Za-z0-9_]*$/u;
@@ -708,7 +1020,8 @@ const emptyMetadata: RouteMetadata = Object.freeze(Object.create(null) as Record
 export class DefaultHandlerContext<
   TRequest extends HttpRequest = HttpRequest,
   TParams extends RouteParameters = RouteParameters,
-> implements HandlerContext<TRequest, TParams> {
+  TValidated extends ValidatedRequestData = ValidatedRequestData,
+> implements HandlerContext<TRequest, TParams, TValidated> {
   readonly allowedMethods?: readonly string[] | undefined;
   readonly params: TParams;
   readonly pathname: string;
@@ -796,6 +1109,10 @@ export class DefaultHandlerContext<
     return this.#extra?.container;
   }
 
+  get validated(): TValidated {
+    return getValidatedData<TValidated>(this);
+  }
+
   getQuery(name: string): string | undefined {
     const val = this.query[name];
     if (typeof val === "string") {
@@ -838,7 +1155,7 @@ export class DefaultHandlerContext<
     return undefined;
   }
 
-  json(data: unknown, init?: HttpResponseInit | number): HttpResponse {
+  json<TData = unknown>(data: TData, init?: HttpResponseInit | number): TypedHttpResponse<TData> {
     return jsonResponse(data, init);
   }
 
@@ -934,9 +1251,36 @@ function isControllerDefinition<TRequest extends HttpRequest>(
 }
 
 export function defineController<TRequest extends HttpRequest = HttpRequest>(
+  definition: (routes: RouteRegistry<TRequest>) => void,
+): ControllerDefinition<TRequest>;
+export function defineController<
+  TRequest extends HttpRequest = HttpRequest,
+  TController extends object = object,
+  TRoutes extends Record<string, unknown> = ControllerActionMap<TRequest>,
+>(definition: {
+  readonly controller: ClassConstructor<TController> | TController;
+  readonly middleware?: readonly RouteMiddleware<TRequest>[] | undefined;
+  readonly name?: string | undefined;
+  readonly prefix?: string | undefined;
+  readonly routes:
+    | TypedControllerRouteMap<TRequest, TController, TRoutes>
+    | ((routes: RouteRegistry<TRequest>) => void);
+}): ControllerDefinition<TRequest>;
+export function defineController<
+  TRequest extends HttpRequest = HttpRequest,
+  TRoutes extends Record<string, unknown> = Record<string, unknown>,
+>(definition: {
+  readonly controller?: undefined;
+  readonly middleware?: readonly RouteMiddleware<TRequest>[] | undefined;
+  readonly name?: string | undefined;
+  readonly prefix?: string | undefined;
+  readonly routes:
+    TypedControllerRouteMap<TRequest, never, TRoutes> | ((routes: RouteRegistry<TRequest>) => void);
+}): ControllerDefinition<TRequest>;
+export function defineController<TRequest extends HttpRequest = HttpRequest>(
   definition:
     | {
-        readonly controller?: ClassConstructor | undefined;
+        readonly controller?: ClassConstructor | object | undefined;
         readonly middleware?: readonly RouteMiddleware<TRequest>[] | undefined;
         readonly name?: string | undefined;
         readonly prefix?: string | undefined;
@@ -966,7 +1310,7 @@ export function defineController<TRequest extends HttpRequest = HttpRequest>(
         routes(routesRegistry);
         return;
       }
-      registerController(routesRegistry, controller ?? {}, {
+      registerControllerInternal(routesRegistry, controller ?? {}, {
         ...(container !== undefined ? { container } : {}),
         routes,
       });
@@ -996,6 +1340,19 @@ function mergePrefixes(prefix1?: string, prefix2?: string): string | undefined {
   return p1 ?? p2;
 }
 
+export function registerController<
+  TRequest extends HttpRequest = HttpRequest,
+  TController extends object = object,
+  TTarget extends ControllerTarget<TRequest, TController> = ControllerTarget<TRequest, TController>,
+  TRoutes extends Record<string, unknown> = ControllerActionMap<TRequest>,
+>(
+  routes: RouteRegistry<TRequest>,
+  controller: TTarget &
+    (TTarget extends ClassConstructor<infer TInst extends object>
+      ? ValidateStaticRoutes<TTarget, TInst>
+      : unknown),
+  options?: ControllerOptions<TRequest, ResolveControllerType<TTarget, TController>, TRoutes>,
+): void;
 export function registerController<TRequest extends HttpRequest = HttpRequest>(
   routes: RouteRegistry<TRequest>,
   controller:
@@ -1004,6 +1361,26 @@ export function registerController<TRequest extends HttpRequest = HttpRequest>(
     | object
     | ((routes: RouteRegistry<TRequest>) => void),
   options: ControllerOptions<TRequest> = {},
+): void {
+  registerControllerInternal(routes, controller, options as InternalControllerOptions<TRequest>);
+}
+
+interface InternalControllerOptions<TRequest extends HttpRequest = HttpRequest> {
+  readonly container?: unknown;
+  readonly middleware?: readonly RouteMiddleware<TRequest>[] | undefined;
+  readonly prefix?: string | undefined;
+  readonly routes?:
+    ControllerActionMap<TRequest> | ((routes: RouteRegistry<TRequest>) => void) | undefined;
+}
+
+function registerControllerInternal<TRequest extends HttpRequest = HttpRequest>(
+  routes: RouteRegistry<TRequest>,
+  controller:
+    | ControllerDefinition<TRequest>
+    | ClassConstructor
+    | object
+    | ((routes: RouteRegistry<TRequest>) => void),
+  options: InternalControllerOptions<TRequest> = {},
 ): void {
   if (typeof controller === "function" && !isConstructor(controller)) {
     const fn = controller as (routes: RouteRegistry<TRequest>) => void;
@@ -1115,6 +1492,7 @@ export function registerController<TRequest extends HttpRequest = HttpRequest>(
         let routeMiddleware: readonly RouteMiddleware<TRequest>[] = [];
         let metadata: RouteMetadata | undefined;
         let id: string | undefined;
+        let schema: RouteSchemaDefinition | undefined;
 
         if (typeof routeDef === "string") {
           actionName = routeDef;
@@ -1126,12 +1504,14 @@ export function registerController<TRequest extends HttpRequest = HttpRequest>(
           routeMiddleware = routeDef.middleware ?? [];
           metadata = routeDef.metadata;
           id = routeDef.id;
+          schema = routeDef.schema;
         }
 
         const regOptions: RouteRegistrationOptions<TRequest> = {
           ...(id !== undefined ? { id } : {}),
           ...(metadata !== undefined ? { metadata } : {}),
           middleware: routeMiddleware,
+          ...(schema !== undefined ? { schema } : {}),
         };
 
         if (actionName !== undefined) {
@@ -1263,9 +1643,16 @@ class RouteRegistryImplementation<TRequest extends HttpRequest> implements Route
     const registration = resolveRegistration(optionsOrHandler, handler);
     const parsed = parseRoutePath(combinePaths(this.#prefix, path));
     const normalizedMethods = normalizeMethods(methods);
-    const routeMiddleware = registration.options.middleware ?? [];
+    const rawMiddleware = registration.options.middleware ?? [];
 
-    assertMiddleware(routeMiddleware);
+    assertMiddleware(rawMiddleware);
+
+    const schemaMiddleware =
+      registration.options.schema !== undefined
+        ? (createValidationMiddleware(registration.options.schema) as RouteMiddleware<TRequest>)
+        : undefined;
+    const routeMiddleware =
+      schemaMiddleware !== undefined ? [...rawMiddleware, schemaMiddleware] : rawMiddleware;
 
     const id: unknown = registration.options.id ?? `${normalizedMethods.join("|")} ${parsed.path}`;
 
@@ -1330,24 +1717,36 @@ class RouteRegistryImplementation<TRequest extends HttpRequest> implements Route
     this.on("PUT", path, optionsOrHandler, handler);
   }
 
-  controller(
-    controller:
-      | ControllerDefinition<TRequest>
-      | ClassConstructor
-      | object
-      | ((routes: RouteRegistry<TRequest>) => void),
-    options?: ControllerOptions<TRequest>,
+  controller<
+    TController extends object = object,
+    TTarget extends ControllerTarget<TRequest, TController> = ControllerTarget<
+      TRequest,
+      TController
+    >,
+    TRoutes extends Record<string, unknown> = ControllerActionMap<TRequest>,
+  >(
+    controller: TTarget &
+      (TTarget extends ClassConstructor<infer TInst extends object>
+        ? ValidateStaticRoutes<TTarget, TInst>
+        : unknown),
+    options?: ControllerOptions<TRequest, ResolveControllerType<TTarget, TController>, TRoutes>,
   ): void {
     this.registerController(controller, options);
   }
 
-  registerController(
-    controller:
-      | ControllerDefinition<TRequest>
-      | ClassConstructor
-      | object
-      | ((routes: RouteRegistry<TRequest>) => void),
-    options?: ControllerOptions<TRequest>,
+  registerController<
+    TController extends object = object,
+    TTarget extends ControllerTarget<TRequest, TController> = ControllerTarget<
+      TRequest,
+      TController
+    >,
+    TRoutes extends Record<string, unknown> = ControllerActionMap<TRequest>,
+  >(
+    controller: TTarget &
+      (TTarget extends ClassConstructor<infer TInst extends object>
+        ? ValidateStaticRoutes<TTarget, TInst>
+        : unknown),
+    options?: ControllerOptions<TRequest, ResolveControllerType<TTarget, TController>, TRoutes>,
   ): void {
     this.#assertOpen();
     registerController(this, controller, options);

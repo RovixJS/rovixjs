@@ -132,11 +132,16 @@ export type InspectedRouteSourceKind = "router" | "app" | "feature" | "route-cla
 
 export interface InspectedRoute {
   readonly column: number;
+  readonly controller?: string | undefined;
+  readonly feature?: string | undefined;
   readonly file: string;
   readonly fullPath: string;
   readonly handlerName?: string | undefined;
+  readonly isDynamic?: boolean | undefined;
   readonly line: number;
   readonly method: string;
+  readonly middleware?: readonly string[] | undefined;
+  readonly params?: readonly string[] | undefined;
   readonly path: string;
   readonly sourceKind: InspectedRouteSourceKind;
 }

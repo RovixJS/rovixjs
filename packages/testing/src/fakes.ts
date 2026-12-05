@@ -4,6 +4,7 @@ import type {
   CoreLogger,
   FeatureDefinition,
   FeatureOverride,
+  InferInjectedValues,
   ProviderOverride,
   ProviderScope,
   ProviderToken,
@@ -168,7 +169,7 @@ export function createTestLogger(options: CreateTestLoggerOptions = {}): TestLog
 /**
  * Type-safe helper to create a value {@link ProviderOverride}.
  */
-export function overrideValue<T>(token: ProviderToken<T>, useValue: T): ProviderOverride {
+export function overrideValue<T>(token: ProviderToken<T>, useValue: T): ProviderOverride<T> {
   return Object.freeze({
     action: "replace" as const,
     token,
@@ -186,7 +187,7 @@ export function overrideClass<T>(
     readonly inject?: readonly ProviderToken[] | undefined;
     readonly scope?: ProviderScope | undefined;
   } = {},
-): ProviderOverride {
+): ProviderOverride<T> {
   const staticInject = (useClass as unknown as Record<string, unknown>)["inject"] as
     readonly ProviderToken[] | undefined;
   const inject = options.inject ?? staticInject;
@@ -203,17 +204,17 @@ export function overrideClass<T>(
 /**
  * Type-safe helper to create a factory {@link ProviderOverride}.
  */
-export function overrideFactory<T>(
+export function overrideFactory<T, const TTokens extends readonly ProviderToken[] = readonly []>(
   token: ProviderToken<T>,
-  factory: (...dependencies: readonly unknown[]) => T,
+  factory: (...dependencies: InferInjectedValues<TTokens>) => Promise<T> | T,
   options: {
-    readonly inject?: readonly ProviderToken[] | undefined;
+    readonly inject?: TTokens | undefined;
     readonly scope?: ProviderScope | undefined;
   } = {},
-): ProviderOverride {
+): ProviderOverride<T> {
   return Object.freeze({
     action: "replace" as const,
-    factory,
+    factory: factory as (...dependencies: readonly unknown[]) => Promise<T> | T,
     ...(options.inject !== undefined ? { inject: Object.freeze([...options.inject]) } : {}),
     ...(options.scope !== undefined ? { scope: options.scope } : {}),
     token,

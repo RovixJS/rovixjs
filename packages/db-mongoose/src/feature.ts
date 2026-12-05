@@ -279,11 +279,7 @@ export function createMongooseFeature<
     exports: [clientToken, connectionToken, ...modelExportTokens],
     global: isGlobal,
     name: `database:mongoose:${connectionName}`,
-    providers: [
-      connectionProvider as unknown as ProviderDefinition,
-      clientProvider as unknown as ProviderDefinition,
-      ...modelProviders,
-    ],
+    providers: [connectionProvider, clientProvider, ...modelProviders],
   });
 }
 

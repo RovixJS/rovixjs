@@ -140,7 +140,7 @@ export class MemoryRateLimitStore implements RateLimitStore {
 ```
 
 - **`rateLimit` Defaults**: `windowMs: 60_000`, `maxRequests: 100`, `trustProxy: false`, `message: "Too many requests, please try again later."`.
-- **Scaling Note**: Replace `MemoryRateLimitStore` with a custom `RateLimitStore` (for example backed by Redis) when running multiple Node worker processes. Remember to call `store.dispose()` on application shutdown if you instantiate `MemoryRateLimitStore` directly.
+- **Scaling Note**: For multi-instance deployments, pass `RedisRateLimitStore` (compatible with both `ioredis` and `node-redis` via `RedisClientLike` with zero runtime dependency) and configure `failureMode: "fail-closed"` (default `503`) or `"fail-open"` plus optional `onStoreError`. `MemoryRateLimitStore` also enforces a configurable `maxKeys` bound (default `10_000`) to prevent unbounded memory growth.
 
 ### `requestTimeout`, Streaming Body Helpers & `securityPreset`
 

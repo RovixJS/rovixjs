@@ -119,6 +119,31 @@ try {
 
 ---
 
+### Minimal Zero-Boilerplate Entry with `createApp` (`@rovixjs/node`)
+
+When you want automatic security headers, centralized RFC 7807 error redaction, body parsing, observability, feature DI route mounting, and signal-safe shutdown without assembling internal middleware manually, use `createApp`:
+
+**File:** `src/minimal-create-app.ts`
+
+```ts
+import { createApp, defineFeature } from "@rovixjs/node";
+
+const healthFeature = defineFeature({
+  name: "health",
+  routes(routes) {
+    routes.get("/health/live", (ctx) => ctx.json({ status: "ok" }));
+  },
+});
+
+export function buildApp() {
+  return createApp({
+    features: [healthFeature],
+    host: "127.0.0.1",
+    port: 0,
+  });
+}
+```
+
 ## 4. Function and Application Entry Reference
 
 Two functions share the name `createApplication` in RovixJS—choosing the right package is important:

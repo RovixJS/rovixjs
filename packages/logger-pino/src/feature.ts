@@ -1,9 +1,4 @@
-import {
-  defineFeature,
-  defineProvider,
-  type FeatureDefinition,
-  type ProviderDefinition,
-} from "@rovixjs/core";
+import { defineFeature, defineProvider, type FeatureDefinition } from "@rovixjs/core";
 
 import { createLogger } from "./logger.js";
 import { getLoggerToken, LOGGER_TOKEN, REQUEST_LOGGER_TOKEN } from "./tokens.js";
@@ -51,10 +46,6 @@ export function createLoggingFeature(options: LoggingFeatureOptions = {}): Featu
     exports: [loggerToken, LOGGER_TOKEN, REQUEST_LOGGER_TOKEN],
     global: isGlobal,
     name: featureName,
-    providers: [
-      singletonProvider as unknown as ProviderDefinition,
-      ...(defaultAliasProvider as unknown as ProviderDefinition[]),
-      requestLoggerProvider as unknown as ProviderDefinition,
-    ],
+    providers: [singletonProvider, ...defaultAliasProvider, requestLoggerProvider],
   });
 }

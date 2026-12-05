@@ -132,12 +132,12 @@ function createTasksFeature() {
       defineProvider({
         provide: CLOCK_TOKEN,
         useValue: { now: () => new Date().toISOString() },
-      }) as ProviderDefinition,
+      }),
       defineProvider({
         provide: TASK_REPO_TOKEN,
         useClass: TaskRepository,
         inject: [CLOCK_TOKEN],
-      }) as ProviderDefinition,
+      }),
     ],
     routes: {
       prefix: "/tasks",

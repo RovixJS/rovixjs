@@ -172,9 +172,10 @@ export class SpanImpl implements Span {
       }
     }
 
+    const redactedMessage = redactSecretsInString(message);
     const eventAttributes: Record<string, unknown> = {
       "exception.escaped": false,
-      "exception.message": redactSecretsInString(message),
+      "exception.message": redactedMessage,
       "exception.type": type,
     };
 
@@ -183,7 +184,7 @@ export class SpanImpl implements Span {
     }
 
     this.addEvent("exception", eventAttributes, time);
-    this.setStatus({ code: SpanStatusCode.ERROR, message });
+    this.setStatus({ code: SpanStatusCode.ERROR, message: redactedMessage });
     return this;
   }
 

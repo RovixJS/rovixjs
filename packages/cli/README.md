@@ -102,23 +102,19 @@ import type { NodeHttpRequest } from "@rovixjs/node";
 import type { RouteContext } from "@rovixjs/router";
 
 export class UsersController {
+  static readonly prefix = "/api/users";
+  static readonly routes = {
+    "GET /": "list",
+    "GET /:id": "getById",
+  } as const;
+
   async list(context: RouteContext<NodeHttpRequest>): Promise<HttpResponse> {
-    void context;
-    return {
-      body: JSON.stringify({ message: "List users items", timestamp: Date.now() }),
-      headers: { "content-type": "application/json" },
-      statusCode: 200,
-    };
+    return context.json({ message: "List users items", timestamp: Date.now() });
   }
 
   async getById(context: RouteContext<NodeHttpRequest>): Promise<HttpResponse> {
     const id = context.params["id"];
-
-    return {
-      body: JSON.stringify({ id, message: "Get users by id" }),
-      headers: { "content-type": "application/json" },
-      statusCode: 200,
-    };
+    return context.json({ id, message: "Get users by id" });
   }
 }
 ```
@@ -136,34 +132,21 @@ pnpm exec rovix generate route orders --style class
 Default functional output (`src/features/orders/orders.route.ts`):
 
 ```ts
-import type { HttpResponse } from "@rovixjs/http";
 import type { NodeHttpRequest } from "@rovixjs/node";
 import type { RouteRegistry } from "@rovixjs/router";
 
 export function registerOrdersRoutes(routes: RouteRegistry<NodeHttpRequest>): void {
-  routes.get("/api/orders", async (): Promise<HttpResponse> => {
-    return {
-      body: JSON.stringify({ message: "List orders items", timestamp: Date.now() }),
-      headers: { "content-type": "application/json" },
-      statusCode: 200,
-    };
-  });
+  routes.get("/api/orders", (context) =>
+    context.json({ message: "List orders items", timestamp: Date.now() }),
+  );
 
-  routes.get("/api/orders/:id", async (context): Promise<HttpResponse> => {
-    return {
-      body: JSON.stringify({ id: context.params["id"], message: "Get orders by id" }),
-      headers: { "content-type": "application/json" },
-      statusCode: 200,
-    };
-  });
+  routes.get("/api/orders/:id", (context) =>
+    context.json({ id: context.params.id, message: "Get orders by id" }),
+  );
 
-  routes.post("/api/orders", async (context): Promise<HttpResponse> => {
-    return {
-      body: JSON.stringify({ message: "Created orders", received: context.body ?? null }),
-      headers: { "content-type": "application/json" },
-      statusCode: 201,
-    };
-  });
+  routes.post("/api/orders", (context) =>
+    context.json({ message: "Created orders", received: context.body ?? null }, 201),
+  );
 }
 ```
 
@@ -236,24 +219,16 @@ pnpm exec rovix generate feature billing
 Creates `src/features/billing/billing.feature.ts`:
 
 ```ts
-import { defineFeature } from "@rovixjs/core";
-import type { HttpResponse } from "@rovixjs/http";
-import type { NodeHttpRequest } from "@rovixjs/node";
-import type { RouteRegistry } from "@rovixjs/router";
+import { defineFeature } from "@rovixjs/node";
 
 export const billingFeature = defineFeature({
   name: "billing",
+  routes(routes) {
+    routes.get("/api/billing", (context) =>
+      context.json({ feature: "billing", status: "ok", timestamp: Date.now() }),
+    );
+  },
 });
-
-export function registerBillingRoutes(routes: RouteRegistry<NodeHttpRequest>): void {
-  routes.get("/api/billing", async (): Promise<HttpResponse> => {
-    return {
-      body: JSON.stringify({ feature: "billing", status: "ok", timestamp: Date.now() }),
-      headers: { "content-type": "application/json" },
-      statusCode: 200,
-    };
-  });
-}
 ```
 
 ### 4.9 Generator Options

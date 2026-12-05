@@ -619,6 +619,7 @@ describe("Phase 06: Controller Foundation", () => {
 
     expect(() => {
       app.registerController(IncompleteController, {
+        // @ts-expect-error Intentional invalid action name to verify runtime guard
         routes: { "GET /missing": "doesNotExist" },
       });
       // Accessing app.router triggers compilation and validates action maps

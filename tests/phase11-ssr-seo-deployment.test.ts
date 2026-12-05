@@ -140,7 +140,7 @@ describe("Phase 11 Website Compatibility, SSR, SEO, Bundle & Deployment Verifica
           });
 
           r.get("/docs/:slug", (ctx) => {
-            const slug = ctx.getParam("slug") ?? "";
+            const slug = ctx.getParam("slug");
             const page = docsCatalog.find((d) => d.slug === slug);
             if (page === undefined) {
               return HttpResponse.html(
