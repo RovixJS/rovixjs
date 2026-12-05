@@ -1,0 +1,39 @@
+{
+  "name": "phase13-realworld-todo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Real-world RovixJS Todo REST API consumer fixture (Phase 13)",
+  "type": "module",
+  "scripts": {
+    "build": "rovix build",
+    "db:seed": "node --experimental-strip-types db/seed.ts",
+    "dev": "rovix start --watch",
+    "doctor": "rovix doctor",
+    "inspect": "rovix inspect --json",
+    "start": "rovix start",
+    "start:dev": "rovix start --watch",
+    "start:prod": "rovix start --prod",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@rovixjs/core": "^0.1.1",
+    "@rovixjs/database": "^0.1.1",
+    "@rovixjs/db-drizzle": "^0.1.1",
+    "@rovixjs/db-prisma": "^0.1.1",
+    "@rovixjs/http": "^0.1.1",
+    "@rovixjs/logger-pino": "^0.1.1",
+    "@rovixjs/node": "^0.1.1",
+    "@rovixjs/observability": "^0.1.1",
+    "@rovixjs/router": "^0.1.1",
+    "@rovixjs/security": "^0.1.1",
+    "@rovixjs/validation": "^0.1.1"
+  },
+  "devDependencies": {
+    "@rovixjs/cli": "^0.1.1",
+    "@rovixjs/testing": "^0.1.1",
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.0",
+    "vitest": "^5.1.0"
+  }
+}

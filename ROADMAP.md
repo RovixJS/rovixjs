@@ -30,7 +30,7 @@ Related requirements: ROADMAP-001 through ROADMAP-013
 | 10 - Testing, benchmarking, and optimization | Completed | 9-category benchmark suite, telemetry, hot-path optimizations, and regression suite |
 | 11 - Documentation and official website | Completed (framework docs & automated example/SSR/SEO verification; website deployment gates remain in `rovixjs-website`) | Framework doc example verification (`pnpm verify:docs`), versioning manifest, website contract alignment, and SSR/SEO/deployment test suite completed (`PHASE_11_COMPLETION_AUDIT.md`); external `rovixjs-website` tracks live deployment & client chunk splitting |
 | 12 - VS Code extension | Completed (CLI protocol & standalone extension extracted to `RovixJS/rovixjs-vscode`; `.vsix` packaging deferred to Phase 13) | Versioned CLI JSON protocol (`v1.0.0`), static workspace inspector (`rovix inspect`), and standalone extension at https://github.com/RovixJS/rovixjs-vscode (`ADR-037`) |
-| 13 - Release preparation and npm publishing | In progress | `@rovixjs/*` and `create-rovixjs@0.1.0` published; `rovixjs@0.1.1` replacement pending npm registry hold (ADR-039); remaining governance gates stay open |
+| 13 - Release preparation and npm publishing | In progress | `@rovixjs/*` and `create-rovixjs@0.1.0` published; `rovixjs@0.1.1` replacement pending npm registry hold (ADR-039); Phase 13 real-world integration fixture, runtime lifecycle/DI/middleware fixes, and integration matrix completed (`tests/phase13-realworld-integration.test.ts`); remaining npm governance gates stay open |
 
 ## Dependency view
 

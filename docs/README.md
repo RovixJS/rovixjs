@@ -11,15 +11,17 @@ Every guide here follows the [RovixJS Documentation Learning Standard](./develop
 
 ## Where Should I Start?
 
-| If you want to...                                  | Start here                                                                         |
-| :------------------------------------------------- | :--------------------------------------------------------------------------------- |
-| Run your first RovixJS HTTP server in 5 minutes    | [Getting Started](./guides/getting-started.md)                                     |
-| Scaffold a new project with the interactive wizard | [CLI & Project Generator Guide](./architecture/cli.md)                             |
-| Understand routes, params, controllers, middleware | [Routing and Middleware](./guides/routing-and-middleware.md)                       |
-| Organize modules with Dependency Injection         | [Dependency Injection and Features](./guides/dependency-injection-and-features.md) |
-| Build validated, secure JSON APIs                  | [Validation](./guides/validation.md) and [Security](./guides/security.md)          |
-| Connect Prisma, Drizzle, or Mongoose cleanly       | [Database Integration](./guides/database.md)                                       |
-| Look up a specific package's exported symbols      | [API Reference by Package](#3-api-reference-by-package)                            |
+| If you want to...                                  | Start here                                                                                                                        |
+| :------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| Run your first RovixJS HTTP server in 5 minutes    | [Getting Started](./guides/getting-started.md)                                                                                    |
+| Build a complete PostgreSQL Todo REST API          | [Real-World Todo API Tutorial](./guides/real-world-todo-tutorial.md)                                                              |
+| Compare Functional and Class-Based App Styles      | [Functional Applications](./guides/functional-applications.md) & [Class-Based Applications](./guides/class-based-applications.md) |
+| Scaffold a new project with the interactive wizard | [CLI & Project Generator Guide](./architecture/cli.md)                                                                            |
+| Understand routes, params, controllers, middleware | [Routing and Middleware](./guides/routing-and-middleware.md)                                                                      |
+| Organize modules with Dependency Injection         | [Dependency Injection and Features](./guides/dependency-injection-and-features.md)                                                |
+| Build validated, secure JSON APIs                  | [Validation](./guides/validation.md) and [Security](./guides/security.md)                                                         |
+| Connect Prisma, Drizzle, or Mongoose cleanly       | [Database Integration](./guides/database.md)                                                                                      |
+| Look up a specific package's exported symbols      | [API Reference by Package](#3-api-reference-by-package)                                                                           |
 
 ---
 
@@ -72,6 +74,9 @@ Every guide ends with a cohesive, self-contained mini-project that builds on rea
 | Topic                        | Mini-Project Included                                                     | Location                                                                                                                                          |
 | :--------------------------- | :------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------ |
 | First App                    | **Greeting and Health API** (routes, params, JSON helpers)                | [Getting Started](./guides/getting-started.md#7-mini-project-tutorial-greeting-and-health-api)                                                    |
+| Real-World Todo REST API     | **PostgreSQL Todo API** (Auth, Drizzle/Prisma, Pagination, Mixed Styles)  | [Real-World Todo API Tutorial](./guides/real-world-todo-tutorial.md)                                                                              |
+| Functional Applications      | **Notes API (`createApp` + `defineFeature`)**                             | [Functional Applications](./guides/functional-applications.md)                                                                                    |
+| Class-Based Applications     | **Inventory API (`static readonly inject` + Controller Classes)**         | [Class-Based Applications](./guides/class-based-applications.md)                                                                                  |
 | Lifecycle                    | **Worker and Graceful Drain Service**                                     | [Application and Lifecycle](./guides/application-and-lifecycle.md#8-mini-project-tutorial-worker-and-graceful-http-drain-service)                 |
 | Dependency Injection         | **Notification and Billing Feature Suite** (functional + class providers) | [Dependency Injection and Features](./guides/dependency-injection-and-features.md#8-mini-project-tutorial-notification-and-billing-feature-suite) |
 | HTTP and Errors              | **Centralized Problem-Details Account API**                               | [HTTP and Error Handling](./guides/http-and-error-handling.md#7-mini-project-tutorial-centralized-account-problem-details-api)                    |

@@ -48,6 +48,24 @@ function getProviderScope(provider: ProviderDefinition): ProviderScope {
   return provider.scope ?? "singleton";
 }
 
+function isClassConstructorCandidate(value: unknown): value is ClassConstructor {
+  if (typeof value !== "function") {
+    return false;
+  }
+  const str = Function.prototype.toString.call(value);
+  if (str.startsWith("class ")) {
+    return true;
+  }
+  const proto = (value as { prototype?: unknown }).prototype;
+  if (proto !== null && typeof proto === "object") {
+    const desc = Object.getOwnPropertyDescriptor(value, "prototype");
+    if (desc !== undefined && desc.writable === false) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function normalizeProvider(item: ClassConstructor | ProviderDefinition): ProviderDefinition {
   if (typeof item === "function") {
     const classConstructor = item;
@@ -407,6 +425,27 @@ export class ProviderGraphBuilder {
       for (const item of feature.providers ?? []) {
         const normalized = normalizeProvider(item);
         this.#registerProvider(normalized, feature.name, providerOverrides);
+      }
+
+      for (const ctrl of feature.controllers ?? []) {
+        if (isClassConstructorCandidate(ctrl) && !this.#definitions.has(ctrl)) {
+          this.#registerProvider(normalizeProvider(ctrl), feature.name, providerOverrides);
+        }
+      }
+
+      const routesConfig: unknown = feature.routes;
+      if (
+        typeof routesConfig === "object" &&
+        routesConfig !== null &&
+        "controller" in routesConfig &&
+        isClassConstructorCandidate(routesConfig.controller) &&
+        !this.#definitions.has(routesConfig.controller)
+      ) {
+        this.#registerProvider(
+          normalizeProvider(routesConfig.controller),
+          feature.name,
+          providerOverrides,
+        );
       }
     }
 

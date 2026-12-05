@@ -1016,6 +1016,17 @@ function assertMiddleware<TRequest extends HttpRequest>(
 
 const emptyArray: readonly string[] = Object.freeze([]);
 const emptyMetadata: RouteMetadata = Object.freeze(Object.create(null) as Record<string, unknown>);
+const DISPOSE_REQUEST_SCOPE = Symbol("rovix.router.disposeRequestScope");
+
+interface RequestScopeContainerLike {
+  dispose(signal?: AbortSignal): Promise<void> | void;
+  get(token: unknown): unknown;
+  has(token: unknown): boolean;
+}
+
+interface RequestScopedContainerFactoryLike {
+  createRequestScope(): RequestScopeContainerLike;
+}
 
 export class DefaultHandlerContext<
   TRequest extends HttpRequest = HttpRequest,
@@ -1031,6 +1042,7 @@ export class DefaultHandlerContext<
   readonly #extra?: { container?: unknown; logger?: unknown } | undefined;
   #body?: unknown;
   #query?: Readonly<Record<string, string | readonly string[]>> | undefined;
+  #requestScope?: RequestScopeContainerLike | undefined;
   #state?: Record<string, unknown> | undefined;
 
   constructor(
@@ -1106,7 +1118,27 @@ export class DefaultHandlerContext<
   }
 
   get container(): unknown {
-    return this.#extra?.container;
+    const base = this.#extra?.container;
+    if (
+      base !== undefined &&
+      base !== null &&
+      typeof (base as { createRequestScope?: unknown }).createRequestScope === "function"
+    ) {
+      if (this.#requestScope === undefined) {
+        this.#requestScope = (base as RequestScopedContainerFactoryLike).createRequestScope();
+      }
+      return this.#requestScope;
+    }
+    return base;
+  }
+
+  [DISPOSE_REQUEST_SCOPE](signal?: AbortSignal): Promise<void> | void {
+    if (this.#requestScope !== undefined) {
+      const scope = this.#requestScope;
+      this.#requestScope = undefined;
+      return scope.dispose(signal);
+    }
+    return undefined;
   }
 
   get validated(): TValidated {
@@ -1428,6 +1460,14 @@ function registerControllerInternal<TRequest extends HttpRequest = HttpRequest>(
     ) {
       instance = container.get(controllerClass);
     } else {
+      const staticInject = (controllerClass as unknown as Record<string, unknown>)["inject"];
+      const needsDependencies =
+        controllerClass.length > 0 || (Array.isArray(staticInject) && staticInject.length > 0);
+      if (needsDependencies) {
+        throw new RouteDefinitionError(
+          `Controller ${controllerClass.name} requires constructor dependencies but is not registered in the DI container. Register it in feature/application providers or pass an instantiated controller.`,
+        );
+      }
       try {
         instance = new controllerClass();
       } catch (cause) {
@@ -2039,6 +2079,25 @@ export function createRouter<TRequest extends HttpRequest = HttpRequest>(
   };
 
   const extraContext = { container: options.container, logger: options.logger };
+  const hasRequestScopeFactory =
+    options.container !== undefined &&
+    options.container !== null &&
+    typeof (options.container as { createRequestScope?: unknown }).createRequestScope ===
+      "function";
+
+  const dispatchWithScope = async (
+    dispatchFn: (context: DefaultHandlerContext<TRequest>) => Promise<HttpResponse> | HttpResponse,
+    context: DefaultHandlerContext<TRequest>,
+  ): Promise<HttpResponse> => {
+    try {
+      return await dispatchFn(context);
+    } finally {
+      const pending = context[DISPOSE_REQUEST_SCOPE](context.signal);
+      if (pending !== undefined) {
+        await pending;
+      }
+    }
+  };
 
   const handle: HttpHandler<TRequest> = async (request) => {
     let target: ParsedTarget;
@@ -2065,7 +2124,10 @@ export function createRouter<TRequest extends HttpRequest = HttpRequest>(
         undefined,
         extraContext,
       );
-      return matched.route.dispatch(context);
+      if (!hasRequestScopeFactory) {
+        return matched.route.dispatch(context);
+      }
+      return dispatchWithScope(matched.route.dispatch, context);
     }
 
     if (request.method === "HEAD" && options.autoHead) {
@@ -2081,7 +2143,9 @@ export function createRouter<TRequest extends HttpRequest = HttpRequest>(
           undefined,
           extraContext,
         );
-        const response = await getMatched.route.dispatch(context);
+        const response = hasRequestScopeFactory
+          ? await dispatchWithScope(getMatched.route.dispatch, context)
+          : await getMatched.route.dispatch(context);
         const headers = response.headers;
         return Object.freeze({
           statusCode: response.statusCode,
@@ -2094,17 +2158,18 @@ export function createRouter<TRequest extends HttpRequest = HttpRequest>(
       const allowed = findAllowedForTarget(target);
 
       if (allowed.length > 0) {
-        return dispatchAutoOptions(
-          new DefaultHandlerContext(
-            request,
-            target.pathname,
-            target.queryString,
-            emptyParameters,
-            undefined,
-            allowed,
-            extraContext,
-          ),
+        const context = new DefaultHandlerContext(
+          request,
+          target.pathname,
+          target.queryString,
+          emptyParameters,
+          undefined,
+          allowed,
+          extraContext,
         );
+        return hasRequestScopeFactory
+          ? dispatchWithScope(dispatchAutoOptions, context)
+          : dispatchAutoOptions(context);
       }
     }
 
@@ -2112,31 +2177,33 @@ export function createRouter<TRequest extends HttpRequest = HttpRequest>(
       const allowed = findAllowedForTarget(target);
 
       if (allowed.length > 0) {
-        return dispatchMethodNotAllowed(
-          new DefaultHandlerContext(
-            request,
-            target.pathname,
-            target.queryString,
-            emptyParameters,
-            undefined,
-            allowed,
-            extraContext,
-          ),
+        const context = new DefaultHandlerContext(
+          request,
+          target.pathname,
+          target.queryString,
+          emptyParameters,
+          undefined,
+          allowed,
+          extraContext,
         );
+        return hasRequestScopeFactory
+          ? dispatchWithScope(dispatchMethodNotAllowed, context)
+          : dispatchMethodNotAllowed(context);
       }
     }
 
-    return dispatchNotFound(
-      new DefaultHandlerContext(
-        request,
-        target.pathname,
-        target.queryString,
-        emptyParameters,
-        undefined,
-        undefined,
-        extraContext,
-      ),
+    const notFoundContext = new DefaultHandlerContext(
+      request,
+      target.pathname,
+      target.queryString,
+      emptyParameters,
+      undefined,
+      undefined,
+      extraContext,
     );
+    return hasRequestScopeFactory
+      ? dispatchWithScope(dispatchNotFound, notFoundContext)
+      : dispatchNotFound(notFoundContext);
   };
   const routes = Object.freeze(compiledRoutes.map((route) => route.info).sort(compareRouteInfo));
 

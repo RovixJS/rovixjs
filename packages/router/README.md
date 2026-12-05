@@ -46,7 +46,7 @@ console.log(res.statusCode, res.body);
 - **Router Factory**: `createRouter(configure, options?)` returning `HttpRouter` (`.match(method, url)`, `.findAllowedMethods(url)`, `.handle(request)`, `.routes`).
 - **RouteRegistry Methods**: `get`, `post`, `put`, `patch`, `delete`, `head`, `options`, `all`, `on`, `group`, `use`, `controller`, `registerController`.
 - **Controller API**: `defineController`, `registerController`, `CONTROLLER_DEFINITION_BRAND`.
-- **Context Class & Contract**: `DefaultHandlerContext` implementing `RouteContext` / `HandlerContext` (`params`, `query`, `queryString`, `headers`, `state`, `metadata`, `getParam`, `getQuery`, `getQueryAll`, `getHeader`, `json`, `text`, `html`, `empty`, `redirect`, `readJson`, `readText`, `readMultipart`, `readUrlEncoded`, `readBody`, `parseBody`).
+- **Context Class & Contract**: `DefaultHandlerContext` implementing `RouteContext` / `HandlerContext` (`params`, `query`, `queryString`, `headers`, `state`, `metadata`, lazy `container` request scope with cleanup, `getParam`, `getQuery`, `getQueryAll`, `getHeader`, `json`, `text`, `html`, `empty`, `redirect`, `readJson`, `readText`, `readMultipart`, `readUrlEncoded`, `readBody`, `parseBody`).
 - **Errors & Constants**: `STANDARD_HTTP_METHODS`, `RouterError`, `RouteDefinitionError`, `RouteConflictError`, `RouteRequestTargetError`, plus body-parser re-exports from `@rovixjs/http`.
 
 ---
