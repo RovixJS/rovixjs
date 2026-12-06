@@ -55,11 +55,11 @@ await manager.shutdown();
 
 ## Exported API Summary
 
-- **Middleware & Manager**: `observability`, `createObservabilityManager`, `attachObservability`, `createObservabilityFeature`, tokens (`OBSERVABILITY_TOKEN`, `TRACER_TOKEN`, `METRICS_TOKEN`).
-- **Tracing & Context**: `Tracer` (`startSpan`, `startActiveSpan`), `SpanImpl`, `getActiveSpan`, `getTraceContext`, `getMetricsRegistry`, `enableAsyncLocalStorage`, `disableAsyncLocalStorage`, `runWithSpan`, `getCurrentSpan`, `getCurrentTraceContext`.
-- **Samplers, Processors & Exporters**: `AlwaysOnSampler`, `AlwaysOffSampler`, `ParentBasedSampler`, `TraceIdRatioBasedSampler`, `SimpleSpanProcessor`, `BatchSpanProcessor`, `InMemorySpanExporter`, `ConsoleSpanExporter`, `InMemoryMetricExporter`, `ConsoleMetricExporter`.
-- **Metrics & Prometheus**: `MetricsRegistry` (`createCounter`, `createGauge`, `createHistogram`, `getMetrics`, `flush`, `reset`), `formatPrometheus`, `createPrometheusMetricsHandler`.
-- **W3C & Redaction**: `parseTraceParent`, `parseTraceState`, `serializeTraceParent`, `createRootTraceContext`, `sanitizeUrl`, `sanitizeHeaders`, `sanitizeQueryString`, `redactSecretsInString`.
+- **Middleware & Manager**: `observability`, `createObservabilityManager`, `attachObservability`, `createObservabilityFeature`, tokens (`OBSERVABILITY_TOKEN`, `TRACER_TOKEN`, `METRICS_TOKEN`, `HEALTH_REGISTRY_TOKEN`, `INFRASTRUCTURE_METRICS_TOKEN`).
+- **Tracing & Context**: `Tracer` (`startSpan`, `startActiveSpan`), `SpanImpl`, `traceOperation`, `getActiveSpan`, `getTraceContext`, `getTracer`, `getMetricsRegistry`, `enableAsyncLocalStorage`, `disableAsyncLocalStorage`, `runWithSpan`, `getCurrentSpan`, `getCurrentTraceContext`.
+- **Samplers, Processors & Exporters**: `AlwaysOnSampler`, `AlwaysOffSampler`, `ParentBasedSampler`, `TraceIdRatioBasedSampler`, `SimpleSpanProcessor`, `BatchSpanProcessor`, `InMemorySpanExporter`, `ConsoleSpanExporter`, `InMemoryMetricExporter`, `ConsoleMetricExporter`, `OtlpHttpSpanExporter`, `OtlpHttpMetricExporter`, `PeriodicMetricReader`.
+- **Metrics, Health & Prometheus**: `MetricsRegistry`, `createInfrastructureMetrics`, `formatPrometheus`, `createPrometheusMetricsHandler`, `HealthCheckRegistry`, `createHealthRegistry`, `createHealthCheck`, `createLivenessHandler`, `createReadinessHandler`.
+- **W3C & Redaction**: `parseTraceParent`, `parseTraceState`, `serializeTraceParent`, `createRootTraceContext`, `sanitizeUrl`, `sanitizeHeaders`, `sanitizeQueryString`, `sanitizeSpanAttributes`, `redactSecretsInString`.
 
 ---
 
@@ -97,4 +97,6 @@ console.log(formatPrometheus(metrics.getMetrics()));
 ## Full Guides
 
 - [Logging and Observability Guide](../../docs/guides/logging-and-observability.md)
+- [Health Checks Guide](../../docs/guides/health-checks.md)
+- [Metrics Guide](../../docs/guides/metrics.md)
 - [Observability, Distributed Tracing & Metrics Deep Dive](../../docs/architecture/observability.md)

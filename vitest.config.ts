@@ -22,6 +22,16 @@ export default defineConfig({
       "@rovixjs/auth-jwt": resolve(import.meta.dirname, "packages/auth-jwt/src/index.ts"),
       "@rovixjs/auth-session": resolve(import.meta.dirname, "packages/auth-session/src/index.ts"),
       "@rovixjs/auth-testing": resolve(import.meta.dirname, "packages/auth-testing/src/index.ts"),
+      "@rovixjs/cache": resolve(import.meta.dirname, "packages/cache/src/index.ts"),
+      "@rovixjs/storage-redis": resolve(import.meta.dirname, "packages/storage-redis/src/index.ts"),
+      "@rovixjs/storage-postgres": resolve(
+        import.meta.dirname,
+        "packages/storage-postgres/src/index.ts",
+      ),
+      "@rovixjs/telemetry-opentelemetry": resolve(
+        import.meta.dirname,
+        "packages/telemetry-opentelemetry/src/index.ts",
+      ),
       "@rovixjs/cli": resolve(import.meta.dirname, "packages/cli/src/index.ts"),
       rovixjs: resolve(import.meta.dirname, "packages/rovixjs/src/index.ts"),
     },

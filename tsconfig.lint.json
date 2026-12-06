@@ -22,6 +22,10 @@
       "@rovixjs/auth-jwt": ["./packages/auth-jwt/src/index.ts"],
       "@rovixjs/auth-session": ["./packages/auth-session/src/index.ts"],
       "@rovixjs/auth-testing": ["./packages/auth-testing/src/index.ts"],
+      "@rovixjs/cache": ["./packages/cache/src/index.ts"],
+      "@rovixjs/storage-redis": ["./packages/storage-redis/src/index.ts"],
+      "@rovixjs/storage-postgres": ["./packages/storage-postgres/src/index.ts"],
+      "@rovixjs/telemetry-opentelemetry": ["./packages/telemetry-opentelemetry/src/index.ts"],
       "rovixjs": ["./packages/rovixjs/src/index.ts"]
     },
     "types": ["node", "vitest/globals"]

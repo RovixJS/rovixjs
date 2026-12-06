@@ -57,7 +57,7 @@ export const DEFAULT_REDACT_PATHS: readonly string[] = Object.freeze([
   "*.credentials",
   "*.*.credentials",
 
-  // Database credentials & URLs
+  // Database & Redis credentials & URLs
   "databaseUrl",
   "*.databaseUrl",
   "*.*.databaseUrl",
@@ -73,6 +73,18 @@ export const DEFAULT_REDACT_PATHS: readonly string[] = Object.freeze([
   "connection_string",
   "*.connection_string",
   "*.*.connection_string",
+  "redisUrl",
+  "*.redisUrl",
+  "*.*.redisUrl",
+  "redis_url",
+  "*.redis_url",
+  "*.*.redis_url",
+  "sessionId",
+  "*.sessionId",
+  "*.*.sessionId",
+  "session_id",
+  "*.session_id",
+  "*.*.session_id",
 ]);
 
 export interface ResolvedRedaction {

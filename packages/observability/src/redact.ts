@@ -132,31 +132,124 @@ export function sanitizeHeaders(
   return result;
 }
 
+export const DEFAULT_REDACT_ATTRIBUTE_KEYS = Object.freeze([
+  "password",
+  "pwd",
+  "passwd",
+  "secret",
+  "token",
+  "access_token",
+  "accesstoken",
+  "refresh_token",
+  "refreshtoken",
+  "api_key",
+  "apikey",
+  "x-api-key",
+  "x-auth-token",
+  "authorization",
+  "cookie",
+  "set-cookie",
+  "credential",
+  "credentials",
+  "client_secret",
+  "private_key",
+  "privatekey",
+  "connectionstring",
+  "connection_string",
+  "databaseurl",
+  "database_url",
+  "redisurl",
+  "redis_url",
+  "session",
+  "sessionid",
+  "session_id",
+  "sid",
+]);
+
 /**
- * Redacts database URLs, bearer tokens, JWTs, query secrets, cookies, and secret key/value pairs in strings.
+ * Redacts database/Redis URLs, bearer tokens, JWTs, PHC password hashes, query secrets, cookies,
+ * and secret key/value pairs in strings.
  */
 export function redactSecretsInString(text: string): string {
+  if (typeof text !== "string" || text.length === 0) {
+    return "";
+  }
+
   // Bearer / Basic / Token headers
   let result = text.replace(/\b(Bearer|Basic|Token)\s+[A-Za-z0-9._~+/-]+=*/gi, "$1 [REDACTED]");
-  // Connection strings with credentials: scheme://user:pass@host
+  // Connection strings with credentials: scheme://user:pass@host (including empty username like redis://:pass@host)
   result = result.replace(
-    /([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)([^:@\s]+):([^@\s]+)@/g,
+    /([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)([^:/@\s]*):([^@\s]+)@/g,
     "$1[REDACTED]:[REDACTED]@",
   );
   // Query parameter secrets
   result = result.replace(
-    /([?&](?:password|pwd|passwd|secret|token|accessToken|refreshToken|access_token|refresh_token|apiKey|api_key|auth|authorization|credential|client_secret)=)([^&#\s]+)/gi,
+    /([?&](?:password|pwd|passwd|secret|token|accessToken|refreshToken|access_token|refresh_token|apiKey|api_key|auth|authorization|credential|client_secret|session|sessionid|session_id|sid)=)([^&#\s]+)/gi,
     "$1[REDACTED]",
   );
-  // Quoted and unquoted key/value secret pairs
+  // Quoted key/value secret pairs
   result = result.replace(
-    /(["'](?:password|pwd|passwd|secret|token|access_token|accessToken|refresh_token|refreshToken|api_key|apiKey|x-api-key|x-auth-token|authorization|credential|client_secret|private_key|connectionString|databaseUrl)["']\s*:\s*["'])([^"']*)(["'])/gi,
+    /(["'](?:password|pwd|passwd|secret|token|access_token|accessToken|refresh_token|refreshToken|api_key|apiKey|x-api-key|x-auth-token|authorization|credential|client_secret|private_key|privateKey|connectionString|connection_string|databaseUrl|database_url|redisUrl|redis_url|sessionId|session_id)["']\s*:\s*["'])([^"']*)(["'])/gi,
     "$1[REDACTED]$3",
   );
+  // Unquoted key=value or key:value secret pairs
+  result = result.replace(
+    /(\b(?:password|pwd|passwd|secret|token|access_token|accessToken|refresh_token|refreshToken|api_key|apiKey|x-api-key|x-auth-token|credential|client_secret|private_key|privateKey|connectionString|connection_string|databaseUrl|database_url|redisUrl|redis_url|sessionId|session_id)\s*[:=]\s*)(?:(["'])([^"']*)\2|([^;,&\s"'`]+))/gi,
+    (_match, prefix: string, quote: string | undefined) =>
+      quote !== undefined ? `${prefix}${quote}[REDACTED]${quote}` : `${prefix}[REDACTED]`,
+  );
+  // Cookie / Set-Cookie header lines
+  result = result.replace(/(\b(?:cookie|set-cookie)\s*[:=]\s*)[^\r\n;]+/gi, "$1[REDACTED]");
+  // PHC password hashes ($argon2id$, $scrypt$, $2a$/$2b$)
+  result = result.replace(/\$(?:argon2id|argon2i|argon2d|scrypt|2[aby])\$[^\s"'`]+/g, "[REDACTED]");
   // JWT tokens
   result = result.replace(
     /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\b/g,
     "[REDACTED]",
   );
   return result;
+}
+
+/**
+ * Sanitizes span attributes by redacting sensitive keys and scrubbing secret substrings.
+ */
+export function sanitizeSpanAttributes<
+  TValue extends
+    string | number | boolean | readonly string[] | readonly number[] | readonly boolean[],
+>(
+  attributes: Readonly<Record<string, TValue>>,
+  redactAttributeKeys: readonly string[] = DEFAULT_REDACT_ATTRIBUTE_KEYS,
+): Readonly<Record<string, TValue>> {
+  const redactSet = new Set(redactAttributeKeys.map((k) => k.toLowerCase()));
+  const sanitized = Object.create(null) as Record<string, TValue>;
+
+  for (const [key, value] of Object.entries(attributes)) {
+    const lowerKey = key.toLowerCase();
+    if (
+      redactSet.has(lowerKey) ||
+      lowerKey.endsWith(".password") ||
+      lowerKey.endsWith(".secret") ||
+      lowerKey.endsWith(".token") ||
+      lowerKey.endsWith(".authorization") ||
+      lowerKey.endsWith(".cookie") ||
+      lowerKey.endsWith(".session_id") ||
+      lowerKey.endsWith(".sessionid")
+    ) {
+      sanitized[key] = MASK as TValue;
+      continue;
+    }
+
+    if (typeof value === "string") {
+      sanitized[key] = redactSecretsInString(value) as TValue;
+    } else if (Array.isArray(value)) {
+      const items = value as readonly unknown[];
+      sanitized[key] = Object.freeze(
+        items.map((item) => (typeof item === "string" ? redactSecretsInString(item) : item)),
+      ) as unknown as TValue;
+    } else {
+      sanitized[key] = value;
+    }
+  }
+
+  return Object.freeze(sanitized);
 }

@@ -1,14 +1,27 @@
 import type { ReadableSpan, SpanExporter, SpanProcessor } from "./contracts.js";
 
+export interface SpanProcessorStats {
+  readonly droppedCount: number;
+  readonly exportedCount: number;
+  readonly failedExports: number;
+  readonly pendingCount: number;
+}
+
+export interface SimpleSpanProcessorOptions {
+  readonly onExportError?: ((error: unknown) => void) | undefined;
+}
+
 /**
  * Simple span processor that synchronously forwards completed spans to an exporter.
  */
 export class SimpleSpanProcessor implements SpanProcessor {
   readonly #exporter: SpanExporter;
+  readonly #onExportError: ((error: unknown) => void) | undefined;
   #isShutdown = false;
 
-  constructor(exporter: SpanExporter) {
+  constructor(exporter: SpanExporter, options: SimpleSpanProcessorOptions = {}) {
     this.#exporter = exporter;
+    this.#onExportError = options.onExportError;
   }
 
   onStart(): void {
@@ -20,9 +33,14 @@ export class SimpleSpanProcessor implements SpanProcessor {
       return;
     }
     try {
-      void this.#exporter.export([span]);
-    } catch {
-      // Exporter errors must never break request processing
+      const result = this.#exporter.export([span]);
+      if (result instanceof Promise) {
+        result.catch((error: unknown) => {
+          this.#reportError(error);
+        });
+      }
+    } catch (error) {
+      this.#reportError(error);
     }
   }
 
@@ -33,8 +51,8 @@ export class SimpleSpanProcessor implements SpanProcessor {
     this.#isShutdown = true;
     try {
       await this.#exporter.shutdown();
-    } catch {
-      // Ignore cleanup error
+    } catch (error) {
+      this.#reportError(error);
     }
   }
 
@@ -44,8 +62,16 @@ export class SimpleSpanProcessor implements SpanProcessor {
     }
     try {
       await this.#exporter.forceFlush();
+    } catch (error) {
+      this.#reportError(error);
+    }
+  }
+
+  #reportError(error: unknown): void {
+    try {
+      this.#onExportError?.(error);
     } catch {
-      // Ignore
+      // Exporter error handlers must never disrupt request processing
     }
   }
 }
@@ -54,6 +80,7 @@ export interface BatchSpanProcessorOptions {
   readonly maxQueueSize?: number | undefined;
   readonly scheduledDelayMillis?: number | undefined;
   readonly maxExportBatchSize?: number | undefined;
+  readonly onExportError?: ((error: unknown) => void) | undefined;
 }
 
 /**
@@ -64,18 +91,32 @@ export class BatchSpanProcessor implements SpanProcessor {
   readonly #maxQueueSize: number;
   readonly #scheduledDelayMillis: number;
   readonly #maxExportBatchSize: number;
+  readonly #onExportError: ((error: unknown) => void) | undefined;
   readonly #queue: ReadableSpan[] = [];
   #timer: NodeJS.Timeout | undefined;
   #isShutdown = false;
   #isExporting = false;
+  #exportedCount = 0;
+  #droppedCount = 0;
+  #failedExports = 0;
 
   constructor(exporter: SpanExporter, options: BatchSpanProcessorOptions = {}) {
     this.#exporter = exporter;
-    this.#maxQueueSize = options.maxQueueSize ?? 2048;
-    this.#scheduledDelayMillis = options.scheduledDelayMillis ?? 5000;
-    this.#maxExportBatchSize = options.maxExportBatchSize ?? 512;
+    this.#maxQueueSize = Math.max(1, options.maxQueueSize ?? 2048);
+    this.#scheduledDelayMillis = Math.max(10, options.scheduledDelayMillis ?? 5000);
+    this.#maxExportBatchSize = Math.max(1, options.maxExportBatchSize ?? 512);
+    this.#onExportError = options.onExportError;
 
     this.#startTimer();
+  }
+
+  getStats(): SpanProcessorStats {
+    return Object.freeze({
+      droppedCount: this.#droppedCount,
+      exportedCount: this.#exportedCount,
+      failedExports: this.#failedExports,
+      pendingCount: this.#queue.length,
+    });
   }
 
   #startTimer(): void {
@@ -106,6 +147,8 @@ export class BatchSpanProcessor implements SpanProcessor {
 
     if (this.#queue.length < this.#maxQueueSize) {
       this.#queue.push(span);
+    } else {
+      this.#droppedCount += 1;
     }
 
     if (this.#queue.length >= this.#maxExportBatchSize) {
@@ -123,8 +166,10 @@ export class BatchSpanProcessor implements SpanProcessor {
 
     try {
       await this.#exporter.export(batch);
-    } catch {
-      // Telemetry exporter errors must not disrupt service
+      this.#exportedCount += batch.length;
+    } catch (error) {
+      this.#failedExports += 1;
+      this.#reportError(error);
     } finally {
       this.#isExporting = false;
       if (this.#queue.length >= this.#maxExportBatchSize) {
@@ -139,8 +184,8 @@ export class BatchSpanProcessor implements SpanProcessor {
     }
     try {
       await this.#exporter.forceFlush();
-    } catch {
-      // Ignore
+    } catch (error) {
+      this.#reportError(error);
     }
   }
 
@@ -153,8 +198,16 @@ export class BatchSpanProcessor implements SpanProcessor {
     await this.forceFlush();
     try {
       await this.#exporter.shutdown();
+    } catch (error) {
+      this.#reportError(error);
+    }
+  }
+
+  #reportError(error: unknown): void {
+    try {
+      this.#onExportError?.(error);
     } catch {
-      // Ignore
+      // Telemetry exporter errors must not disrupt service
     }
   }
 }

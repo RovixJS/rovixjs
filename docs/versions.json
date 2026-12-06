@@ -47,6 +47,10 @@
     "@rovixjs/auth-jwt",
     "@rovixjs/auth-session",
     "@rovixjs/auth-testing",
+    "@rovixjs/cache",
+    "@rovixjs/storage-redis",
+    "@rovixjs/storage-postgres",
+    "@rovixjs/telemetry-opentelemetry",
     "@rovixjs/testing",
     "@rovixjs/cli",
     "rovixjs"

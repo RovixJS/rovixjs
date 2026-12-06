@@ -238,6 +238,7 @@ try {
 ## 6. Related Documentation
 
 - **Lifecycle Drain Mechanics**: [Application and Lifecycle](./application-and-lifecycle.md)
+- **Production Infrastructure & Health**: [Production Infrastructure](./production-infrastructure.md) · [Health Checks](./health-checks.md)
 - **Configuration Validation**: [Configuration and Secrets](./configuration.md)
 - **Security Hardening**: [Security](./security.md)
 - **Telemetry & Metrics**: [Logging and Observability](./logging-and-observability.md)

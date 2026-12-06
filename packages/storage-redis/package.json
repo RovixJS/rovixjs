@@ -1,0 +1,94 @@
+{
+  "name": "@rovixjs/storage-redis",
+  "version": "0.1.2",
+  "description": "Redis connection manager, distributed locks, cache store, rate-limit store, and atomic auth stores for RovixJS",
+  "keywords": [
+    "rovixjs",
+    "redis",
+    "ioredis",
+    "cache",
+    "session",
+    "refresh-token",
+    "rate-limit",
+    "distributed-lock",
+    "nodejs",
+    "typescript"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/RovixJS/rovixjs/tree/main/packages/storage-redis#readme",
+  "bugs": {
+    "url": "https://github.com/RovixJS/rovixjs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RovixJS/rovixjs.git",
+    "directory": "packages/storage-redis"
+  },
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "tsc -b tsconfig.json --clean",
+    "typecheck": "tsc -b tsconfig.json --pretty false"
+  },
+  "dependencies": {
+    "@rovixjs/core": "workspace:*",
+    "@rovixjs/http": "workspace:*"
+  },
+  "devDependencies": {
+    "@rovixjs/auth": "workspace:*",
+    "@rovixjs/auth-jwt": "workspace:*",
+    "@rovixjs/auth-session": "workspace:*",
+    "@rovixjs/cache": "workspace:*",
+    "@rovixjs/security": "workspace:*"
+  },
+  "peerDependencies": {
+    "@rovixjs/auth": ">=0.1.2",
+    "@rovixjs/auth-jwt": ">=0.1.2",
+    "@rovixjs/auth-session": ">=0.1.2",
+    "@rovixjs/cache": ">=0.1.2",
+    "@rovixjs/security": ">=0.1.2",
+    "ioredis": ">=5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@rovixjs/auth": {
+      "optional": true
+    },
+    "@rovixjs/auth-jwt": {
+      "optional": true
+    },
+    "@rovixjs/auth-session": {
+      "optional": true
+    },
+    "@rovixjs/cache": {
+      "optional": true
+    },
+    "@rovixjs/security": {
+      "optional": true
+    },
+    "ioredis": {
+      "optional": true
+    }
+  }
+}

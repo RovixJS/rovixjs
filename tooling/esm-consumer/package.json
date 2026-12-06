@@ -24,6 +24,10 @@
     "@rovixjs/auth-jwt": "workspace:*",
     "@rovixjs/auth-session": "workspace:*",
     "@rovixjs/auth-testing": "workspace:*",
+    "@rovixjs/cache": "workspace:*",
+    "@rovixjs/storage-redis": "workspace:*",
+    "@rovixjs/storage-postgres": "workspace:*",
+    "@rovixjs/telemetry-opentelemetry": "workspace:*",
     "@rovixjs/testing": "workspace:*",
     "@rovixjs/cli": "workspace:*",
     "rovixjs": "workspace:*"

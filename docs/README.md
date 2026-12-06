@@ -50,27 +50,31 @@ Understand the runtime foundations before wiring complex features.
 
 Every package maintains its own standalone README with Quick Start, exported API overview, independent examples, exercises, and troubleshooting:
 
-| Package                  | Purpose                                                              | Reference                                                    |
-| :----------------------- | :------------------------------------------------------------------- | :----------------------------------------------------------- |
-| `@rovixjs/core`          | Lifecycle, DI containers, providers, features, config, errors        | [Core README](../packages/core/README.md)                    |
-| `@rovixjs/http`          | Transport-neutral HTTP contracts, response helpers, errors, body     | [HTTP README](../packages/http/README.md)                    |
-| `@rovixjs/router`        | Precompiled radix-trie router, `RouteContext`, controllers           | [Router README](../packages/router/README.md)                |
-| `@rovixjs/node`          | `node:http` server adapter, socket drain, `createApplication`        | [Node README](../packages/node/README.md)                    |
-| `@rovixjs/validation`    | Standard Schema v1 & custom validation middleware, `ValidationError` | [Validation README](../packages/validation/README.md)        |
-| `@rovixjs/security`      | Security headers, CORS, CSRF, CIDR proxy trust, rate limit           | [Security README](../packages/security/README.md)            |
-| `@rovixjs/auth`          | Auth contracts, Argon2id/scrypt hashing, guards, RBAC, permissions   | [Auth README](../packages/auth/README.md)                    |
-| `@rovixjs/auth-jwt`      | JWT signing/verification, key rotation, refresh-token rotation       | [Auth JWT README](../packages/auth-jwt/README.md)            |
-| `@rovixjs/auth-session`  | Server-side sessions, fixation-safe rotation, cookie auth            | [Auth Session README](../packages/auth-session/README.md)    |
-| `@rovixjs/auth-testing`  | Deterministic JWT/session/principal test harnesses and helpers       | [Auth Testing README](../packages/auth-testing/README.md)    |
-| `@rovixjs/database`      | ORM-agnostic contracts, registry, health checks, mock adapter        | [Database README](../packages/database/README.md)            |
-| `@rovixjs/db-prisma`     | Native `PrismaClient` lifecycle & health adapter (`ADR-017`)         | [Prisma Adapter README](../packages/db-prisma/README.md)     |
-| `@rovixjs/db-drizzle`    | Native Drizzle client lifecycle & pool teardown (`ADR-017`)          | [Drizzle Adapter README](../packages/db-drizzle/README.md)   |
-| `@rovixjs/db-mongoose`   | Isolated `createConnection()` & model registration (`ADR-017`)       | [Mongoose Adapter README](../packages/db-mongoose/README.md) |
-| `@rovixjs/logger-pino`   | Pino child loggers, request IDs, error serialization, redaction      | [Logger Pino README](../packages/logger-pino/README.md)      |
-| `@rovixjs/observability` | W3C trace context, spans, metrics registry, Prometheus export        | [Observability README](../packages/observability/README.md)  |
-| `@rovixjs/testing`       | Test app harness, request injection, fakes, conformance suites       | [Testing README](../packages/testing/README.md)              |
-| `rovixjs`                | Zero-dependency interactive & CI project starter generator           | [Starter CLI README](../packages/rovixjs/README.md)          |
-| `@rovixjs/cli`           | Application runner (`rovix start`), build, generators & doctor       | [CLI README](../packages/cli/README.md)                      |
+| Package                            | Purpose                                                                | Reference                                                           |
+| :--------------------------------- | :--------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| `@rovixjs/core`                    | Lifecycle, DI containers, providers, features, config, errors          | [Core README](../packages/core/README.md)                           |
+| `@rovixjs/http`                    | Transport-neutral HTTP contracts, response helpers, errors, body       | [HTTP README](../packages/http/README.md)                           |
+| `@rovixjs/router`                  | Precompiled radix-trie router, `RouteContext`, controllers             | [Router README](../packages/router/README.md)                       |
+| `@rovixjs/node`                    | `node:http` server adapter, socket drain, `createApplication`          | [Node README](../packages/node/README.md)                           |
+| `@rovixjs/validation`              | Standard Schema v1 & custom validation middleware, `ValidationError`   | [Validation README](../packages/validation/README.md)               |
+| `@rovixjs/security`                | Security headers, CORS, CSRF, CIDR proxy trust, rate limit             | [Security README](../packages/security/README.md)                   |
+| `@rovixjs/auth`                    | Auth contracts, Argon2id/scrypt hashing, guards, RBAC, permissions     | [Auth README](../packages/auth/README.md)                           |
+| `@rovixjs/auth-jwt`                | JWT signing/verification, key rotation, refresh-token rotation         | [Auth JWT README](../packages/auth-jwt/README.md)                   |
+| `@rovixjs/auth-session`            | Server-side sessions, fixation-safe rotation, cookie auth              | [Auth Session README](../packages/auth-session/README.md)           |
+| `@rovixjs/auth-testing`            | Deterministic JWT/session/principal test harnesses and helpers         | [Auth Testing README](../packages/auth-testing/README.md)           |
+| `@rovixjs/database`                | ORM-agnostic contracts, registry, health checks, mock adapter          | [Database README](../packages/database/README.md)                   |
+| `@rovixjs/db-prisma`               | Native `PrismaClient` lifecycle & health adapter (`ADR-017`)           | [Prisma Adapter README](../packages/db-prisma/README.md)            |
+| `@rovixjs/db-drizzle`              | Native Drizzle client lifecycle & pool teardown (`ADR-017`)            | [Drizzle Adapter README](../packages/db-drizzle/README.md)          |
+| `@rovixjs/db-mongoose`             | Isolated `createConnection()` & model registration (`ADR-017`)         | [Mongoose Adapter README](../packages/db-mongoose/README.md)        |
+| `@rovixjs/logger-pino`             | Pino child loggers, request IDs, error serialization, redaction        | [Logger Pino README](../packages/logger-pino/README.md)             |
+| `@rovixjs/observability`           | W3C trace context, spans, OTLP/HTTP, metrics, health checks            | [Observability README](../packages/observability/README.md)         |
+| `@rovixjs/telemetry-opentelemetry` | Optional `@opentelemetry/api` bridge and duplicate-span guard          | [OTel Bridge README](../packages/telemetry-opentelemetry/README.md) |
+| `@rovixjs/cache`                   | Typed cache manager, LRU memory store, stampede protection, HTTP cache | [Cache README](../packages/cache/README.md)                         |
+| `@rovixjs/storage-redis`           | Redis manager, locks, cache, rate limiting, atomic auth stores         | [Redis Storage README](../packages/storage-redis/README.md)         |
+| `@rovixjs/storage-postgres`        | ORM-free PostgreSQL auth stores (`pg`) with `FOR UPDATE` rotation      | [Postgres Storage README](../packages/storage-postgres/README.md)   |
+| `@rovixjs/testing`                 | Test app harness, request injection, fakes, conformance suites         | [Testing README](../packages/testing/README.md)                     |
+| `rovixjs`                          | Zero-dependency interactive & CI project starter generator             | [Starter CLI README](../packages/rovixjs/README.md)                 |
+| `@rovixjs/cli`                     | Application runner (`rovix start`), build, generators & doctor         | [CLI README](../packages/cli/README.md)                             |
 
 ### 4. Practical Tutorials and Mini-Projects
 
@@ -134,6 +138,16 @@ RovixJS enforces `ADR-017`: no artificial repository facade or proprietary query
 8. [Cookie Security](./guides/cookie-security.md) & [Custom Storage Adapters](./guides/auth-storage-adapters.md) — `Secure` defaults, CSRF pairing, and production store contracts.
 9. [Functional Authentication](./guides/functional-authentication.md) & [Class-Based Authentication](./guides/class-based-authentication.md) — End-to-end patterns for both authoring styles.
 10. [Production Authentication Checklist](./guides/production-auth-checklist.md), [Common Authentication Errors](./guides/auth-errors.md), and [Testing Authentication](./guides/testing-authentication.md).
+
+### 9. Distributed Storage, Cache & Observability Path
+
+1. [Distributed Storage Architecture](./guides/distributed-storage.md) — Multi-instance contracts, atomicity guarantees, and storage selection.
+2. [Redis Integration](./guides/redis-integration.md), [Redis Authentication Adapters](./guides/redis-authentication.md), and [Distributed Rate Limiting](./guides/distributed-rate-limiting.md).
+3. [PostgreSQL Authentication Adapters](./guides/postgres-authentication.md) — Parameterized SQL, `FOR UPDATE` token rotation, and schema DDL.
+4. [Cache Overview](./guides/cache-overview.md), [In-Memory Caching](./guides/in-memory-caching.md), [Redis Caching](./guides/redis-caching.md), [Cache Invalidation](./guides/cache-invalidation.md), and [HTTP Caching Integration](./guides/http-caching.md).
+5. [OpenTelemetry Overview](./guides/opentelemetry-overview.md), [Distributed Tracing](./guides/distributed-tracing.md), [Metrics](./guides/metrics.md), and [Request Correlation](./guides/request-correlation.md).
+6. [Health Checks](./guides/health-checks.md), [Failure Handling](./guides/failure-handling.md), [Production Infrastructure Deployment](./guides/production-infrastructure.md), and [Distributed Integration Testing](./guides/distributed-integration-testing.md).
+7. [Functional Infrastructure Integration](./guides/functional-infrastructure.md) & [Class-Based Infrastructure Integration](./guides/class-based-infrastructure.md).
 
 ---
 

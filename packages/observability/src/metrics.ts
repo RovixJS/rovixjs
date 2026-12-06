@@ -307,6 +307,7 @@ class HistogramImpl implements Histogram {
 export interface MetricsRegistryOptions {
   readonly maxCardinality?: number | undefined;
   readonly exporters?: readonly MetricExporter[] | undefined;
+  readonly onExportError?: ((error: unknown) => void) | undefined;
 }
 
 export class MetricsRegistry {
@@ -315,10 +316,12 @@ export class MetricsRegistry {
   readonly #histograms = new Map<string, HistogramImpl>();
   readonly #maxCardinality: number;
   readonly #exporters: readonly MetricExporter[];
+  readonly #onExportError: ((error: unknown) => void) | undefined;
 
   constructor(options: MetricsRegistryOptions = {}) {
     this.#maxCardinality = options.maxCardinality ?? DEFAULT_MAX_CARDINALITY;
     this.#exporters = options.exporters ?? [];
+    this.#onExportError = options.onExportError;
   }
 
   createCounter(name: string, options?: MetricOptions): Counter {
@@ -371,8 +374,12 @@ export class MetricsRegistry {
       try {
         await exporter.export(snapshots);
         await exporter.forceFlush();
-      } catch {
-        // Ignore exporter failures
+      } catch (error) {
+        try {
+          this.#onExportError?.(error);
+        } catch {
+          // Ignore error callback failures
+        }
       }
     }
   }
@@ -394,8 +401,12 @@ export class MetricsRegistry {
     for (const exporter of this.#exporters) {
       try {
         await exporter.shutdown();
-      } catch {
-        // Ignore
+      } catch (error) {
+        try {
+          this.#onExportError?.(error);
+        } catch {
+          // Ignore error callback failures
+        }
       }
     }
   }

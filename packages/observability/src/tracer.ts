@@ -1,5 +1,6 @@
 import { performance } from "node:perf_hooks";
 
+import { runWithSpan } from "./context.js";
 import {
   SamplingDecision,
   SpanKind,
@@ -15,11 +16,32 @@ import {
   type SpanStatus,
   type TraceContext,
 } from "./contracts.js";
-import { redactSecretsInString } from "./redact.js";
+import { DEFAULT_REDACT_ATTRIBUTE_KEYS, redactSecretsInString } from "./redact.js";
 import { PARENT_BASED } from "./sampler.js";
 import { generateSpanId, generateTraceId } from "./w3c.js";
 
 const DEFAULT_STATUS: SpanStatus = Object.freeze({ code: SpanStatusCode.UNSET });
+const REDACTED_ATTRIBUTE_KEY_SET = new Set<string>(DEFAULT_REDACT_ATTRIBUTE_KEYS);
+
+function sanitizeSingleAttribute(key: string, value: SpanAttributeValue): SpanAttributeValue {
+  const lowerKey = key.toLowerCase();
+  if (
+    REDACTED_ATTRIBUTE_KEY_SET.has(lowerKey) ||
+    lowerKey.endsWith(".password") ||
+    lowerKey.endsWith(".secret") ||
+    lowerKey.endsWith(".token") ||
+    lowerKey.endsWith(".authorization") ||
+    lowerKey.endsWith(".cookie") ||
+    lowerKey.endsWith(".session_id") ||
+    lowerKey.endsWith(".sessionid")
+  ) {
+    return "[REDACTED]";
+  }
+  if (typeof value === "string") {
+    return redactSecretsInString(value);
+  }
+  return value;
+}
 
 export class SpanImpl implements Span {
   readonly #spanContext: TraceContext;
@@ -59,7 +81,7 @@ export class SpanImpl implements Span {
 
     if (options.attributes !== undefined) {
       for (const [key, val] of Object.entries(options.attributes)) {
-        this.#attributes[key] = val;
+        this.#attributes[key] = sanitizeSingleAttribute(key, val);
       }
     }
   }
@@ -123,7 +145,7 @@ export class SpanImpl implements Span {
     if (this.#ended || !this.#recording) {
       return this;
     }
-    this.#attributes[key] = value;
+    this.#attributes[key] = sanitizeSingleAttribute(key, value);
     return this;
   }
 
@@ -132,7 +154,7 @@ export class SpanImpl implements Span {
       return this;
     }
     for (const [key, value] of Object.entries(attributes)) {
-      this.#attributes[key] = value;
+      this.#attributes[key] = sanitizeSingleAttribute(key, value);
     }
     return this;
   }
@@ -294,7 +316,7 @@ export class Tracer {
   ): Promise<T> {
     const span = this.startSpan(name, options, parentContext);
     try {
-      const result = await fn(span);
+      const result = await runWithSpan(span, () => fn(span));
       if (!span.ended) {
         if (span.status.code === SpanStatusCode.UNSET) {
           span.setStatus({ code: SpanStatusCode.OK });

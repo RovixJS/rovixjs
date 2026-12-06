@@ -2,10 +2,12 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { Span, TraceContext } from "./contracts.js";
 import type { MetricsRegistry } from "./metrics.js";
+import type { Tracer } from "./tracer.js";
 
 const traceContextStore = new WeakMap<object, TraceContext>();
 const activeSpanStore = new WeakMap<object, Span>();
 const metricsRegistryStore = new WeakMap<object, MetricsRegistry>();
+const tracerStore = new WeakMap<object, Tracer>();
 
 let asyncLocalStorageInstance: AsyncLocalStorage<Span> | undefined;
 
@@ -122,6 +124,21 @@ export function getMetricsRegistry(target: object): MetricsRegistry | undefined 
     return metricsRegistryStore.get(target.request);
   }
 
+  return undefined;
+}
+
+export function setTracer(target: object, tracer: Tracer): void {
+  tracerStore.set(target, tracer);
+}
+
+export function getTracer(target: object): Tracer | undefined {
+  const direct = tracerStore.get(target);
+  if (direct !== undefined) {
+    return direct;
+  }
+  if (isObject(target) && "request" in target && isObject(target.request)) {
+    return tracerStore.get(target.request);
+  }
   return undefined;
 }
 

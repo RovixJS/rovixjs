@@ -32,6 +32,7 @@ Related requirements: ROADMAP-001 through ROADMAP-013
 | 12 - VS Code extension | Completed (CLI protocol & standalone extension extracted to `RovixJS/rovixjs-vscode`; `.vsix` packaging deferred to Phase 13) | Versioned CLI JSON protocol (`v1.0.0`), static workspace inspector (`rovix inspect`), and standalone extension at https://github.com/RovixJS/rovixjs-vscode (`ADR-037`) |
 | 13 - Release preparation and npm publishing | In progress | `@rovixjs/*` (`0.1.2`) and `rovixjs` (`0.1.4`) published; Phase 13 real-world integration fixture, runtime lifecycle/DI/middleware fixes, and integration matrix completed (`tests/phase13-realworld-integration.test.ts`); remaining npm governance gates stay open |
 | 14 - Authentication and authorization ecosystem | Completed | Modular `@rovixjs/auth`, `@rovixjs/auth-jwt` (`jose` + atomic refresh-token rotation), `@rovixjs/auth-session`, `@rovixjs/auth-testing`, `@rovixjs/http` secure cookie utilities, Argon2id/scrypt hashing, RBAC/permission guards, 15 developer guides, and Phase 14 integration fixture (`ADR-041`) |
+| 15 - Distributed storage, cache, and observability | Completed | Optional `@rovixjs/cache` (LRU + stampede protection + HTTP cache), `@rovixjs/storage-redis` (Lua auth/session/revocation/rate-limit/lock/cache), `@rovixjs/storage-postgres` (`FOR UPDATE` auth stores), `@rovixjs/observability` (OTLP/HTTP, `PeriodicMetricReader`, infra metrics, `HealthCheckRegistry`), `@rovixjs/telemetry-opentelemetry`, 20 developer guides, and multi-instance fixture (`ADR-042`) |
 
 ## Dependency view
 

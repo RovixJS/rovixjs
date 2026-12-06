@@ -1,6 +1,12 @@
 import { performance } from "node:perf_hooks";
 
-import { runWithSpan, setActiveSpan, setMetricsRegistry, setTraceContext } from "./context.js";
+import {
+  runWithSpan,
+  setActiveSpan,
+  setMetricsRegistry,
+  setTraceContext,
+  setTracer,
+} from "./context.js";
 import {
   SpanKind,
   SpanStatusCode,
@@ -38,7 +44,7 @@ export function createObservabilityManager(
 
   if (options.spanExporters !== undefined && options.spanExporters.length > 0) {
     for (const exporter of options.spanExporters) {
-      processors.push(new SimpleSpanProcessor(exporter));
+      processors.push(new SimpleSpanProcessor(exporter, { onExportError: options.onExportError }));
     }
   }
 
@@ -56,6 +62,7 @@ export function createObservabilityManager(
   const metrics = new MetricsRegistry({
     exporters: options.metricExporters,
     maxCardinality: options.maxMetricCardinality,
+    onExportError: options.onExportError,
   });
 
   return Object.freeze({
@@ -182,6 +189,8 @@ export function observability<
     setTraceContext(request, span.spanContext);
     setMetricsRegistry(context, metrics);
     setMetricsRegistry(request, metrics);
+    setTracer(context, tracer);
+    setTracer(request, tracer);
 
     // Correlate with logger if present on context/request
     try {

@@ -296,5 +296,6 @@ try {
 ## 4. Related Documentation
 
 - **Architecture Deep Dive**: [Observability & Prometheus Deep Dive](../architecture/observability.md)
-- **Package References**: [`logger-pino` README](../../packages/logger-pino/README.md) · [`observability` README](../../packages/observability/README.md)
+- **Distributed Tracing & Metrics**: [Distributed Tracing](./distributed-tracing.md) · [Metrics](./metrics.md) · [OpenTelemetry Overview](./opentelemetry-overview.md) · [Health Checks](./health-checks.md)
+- **Package References**: [`logger-pino` README](../../packages/logger-pino/README.md) · [`observability` README](../../packages/observability/README.md) · [`telemetry-opentelemetry` README](../../packages/telemetry-opentelemetry/README.md)
 - **Testing Exporters**: [Testing RovixJS Applications](./testing.md)

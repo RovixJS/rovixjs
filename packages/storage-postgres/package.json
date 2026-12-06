@@ -1,0 +1,84 @@
+{
+  "name": "@rovixjs/storage-postgres",
+  "version": "0.1.2",
+  "description": "PostgreSQL persistent authentication storage adapters (refresh tokens, sessions, revocations) and health checks for RovixJS",
+  "keywords": [
+    "rovixjs",
+    "postgres",
+    "postgresql",
+    "pg",
+    "auth",
+    "session",
+    "refresh-token",
+    "revocation",
+    "nodejs",
+    "typescript"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/RovixJS/rovixjs/tree/main/packages/storage-postgres#readme",
+  "bugs": {
+    "url": "https://github.com/RovixJS/rovixjs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RovixJS/rovixjs.git",
+    "directory": "packages/storage-postgres"
+  },
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "tsc -b tsconfig.json --clean",
+    "typecheck": "tsc -b tsconfig.json --pretty false"
+  },
+  "dependencies": {
+    "@rovixjs/core": "workspace:*",
+    "@rovixjs/database": "workspace:*"
+  },
+  "devDependencies": {
+    "@rovixjs/auth": "workspace:*",
+    "@rovixjs/auth-jwt": "workspace:*",
+    "@rovixjs/auth-session": "workspace:*"
+  },
+  "peerDependencies": {
+    "@rovixjs/auth": ">=0.1.2",
+    "@rovixjs/auth-jwt": ">=0.1.2",
+    "@rovixjs/auth-session": ">=0.1.2",
+    "pg": ">=8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@rovixjs/auth": {
+      "optional": true
+    },
+    "@rovixjs/auth-jwt": {
+      "optional": true
+    },
+    "@rovixjs/auth-session": {
+      "optional": true
+    },
+    "pg": {
+      "optional": true
+    }
+  }
+}

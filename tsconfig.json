@@ -20,6 +20,10 @@
     { "path": "./packages/auth" },
     { "path": "./packages/auth-jwt" },
     { "path": "./packages/auth-session" },
-    { "path": "./packages/auth-testing" }
+    { "path": "./packages/auth-testing" },
+    { "path": "./packages/cache" },
+    { "path": "./packages/storage-redis" },
+    { "path": "./packages/storage-postgres" },
+    { "path": "./packages/telemetry-opentelemetry" }
   ]
 }
