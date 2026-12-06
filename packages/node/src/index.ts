@@ -1629,6 +1629,21 @@ export {
 } from "@rovixjs/http";
 
 export {
+  appendSetCookie,
+  parseCookies,
+  parseRequestCookies,
+  resolveAuthCookieOptions,
+  serializeCookie,
+  serializeDeletedCookie,
+  withCookie,
+  withoutCookie,
+  type AuthCookieOptions,
+  type CookieParseOptions,
+  type CookieSameSite,
+  type CookieSerializeOptions,
+} from "@rovixjs/http";
+
+export {
   MemoryRateLimitStore,
   RedisRateLimitStore,
   type MemoryRateLimitStoreOptions,

@@ -187,6 +187,9 @@ importers:
       globals:
         specifier: 17.14.0
         version: 17.14.0
+      jose:
+        specifier: 6.3.0
+        version: 6.3.0
       pino:
         specifier: 9.6.0
         version: 9.6.0
@@ -202,6 +205,60 @@ importers:
       vitest:
         specifier: 5.1.0
         version: 5.1.0(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(vite@8.3.6(@types/node@24.19.2)(yaml@2.9.1))
+
+  packages/auth:
+    dependencies:
+      '@rovixjs/core':
+        specifier: workspace:*
+        version: link:../core
+      '@rovixjs/http':
+        specifier: workspace:*
+        version: link:../http
+
+  packages/auth-jwt:
+    dependencies:
+      '@rovixjs/auth':
+        specifier: workspace:*
+        version: link:../auth
+      '@rovixjs/core':
+        specifier: workspace:*
+        version: link:../core
+      '@rovixjs/http':
+        specifier: workspace:*
+        version: link:../http
+      jose:
+        specifier: 6.3.0
+        version: 6.3.0
+
+  packages/auth-session:
+    dependencies:
+      '@rovixjs/auth':
+        specifier: workspace:*
+        version: link:../auth
+      '@rovixjs/core':
+        specifier: workspace:*
+        version: link:../core
+      '@rovixjs/http':
+        specifier: workspace:*
+        version: link:../http
+
+  packages/auth-testing:
+    dependencies:
+      '@rovixjs/auth':
+        specifier: workspace:*
+        version: link:../auth
+      '@rovixjs/auth-jwt':
+        specifier: workspace:*
+        version: link:../auth-jwt
+      '@rovixjs/auth-session':
+        specifier: workspace:*
+        version: link:../auth-session
+      '@rovixjs/http':
+        specifier: workspace:*
+        version: link:../http
+      '@rovixjs/testing':
+        specifier: workspace:*
+        version: link:../testing
 
   packages/cli: {}
 
@@ -318,6 +375,18 @@ importers:
 
   tooling/esm-consumer:
     dependencies:
+      '@rovixjs/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
+      '@rovixjs/auth-jwt':
+        specifier: workspace:*
+        version: link:../../packages/auth-jwt
+      '@rovixjs/auth-session':
+        specifier: workspace:*
+        version: link:../../packages/auth-session
+      '@rovixjs/auth-testing':
+        specifier: workspace:*
+        version: link:../../packages/auth-testing
       '@rovixjs/cli':
         specifier: workspace:*
         version: link:../../packages/cli
@@ -1137,6 +1206,9 @@ packages:
 
   jju@1.4.0:
     resolution: {integrity: sha512-8wb9Yw966OSxApiCt0K3yNJL8pnNeIv+OEq2YMidz4FKP6nonSRoOXc80iXY4JaN2FC11B9qsNmDsm+ZOfMROA==}
+
+  jose@6.3.0:
+    resolution: {integrity: sha512-LlJZRLi7aBKfJWPFaikQ28HrxWWDU6a0j6zW0L/N+4rpZ5zdTWuf6QlBwGlsJufZuh/rajqt1Hx4JIZ6LaSqFg==}
 
   js-tokens@10.0.0:
     resolution: {integrity: sha512-lM/UBzQmfJRo9ABXbPWemivdCW8V2G8FHaHdypQaIy523snUjog0W71ayWXTjiR+ixeMyVHN2XcpnTd/liPg/Q==}
@@ -2274,6 +2346,8 @@ snapshots:
   isexe@2.0.0: {}
 
   jju@1.4.0: {}
+
+  jose@6.3.0: {}
 
   js-tokens@10.0.0: {}
 

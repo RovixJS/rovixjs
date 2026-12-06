@@ -20,6 +20,10 @@
     "@rovixjs/db-mongoose": "workspace:*",
     "@rovixjs/logger-pino": "workspace:*",
     "@rovixjs/observability": "workspace:*",
+    "@rovixjs/auth": "workspace:*",
+    "@rovixjs/auth-jwt": "workspace:*",
+    "@rovixjs/auth-session": "workspace:*",
+    "@rovixjs/auth-testing": "workspace:*",
     "@rovixjs/testing": "workspace:*",
     "@rovixjs/cli": "workspace:*",
     "rovixjs": "workspace:*"

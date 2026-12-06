@@ -43,6 +43,10 @@
     "@rovixjs/db-mongoose",
     "@rovixjs/logger-pino",
     "@rovixjs/observability",
+    "@rovixjs/auth",
+    "@rovixjs/auth-jwt",
+    "@rovixjs/auth-session",
+    "@rovixjs/auth-testing",
     "@rovixjs/testing",
     "@rovixjs/cli",
     "rovixjs"

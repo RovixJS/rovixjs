@@ -53,6 +53,8 @@ This file indexes both the original Phase 01 decision records below and the late
 | ADR-037 | Phase 12 VS Code Extension and CLI JSON Protocol                          | Proposed                                                    | [ADR file](./adr/adr-037-phase-12-vscode-extension-cli-protocol.md)          |
 | ADR-038 | Official CLI Application Startup and Build (`rovix start`, `rovix build`) | Accepted                                                    | [ADR file](./adr/adr-038-official-cli-application-startup-and-build.md)      |
 | ADR-039 | Official `rovixjs` initializer package identity                           | Accepted                                                    | [ADR file](./adr/adr-039-rovixjs-initializer-package-name.md)                |
+| ADR-040 | Minimal DX composition, end-to-end type safety, and production hardening  | Accepted                                                    | [ADR file](./adr/adr-040-minimal-dx-type-safety-evolution.md)                |
+| ADR-041 | Phase 14 authentication and authorization ecosystem                       | Accepted                                                    | [ADR file](./adr/adr-041-phase-14-authentication-authorization.md)           |
 
 ## Active owner gates
 
@@ -447,3 +449,7 @@ This record documents the private manual routing/middleware prototype without ap
 ## Architecture & DX Evolution ADR
 
 - [ADR-040: Minimal DX composition, end-to-end type safety, and production hardening](./adr/adr-040-minimal-dx-type-safety-evolution.md)
+
+## Phase 14 ADR
+
+- [ADR-041: Phase 14 authentication and authorization ecosystem](./adr/adr-041-phase-14-authentication-authorization.md)

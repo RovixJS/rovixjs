@@ -20,6 +20,7 @@ Every guide here follows the [RovixJS Documentation Learning Standard](./develop
 | Understand routes, params, controllers, middleware | [Routing and Middleware](./guides/routing-and-middleware.md)                                                                      |
 | Organize modules with Dependency Injection         | [Dependency Injection and Features](./guides/dependency-injection-and-features.md)                                                |
 | Build validated, secure JSON APIs                  | [Validation](./guides/validation.md) and [Security](./guides/security.md)                                                         |
+| Implement JWT, refresh rotation, sessions & RBAC   | [Authentication Overview](./guides/authentication-overview.md)                                                                    |
 | Connect Prisma, Drizzle, or Mongoose cleanly       | [Database Integration](./guides/database.md)                                                                                      |
 | Look up a specific package's exported symbols      | [API Reference by Package](#3-api-reference-by-package)                                                                           |
 
@@ -57,6 +58,10 @@ Every package maintains its own standalone README with Quick Start, exported API
 | `@rovixjs/node`          | `node:http` server adapter, socket drain, `createApplication`        | [Node README](../packages/node/README.md)                    |
 | `@rovixjs/validation`    | Standard Schema v1 & custom validation middleware, `ValidationError` | [Validation README](../packages/validation/README.md)        |
 | `@rovixjs/security`      | Security headers, CORS, CSRF, CIDR proxy trust, rate limit           | [Security README](../packages/security/README.md)            |
+| `@rovixjs/auth`          | Auth contracts, Argon2id/scrypt hashing, guards, RBAC, permissions   | [Auth README](../packages/auth/README.md)                    |
+| `@rovixjs/auth-jwt`      | JWT signing/verification, key rotation, refresh-token rotation       | [Auth JWT README](../packages/auth-jwt/README.md)            |
+| `@rovixjs/auth-session`  | Server-side sessions, fixation-safe rotation, cookie auth            | [Auth Session README](../packages/auth-session/README.md)    |
+| `@rovixjs/auth-testing`  | Deterministic JWT/session/principal test harnesses and helpers       | [Auth Testing README](../packages/auth-testing/README.md)    |
 | `@rovixjs/database`      | ORM-agnostic contracts, registry, health checks, mock adapter        | [Database README](../packages/database/README.md)            |
 | `@rovixjs/db-prisma`     | Native `PrismaClient` lifecycle & health adapter (`ADR-017`)         | [Prisma Adapter README](../packages/db-prisma/README.md)     |
 | `@rovixjs/db-drizzle`    | Native Drizzle client lifecycle & pool teardown (`ADR-017`)          | [Drizzle Adapter README](../packages/db-drizzle/README.md)   |
@@ -116,6 +121,19 @@ RovixJS enforces `ADR-017`: no artificial repository facade or proprietary query
 4. [Logging and Observability](./guides/logging-and-observability.md) & [Observability Deep Dive](./architecture/observability.md) — Pino child loggers, W3C `traceparent`, AsyncLocalStorage context, Prometheus histograms/counters.
 5. [Testing RovixJS Applications](./guides/testing.md) — Zero-mock unit tests, `overrides` container substitution, `app.handle()`, ephemeral HTTP tests, `createMockDatabaseAdapter`, and `InMemorySpanExporter`.
 6. [Deployment & Operations](./guides/deployment.md) — ESM `tsc` compilation, `NODE_ENV=production` error redaction, readiness vs liveness checks, graceful shutdown, and horizontal scaling caveats.
+
+### 8. Authentication & Authorization Path
+
+1. [Authentication Overview](./guides/authentication-overview.md) — Package boundaries, JWT vs session selection, and functional/class parity.
+2. [JWT Authentication](./guides/jwt-authentication.md) — Algorithm allowlisting, key rotation (`kid`), claim validation, and revocation.
+3. [Refresh-Token Rotation](./guides/refresh-token-rotation.md) — Family tracking, atomic `consumeAndRotate`, and reuse detection.
+4. [Session Authentication](./guides/session-authentication.md) — 256-bit hashed session IDs, sliding expiration, fixation-safe `regenerateSession`, and logout-all.
+5. [Password Hashing](./guides/password-hashing.md) — Argon2id and scrypt configuration, `needsRehash`, and zero-downgrade enforcement.
+6. [Authentication Guards](./guides/authentication-guards.md) — `authenticate`, `optionalAuthenticate`, `AuthGuard`, and WeakMap principal isolation.
+7. [RBAC](./guides/rbac.md) & [Permission-Based Authorization](./guides/permission-authorization.md) — Hierarchies, `requireRole`, `requirePermissions`, and custom policies.
+8. [Cookie Security](./guides/cookie-security.md) & [Custom Storage Adapters](./guides/auth-storage-adapters.md) — `Secure` defaults, CSRF pairing, and production store contracts.
+9. [Functional Authentication](./guides/functional-authentication.md) & [Class-Based Authentication](./guides/class-based-authentication.md) — End-to-end patterns for both authoring styles.
+10. [Production Authentication Checklist](./guides/production-auth-checklist.md), [Common Authentication Errors](./guides/auth-errors.md), and [Testing Authentication](./guides/testing-authentication.md).
 
 ---
 

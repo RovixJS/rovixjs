@@ -359,6 +359,20 @@ export class HttpResponseError extends HttpAdapterError {
 }
 
 export {
+  appendSetCookie,
+  parseCookies,
+  parseRequestCookies,
+  resolveAuthCookieOptions,
+  serializeCookie,
+  serializeDeletedCookie,
+  withCookie,
+  withoutCookie,
+  type AuthCookieOptions,
+  type CookieParseOptions,
+  type CookieSameSite,
+  type CookieSerializeOptions,
+} from "./cookies.js";
+export {
   BadRequestError,
   ConflictError,
   ForbiddenError,

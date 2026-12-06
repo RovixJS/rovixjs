@@ -9,10 +9,11 @@ const unquotedKeyValueSecretPattern =
 const authHeaderPattern =
   /(\b(?:[Bb]earer|[Bb]asic|[Tt]oken|BEARER|BASIC|TOKEN)\s+)(?:(?=[^\s]*(?:[0-9._+/=-]|[a-z][A-Z]))[A-Za-z0-9._~+/-]{6,}=*|[A-Za-z0-9._~+/-]{16,}=*)/g;
 const jwtPattern = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\b/g;
+const phcHashPattern = /\$(?:argon2id|argon2i|argon2d|scrypt|2[aby])\$[^\s"'`]+/g;
 const cookiePattern = /(\b(?:cookie|set-cookie)\s*[:=]\s*)[^\r\n;]+/gi;
 
 /**
- * Redacts connection strings, bearer tokens, JWTs, query secrets, cookies, and
+ * Redacts connection strings, bearer tokens, JWTs, password hashes, query secrets, cookies, and
  * common secret key/value pairs from client-facing or diagnostic text.
  */
 export function redactSecrets(text: string): string {
@@ -29,5 +30,6 @@ export function redactSecrets(text: string): string {
     )
     .replace(authHeaderPattern, "$1***")
     .replace(jwtPattern, "***")
+    .replace(phcHashPattern, "***")
     .replace(cookiePattern, "$1***");
 }

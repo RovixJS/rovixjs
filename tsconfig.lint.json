@@ -18,6 +18,10 @@
       "@rovixjs/logger-pino": ["./packages/logger-pino/src/index.ts"],
       "@rovixjs/observability": ["./packages/observability/src/index.ts"],
       "@rovixjs/testing": ["./packages/testing/src/index.ts"],
+      "@rovixjs/auth": ["./packages/auth/src/index.ts"],
+      "@rovixjs/auth-jwt": ["./packages/auth-jwt/src/index.ts"],
+      "@rovixjs/auth-session": ["./packages/auth-session/src/index.ts"],
+      "@rovixjs/auth-testing": ["./packages/auth-testing/src/index.ts"],
       "rovixjs": ["./packages/rovixjs/src/index.ts"]
     },
     "types": ["node", "vitest/globals"]

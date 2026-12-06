@@ -276,6 +276,9 @@ describe("Phase 11 Website Compatibility, SSR, SEO, Bundle & Deployment Verifica
       "security",
       "database",
       "observability",
+      "auth",
+      "auth-session",
+      "auth-testing",
       "testing",
       "rovixjs",
       "cli",
@@ -291,7 +294,7 @@ describe("Phase 11 Website Compatibility, SSR, SEO, Bundle & Deployment Verifica
       expect(thirdPartyDeps).toEqual([]);
     }
 
-    // Measure built dist artifact sizes across all 15 packages (including .js + .d.ts + maps)
+    // Measure built dist artifact sizes across all 19 packages (including .js + .d.ts + maps)
     const distSizes: Record<string, number> = {};
     for (const pkg of readdirSync(packagesRoot).sort()) {
       const distDir = join(packagesRoot, pkg, "dist");
@@ -302,11 +305,11 @@ describe("Phase 11 Website Compatibility, SSR, SEO, Bundle & Deployment Verifica
       expect(bytes).toBeLessThan(750 * 1024);
     }
 
-    expect(Object.keys(distSizes).length).toBe(15);
+    expect(Object.keys(distSizes).length).toBe(19);
   });
 
   it(
-    "packs all 15 packages cleanly for decoupled website consumption via scripts/pack-for-website.mjs",
+    "packs all 19 packages cleanly for decoupled website consumption via scripts/pack-for-website.mjs",
     { timeout: 60_000 },
     async () => {
       const tempPackDir = await mkdtemp(join(tmpdir(), "rovixjs-website-pack-"));
@@ -319,7 +322,7 @@ describe("Phase 11 Website Compatibility, SSR, SEO, Bundle & Deployment Verifica
         });
         expect(result.status).toBe(0);
         const tarballs = readdirSync(tempPackDir).filter((f) => f.endsWith(".tgz"));
-        expect(tarballs.length).toBe(15);
+        expect(tarballs.length).toBe(19);
         expect(tarballs).toContain("rovixjs-testing-0.1.2.tgz");
       } finally {
         await rm(tempPackDir, { force: true, recursive: true });

@@ -16,6 +16,10 @@
     { "path": "./packages/cli" },
     { "path": "./packages/logger-pino" },
     { "path": "./packages/observability" },
-    { "path": "./packages/testing" }
+    { "path": "./packages/testing" },
+    { "path": "./packages/auth" },
+    { "path": "./packages/auth-jwt" },
+    { "path": "./packages/auth-session" },
+    { "path": "./packages/auth-testing" }
   ]
 }

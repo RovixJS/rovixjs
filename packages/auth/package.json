@@ -1,0 +1,71 @@
+{
+  "name": "@rovixjs/auth",
+  "version": "0.1.2",
+  "description": "Authentication contracts, password hashing, guards, RBAC, permissions, and revocation primitives for RovixJS",
+  "keywords": [
+    "rovixjs",
+    "auth",
+    "authentication",
+    "authorization",
+    "rbac",
+    "permissions",
+    "argon2",
+    "scrypt",
+    "nodejs",
+    "typescript"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/RovixJS/rovixjs/tree/main/packages/auth#readme",
+  "bugs": {
+    "url": "https://github.com/RovixJS/rovixjs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RovixJS/rovixjs.git",
+    "directory": "packages/auth"
+  },
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "tsc -b tsconfig.json --clean",
+    "typecheck": "tsc -b tsconfig.json --pretty false"
+  },
+  "dependencies": {
+    "@rovixjs/core": "workspace:*",
+    "@rovixjs/http": "workspace:*"
+  },
+  "peerDependencies": {
+    "@node-rs/argon2": ">=2.0.0",
+    "argon2": ">=0.40.0"
+  },
+  "peerDependenciesMeta": {
+    "@node-rs/argon2": {
+      "optional": true
+    },
+    "argon2": {
+      "optional": true
+    }
+  }
+}
