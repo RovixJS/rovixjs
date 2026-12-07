@@ -472,6 +472,19 @@ importers:
         specifier: workspace:*
         version: link:../http
 
+  packages/websocket:
+    dependencies:
+      '@rovixjs/core':
+        specifier: workspace:*
+        version: link:../core
+      '@rovixjs/http':
+        specifier: workspace:*
+        version: link:../http
+    devDependencies:
+      '@rovixjs/jobs':
+        specifier: workspace:*
+        version: link:../jobs
+
   tooling/esm-consumer:
     dependencies:
       '@rovixjs/auth':
@@ -546,6 +559,9 @@ importers:
       '@rovixjs/validation':
         specifier: workspace:*
         version: link:../../packages/validation
+      '@rovixjs/websocket':
+        specifier: workspace:*
+        version: link:../../packages/websocket
       rovixjs:
         specifier: workspace:*
         version: link:../../packages/rovixjs

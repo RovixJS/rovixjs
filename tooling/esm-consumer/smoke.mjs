@@ -21,6 +21,7 @@ const packageNames = [
   "@rovixjs/telemetry-opentelemetry",
   "@rovixjs/jobs",
   "@rovixjs/stream",
+  "@rovixjs/websocket",
   "@rovixjs/testing",
   "@rovixjs/cli",
   "rovixjs",

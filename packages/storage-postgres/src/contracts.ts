@@ -1,3 +1,4 @@
+import type { CoreLogger } from "@rovixjs/core";
 import type { DatabaseHealthCheck, DatabaseHealthStatus } from "@rovixjs/database";
 
 export interface PostgresQueryResult<
@@ -28,6 +29,7 @@ export interface PostgresStorageOptions {
   readonly connectTimeoutMs?: number | undefined;
   readonly host?: string | undefined;
   readonly idleTimeoutMs?: number | undefined;
+  readonly logger?: CoreLogger | undefined;
   readonly managePool?: boolean | undefined;
   readonly maxConnections?: number | undefined;
   readonly name?: string | undefined;

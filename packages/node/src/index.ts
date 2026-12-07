@@ -9,6 +9,7 @@ import {
 import {
   createApplication as createCoreApplication,
   defineFeature as defineCoreFeature,
+  defineProvider as defineCoreProvider,
   LifecycleStateError,
   type ApplicationContainer,
   type ApplicationInitializationContext,
@@ -26,6 +27,7 @@ import {
 import {
   bodyParser,
   createHttpErrorHandler,
+  HTTP_SERVER_ADAPTER_TOKEN,
   HttpResponseError,
   HttpServerShutdownError,
   HttpServerStartupError,
@@ -42,6 +44,7 @@ import {
   type HttpResponseHeaderValue,
   type HttpServerAdapter,
   type HttpServerAddress,
+  type HttpServerBeforeCloseHook,
   type HttpServerConfiguration,
   type HttpServerConfigurationInput,
   type HttpServerState,
@@ -98,6 +101,7 @@ export interface NodeHttpServerOptions extends HttpServerConfigurationInput {
 export interface NodeHttpServerAdapter extends HttpServerAdapter {
   readonly nativeServer: Server;
   listen(override?: HttpServerConfigurationInput): Promise<HttpServerAddress>;
+  onBeforeClose(hook: HttpServerBeforeCloseHook): () => void;
 }
 
 export interface NodeHttpApplicationHttpOptions extends HttpServerConfigurationInput {
@@ -683,6 +687,7 @@ async function writeStreamResponse(
 
 class NodeHttpServerImplementation implements NodeHttpServerAdapter {
   #configuration: HttpServerConfiguration;
+  readonly #beforeCloseHooks = new Set<HttpServerBeforeCloseHook>();
   readonly #handleRequestError: NodeHttpErrorHandler | undefined;
   readonly #handler: NodeHttpHandler;
   readonly #onError: ((cause: unknown) => void) | undefined;
@@ -721,6 +726,13 @@ class NodeHttpServerImplementation implements NodeHttpServerAdapter {
 
   get state(): HttpServerState {
     return this.#state;
+  }
+
+  onBeforeClose(hook: HttpServerBeforeCloseHook): () => void {
+    this.#beforeCloseHooks.add(hook);
+    return () => {
+      this.#beforeCloseHooks.delete(hook);
+    };
   }
 
   listen(override?: HttpServerConfigurationInput): Promise<HttpServerAddress> {
@@ -829,12 +841,27 @@ class NodeHttpServerImplementation implements NodeHttpServerAdapter {
       }
 
       if (!this.#server.listening) {
+        for (const hook of [...this.#beforeCloseHooks]) {
+          try {
+            await hook(signal);
+          } catch (cause) {
+            this.#notifyError(cause);
+          }
+        }
         this.#address = undefined;
         this.#state = "closed";
         return;
       }
 
       this.#state = "closing";
+
+      for (const hook of [...this.#beforeCloseHooks]) {
+        try {
+          await hook(signal);
+        } catch (cause) {
+          this.#notifyError(cause);
+        }
+      }
 
       try {
         await new Promise<void>((resolve, reject) => {
@@ -1160,6 +1187,12 @@ export function createNodeHttpApplication<T = unknown>(
   const resolvedConfiguration = (options.configuration ??
     defaultConfigurationDefinition) as ConfigurationDefinition<T>;
 
+  const serverProvider = defineCoreProvider({
+    provide: HTTP_SERVER_ADAPTER_TOKEN,
+    scope: "singleton",
+    useValue: server,
+  });
+
   const application = createCoreApplication<T>({
     configuration: resolvedConfiguration,
     ...(options.features === undefined ? {} : { features: options.features }),
@@ -1178,7 +1211,7 @@ export function createNodeHttpApplication<T = unknown>(
     },
     ...(options.logger === undefined ? {} : { logger: options.logger }),
     ...(options.overrides === undefined ? {} : { overrides: options.overrides }),
-    ...(options.providers === undefined ? {} : { providers: options.providers }),
+    providers: [serverProvider, ...(options.providers ?? [])],
     ...(options.rollbackTimeoutMs === undefined
       ? {}
       : { rollbackTimeoutMs: options.rollbackTimeoutMs }),

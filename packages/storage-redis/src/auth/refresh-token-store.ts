@@ -220,21 +220,18 @@ export class RedisRefreshTokenStore implements RefreshTokenStore {
       await client.sadd(usrFamKey, record.familyId);
       await client.pexpire(usrFamKey, familyTtlMs);
 
-      const existingFam = await client.get(famKey);
-      if (existingFam === null) {
-        const family: RefreshTokenFamily = {
-          createdAtMs: record.issuedAtMs,
-          ...(record.deviceId !== undefined ? { deviceId: record.deviceId } : {}),
-          ...(record.familyExpiresAtMs !== undefined
-            ? { expiresAtMs: record.familyExpiresAtMs }
-            : {}),
-          familyId: record.familyId,
-          revoked: false,
-          ...(record.sessionId !== undefined ? { sessionId: record.sessionId } : {}),
-          userId: record.userId,
-        };
-        await client.set(famKey, safeRedisJsonStringify(family), "PX", familyTtlMs);
-      }
+      const family: RefreshTokenFamily = {
+        createdAtMs: record.issuedAtMs,
+        ...(record.deviceId !== undefined ? { deviceId: record.deviceId } : {}),
+        ...(record.familyExpiresAtMs !== undefined
+          ? { expiresAtMs: record.familyExpiresAtMs }
+          : {}),
+        familyId: record.familyId,
+        revoked: false,
+        ...(record.sessionId !== undefined ? { sessionId: record.sessionId } : {}),
+        userId: record.userId,
+      };
+      await client.set(famKey, safeRedisJsonStringify(family), "PX", familyTtlMs, "NX");
     });
   }
 

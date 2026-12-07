@@ -26,6 +26,7 @@ export const SUPPORTED_GENERATOR_TYPES: readonly GeneratorType[] = [
   "worker",
   "queue",
   "scheduler",
+  "websocket",
 ];
 
 export const SUPPORTED_PROGRAMMING_STYLES: readonly ProgrammingStyle[] = ["functional", "class"];

@@ -28,6 +28,7 @@
       "@rovixjs/telemetry-opentelemetry": ["./packages/telemetry-opentelemetry/src/index.ts"],
       "@rovixjs/jobs": ["./packages/jobs/src/index.ts"],
       "@rovixjs/stream": ["./packages/stream/src/index.ts"],
+      "@rovixjs/websocket": ["./packages/websocket/src/index.ts"],
       "rovixjs": ["./packages/rovixjs/src/index.ts"]
     },
     "types": ["node", "vitest/globals"]

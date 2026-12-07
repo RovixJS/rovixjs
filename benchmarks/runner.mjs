@@ -9,6 +9,7 @@ import { runHttpServerSuite } from "./suites/http-server.bench.mjs";
 import { runMiddlewareSuite } from "./suites/middleware.bench.mjs";
 import { runPhase15InfraSuite } from "./suites/phase15-infra.bench.mjs";
 import { runPhase16JobsStreamSuite } from "./suites/phase16-jobs-stream.bench.mjs";
+import { runPhase17WebSocketSuite } from "./suites/phase17-websocket.bench.mjs";
 import { runRequestLifecycleSuite } from "./suites/request-lifecycle.bench.mjs";
 import { runRouterSuite } from "./suites/router.bench.mjs";
 import { runSecuritySuite } from "./suites/security.bench.mjs";
@@ -111,6 +112,11 @@ async function main() {
       id: "jobs",
       name: "Phase 16: Background Jobs, Queues, Scheduler & SSE Streaming",
       run: () => runPhase16JobsStreamSuite({ durationMs, warmupIterations }),
+    },
+    {
+      id: "websocket",
+      name: "Phase 17: WebSocket Foundation & RFC 6455 Transport",
+      run: () => runPhase17WebSocketSuite({ durationMs, warmupIterations }),
     },
   ];
 

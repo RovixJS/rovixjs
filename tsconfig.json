@@ -26,6 +26,7 @@
     { "path": "./packages/storage-postgres" },
     { "path": "./packages/telemetry-opentelemetry" },
     { "path": "./packages/jobs" },
-    { "path": "./packages/stream" }
+    { "path": "./packages/stream" },
+    { "path": "./packages/websocket" }
   ]
 }

@@ -41,6 +41,7 @@ const packageDirectories = [
   "telemetry-opentelemetry",
   "jobs",
   "stream",
+  "websocket",
   "testing",
   "rovixjs",
   "cli",

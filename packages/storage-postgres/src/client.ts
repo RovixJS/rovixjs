@@ -90,6 +90,7 @@ export class PostgresStorageManager {
   #pool: PostgresPoolLike | undefined;
   #initPromise: Promise<PostgresPoolLike> | undefined;
   #closed = false;
+  #poolErrorHandler: ((err: unknown) => void) | undefined;
 
   constructor(options: PostgresStorageOptions = {}) {
     this.name = options.name ?? "default";
@@ -184,18 +185,17 @@ export class PostgresStorageManager {
       );
     }
 
-    let rollbackError = false;
+    let rollbackFailed = false;
     try {
       await client.query("BEGIN");
       const result = await fn(client);
       await client.query("COMMIT");
       return result;
     } catch (cause) {
-      rollbackError = true;
       try {
         await client.query("ROLLBACK");
       } catch {
-        // Ignore secondary rollback failure; original cause is preserved
+        rollbackFailed = true;
       }
       if (cause instanceof PostgresConfigurationError) {
         throw cause;
@@ -205,7 +205,7 @@ export class PostgresStorageManager {
         { cause, connectionName: this.name },
       );
     } finally {
-      client.release(rollbackError);
+      client.release(rollbackFailed);
     }
   }
 
@@ -263,6 +263,17 @@ export class PostgresStorageManager {
       return;
     }
     this.#closed = true;
+    const pool = this.#pool as
+      | (PostgresPoolLike & {
+          off?: (event: string, listener: (err: unknown) => void) => void;
+          removeListener?: (event: string, listener: (err: unknown) => void) => void;
+        })
+      | undefined;
+    if (pool !== undefined && this.#poolErrorHandler !== undefined) {
+      pool.off?.("error", this.#poolErrorHandler);
+      pool.removeListener?.("error", this.#poolErrorHandler);
+      this.#poolErrorHandler = undefined;
+    }
     if (!this.#managePool || this.#pool?.end === undefined) {
       return;
     }
@@ -320,7 +331,21 @@ export class PostgresStorageManager {
       poolConfig["ssl"] = this.#options.ssl;
     }
 
-    return new PoolCtor(poolConfig);
+    const poolInstance = new PoolCtor(poolConfig);
+    const eventPool = poolInstance as PostgresPoolLike & {
+      on?: (event: string, listener: (err: unknown) => void) => void;
+    };
+    if (typeof eventPool.on === "function") {
+      this.#poolErrorHandler = (err: unknown): void => {
+        this.#options.logger?.error?.({
+          event: "postgres.pool.error",
+          resource: this.name,
+          state: redactDatabaseError(err),
+        });
+      };
+      eventPool.on("error", this.#poolErrorHandler);
+    }
+    return poolInstance;
   }
 }
 

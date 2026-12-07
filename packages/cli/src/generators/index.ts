@@ -9,6 +9,7 @@ import { generateRoute } from "./route.js";
 import { generateScheduler } from "./scheduler.js";
 import { generateService } from "./service.js";
 import { generateValidator } from "./validator.js";
+import { generateWebSocket } from "./websocket.js";
 import { generateWorker } from "./worker.js";
 
 import type { GenerateOptions, GenerateResult, GeneratorType } from "../types.js";
@@ -25,6 +26,7 @@ export {
   generateScheduler,
   generateService,
   generateValidator,
+  generateWebSocket,
   generateWorker,
 };
 
@@ -43,6 +45,7 @@ export const generatorMap: Record<
   scheduler: generateScheduler,
   service: generateService,
   validator: generateValidator,
+  websocket: generateWebSocket,
   worker: generateWorker,
 };
 

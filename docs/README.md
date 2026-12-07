@@ -50,33 +50,34 @@ Understand the runtime foundations before wiring complex features.
 
 Every package maintains its own standalone README with Quick Start, exported API overview, independent examples, exercises, and troubleshooting:
 
-| Package                            | Purpose                                                                   | Reference                                                           |
-| :--------------------------------- | :------------------------------------------------------------------------ | :------------------------------------------------------------------ |
-| `@rovixjs/core`                    | Lifecycle, DI containers, providers, features, config, errors             | [Core README](../packages/core/README.md)                           |
-| `@rovixjs/http`                    | Transport-neutral HTTP contracts, response helpers, errors, body          | [HTTP README](../packages/http/README.md)                           |
-| `@rovixjs/router`                  | Precompiled radix-trie router, `RouteContext`, controllers                | [Router README](../packages/router/README.md)                       |
-| `@rovixjs/node`                    | `node:http` server adapter, socket drain, `createApplication`             | [Node README](../packages/node/README.md)                           |
-| `@rovixjs/validation`              | Standard Schema v1 & custom validation middleware, `ValidationError`      | [Validation README](../packages/validation/README.md)               |
-| `@rovixjs/security`                | Security headers, CORS, CSRF, CIDR proxy trust, rate limit                | [Security README](../packages/security/README.md)                   |
-| `@rovixjs/auth`                    | Auth contracts, Argon2id/scrypt hashing, guards, RBAC, permissions        | [Auth README](../packages/auth/README.md)                           |
-| `@rovixjs/auth-jwt`                | JWT signing/verification, key rotation, refresh-token rotation            | [Auth JWT README](../packages/auth-jwt/README.md)                   |
-| `@rovixjs/auth-session`            | Server-side sessions, fixation-safe rotation, cookie auth                 | [Auth Session README](../packages/auth-session/README.md)           |
-| `@rovixjs/auth-testing`            | Deterministic JWT/session/principal test harnesses and helpers            | [Auth Testing README](../packages/auth-testing/README.md)           |
-| `@rovixjs/database`                | ORM-agnostic contracts, registry, health checks, mock adapter             | [Database README](../packages/database/README.md)                   |
-| `@rovixjs/db-prisma`               | Native `PrismaClient` lifecycle & health adapter (`ADR-017`)              | [Prisma Adapter README](../packages/db-prisma/README.md)            |
-| `@rovixjs/db-drizzle`              | Native Drizzle client lifecycle & pool teardown (`ADR-017`)               | [Drizzle Adapter README](../packages/db-drizzle/README.md)          |
-| `@rovixjs/db-mongoose`             | Isolated `createConnection()` & model registration (`ADR-017`)            | [Mongoose Adapter README](../packages/db-mongoose/README.md)        |
-| `@rovixjs/logger-pino`             | Pino child loggers, request IDs, error serialization, redaction           | [Logger Pino README](../packages/logger-pino/README.md)             |
-| `@rovixjs/observability`           | W3C trace context, spans, OTLP/HTTP, metrics, health checks               | [Observability README](../packages/observability/README.md)         |
-| `@rovixjs/telemetry-opentelemetry` | Optional `@opentelemetry/api` bridge and duplicate-span guard             | [OTel Bridge README](../packages/telemetry-opentelemetry/README.md) |
-| `@rovixjs/cache`                   | Typed cache manager, LRU memory store, stampede protection, HTTP cache    | [Cache README](../packages/cache/README.md)                         |
-| `@rovixjs/storage-redis`           | Redis manager, locks, cache, rate limiting, auth & queue/scheduler stores | [Redis Storage README](../packages/storage-redis/README.md)         |
-| `@rovixjs/storage-postgres`        | ORM-free PostgreSQL auth stores (`pg`) with `FOR UPDATE` rotation         | [Postgres Storage README](../packages/storage-postgres/README.md)   |
-| `@rovixjs/jobs`                    | Background jobs, queue contracts, worker runtime, retry/DLQ & cron        | [Jobs README](../packages/jobs/README.md)                           |
-| `@rovixjs/stream`                  | Real-time Server-Sent Events (SSE), backpressure, replay & job bridge     | [Stream README](../packages/stream/README.md)                       |
-| `@rovixjs/testing`                 | Test app harness, request injection, fakes, conformance suites            | [Testing README](../packages/testing/README.md)                     |
-| `rovixjs`                          | Zero-dependency interactive & CI project starter generator                | [Starter CLI README](../packages/rovixjs/README.md)                 |
-| `@rovixjs/cli`                     | Application runner (`rovix start`), build, generators & doctor            | [CLI README](../packages/cli/README.md)                             |
+| Package                            | Purpose                                                                     | Reference                                                           |
+| :--------------------------------- | :-------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| `@rovixjs/core`                    | Lifecycle, DI containers, providers, features, config, errors               | [Core README](../packages/core/README.md)                           |
+| `@rovixjs/http`                    | Transport-neutral HTTP contracts, response helpers, errors, body            | [HTTP README](../packages/http/README.md)                           |
+| `@rovixjs/router`                  | Precompiled radix-trie router, `RouteContext`, controllers                  | [Router README](../packages/router/README.md)                       |
+| `@rovixjs/node`                    | `node:http` server adapter, socket drain, `createApplication`               | [Node README](../packages/node/README.md)                           |
+| `@rovixjs/validation`              | Standard Schema v1 & custom validation middleware, `ValidationError`        | [Validation README](../packages/validation/README.md)               |
+| `@rovixjs/security`                | Security headers, CORS, CSRF, CIDR proxy trust, rate limit                  | [Security README](../packages/security/README.md)                   |
+| `@rovixjs/auth`                    | Auth contracts, Argon2id/scrypt hashing, guards, RBAC, permissions          | [Auth README](../packages/auth/README.md)                           |
+| `@rovixjs/auth-jwt`                | JWT signing/verification, key rotation, refresh-token rotation              | [Auth JWT README](../packages/auth-jwt/README.md)                   |
+| `@rovixjs/auth-session`            | Server-side sessions, fixation-safe rotation, cookie auth                   | [Auth Session README](../packages/auth-session/README.md)           |
+| `@rovixjs/auth-testing`            | Deterministic JWT/session/principal test harnesses and helpers              | [Auth Testing README](../packages/auth-testing/README.md)           |
+| `@rovixjs/database`                | ORM-agnostic contracts, registry, health checks, mock adapter               | [Database README](../packages/database/README.md)                   |
+| `@rovixjs/db-prisma`               | Native `PrismaClient` lifecycle & health adapter (`ADR-017`)                | [Prisma Adapter README](../packages/db-prisma/README.md)            |
+| `@rovixjs/db-drizzle`              | Native Drizzle client lifecycle & pool teardown (`ADR-017`)                 | [Drizzle Adapter README](../packages/db-drizzle/README.md)          |
+| `@rovixjs/db-mongoose`             | Isolated `createConnection()` & model registration (`ADR-017`)              | [Mongoose Adapter README](../packages/db-mongoose/README.md)        |
+| `@rovixjs/logger-pino`             | Pino child loggers, request IDs, error serialization, redaction             | [Logger Pino README](../packages/logger-pino/README.md)             |
+| `@rovixjs/observability`           | W3C trace context, spans, OTLP/HTTP, metrics, health checks                 | [Observability README](../packages/observability/README.md)         |
+| `@rovixjs/telemetry-opentelemetry` | Optional `@opentelemetry/api` bridge and duplicate-span guard               | [OTel Bridge README](../packages/telemetry-opentelemetry/README.md) |
+| `@rovixjs/cache`                   | Typed cache manager, LRU memory store, stampede protection, HTTP cache      | [Cache README](../packages/cache/README.md)                         |
+| `@rovixjs/storage-redis`           | Redis manager, locks, cache, rate limiting, auth & queue/scheduler stores   | [Redis Storage README](../packages/storage-redis/README.md)         |
+| `@rovixjs/storage-postgres`        | ORM-free PostgreSQL auth stores (`pg`) with `FOR UPDATE` rotation           | [Postgres Storage README](../packages/storage-postgres/README.md)   |
+| `@rovixjs/jobs`                    | Background jobs, queue contracts, worker runtime, retry/DLQ & cron          | [Jobs README](../packages/jobs/README.md)                           |
+| `@rovixjs/stream`                  | Real-time Server-Sent Events (SSE), backpressure, replay & job bridge       | [Stream README](../packages/stream/README.md)                       |
+| `@rovixjs/websocket`               | Adapter-isolated RFC 6455 WebSocket gateway, security, rooms & Redis broker | [WebSocket README](../packages/websocket/README.md)                 |
+| `@rovixjs/testing`                 | Test app harness, request injection, fakes, conformance suites              | [Testing README](../packages/testing/README.md)                     |
+| `rovixjs`                          | Zero-dependency interactive & CI project starter generator                  | [Starter CLI README](../packages/rovixjs/README.md)                 |
+| `@rovixjs/cli`                     | Application runner (`rovix start`), build, generators & doctor              | [CLI README](../packages/cli/README.md)                             |
 
 ### 4. Practical Tutorials and Mini-Projects
 
@@ -157,6 +158,16 @@ RovixJS enforces `ADR-017`: no artificial repository facade or proprietary query
 2. [Queues, Workers, Retries & Dead-Letter Queues](./guides/queues-and-workers.md) — `MemoryQueueStore`, `RedisQueueStore` Lua atomicity, worker concurrency, exponential backoff, and DLQ operations.
 3. [Scheduled Tasks & Cron](./guides/scheduled-tasks.md) — 5-field cron parsing, IANA timezones, missed/overlap policies, and `RedisSchedulerStore` coordination.
 4. [Real-Time Streaming, SSE & Job Progress](./guides/realtime-streaming.md) — `EventStream`, `sse`, backpressure, `Last-Event-ID` replay, authorization, and workload observability.
+
+### 11. WebSocket Architecture & Production Infrastructure Verification Path
+
+1. [WebSocket Fundamentals](./guides/websocket-fundamentals.md) — `WebSocketGateway`, functional (`defineWebSocketHandler`) & class (`defineWebSocketClass`) handlers, rooms, and HTTP server lifecycle integration.
+2. [WebSocket Security & Backpressure](./guides/websocket-security.md) — Origin checks, auth/authz hooks, Standard Schema validation, rate limits, frame limits, and bounded backpressure.
+3. [Testing WebSocket Applications](./guides/websocket-testing.md) — Real HTTP upgrade tests, socket error/close checks, and room broadcast assertions.
+4. [WebSocket and SSE Coexistence](./guides/websocket-and-sse.md) — Running `@rovixjs/websocket` and `@rovixjs/stream` cleanly in one RovixJS app.
+5. [Distributed Real-Time Architecture](./guides/distributed-realtime.md) — `RedisWebSocketBroker` at-most-once Pub/Sub semantics, `JobWebSocketBridge`, and HTTP state reconciliation.
+6. [Production Redis Verification](./guides/production-redis-verification.md) — `RedisQueueStore` Lua payload/result isolation, `cleanupExpired()`, lease recovery, and `ROVIX_REDIS_TEST_URL`.
+7. [PostgreSQL Integration Verification](./guides/postgres-integration-verification.md) — Pool `'error'` defense, rollback/client release semantics, `FOR UPDATE` rotation, and `POSTGRES_URL`.
 
 ---
 

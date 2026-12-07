@@ -33,7 +33,9 @@ const TYPE_ALIASES: Record<string, GeneratorType> = {
   v: "validator",
   validator: "validator",
   w: "worker",
+  websocket: "websocket",
   worker: "worker",
+  ws: "websocket",
 };
 
 export function printGenerateHelp(): void {
@@ -49,6 +51,7 @@ ${colors.bold("Supported Types:")}
   middleware, m    Generate HTTP middleware
   guard            Generate an authorization guard
   validator, v     Generate a validation schema/function
+  websocket, ws    Generate a WebSocket handler
   feature, f       Generate a domain feature definition
   job, j           Generate a background job definition
   worker, w        Generate a background worker module

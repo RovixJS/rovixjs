@@ -371,6 +371,15 @@ export class RedisManager {
   #client: RedisCommandClient | undefined;
   #initPromise: Promise<RedisCommandClient> | undefined;
   #closed = false;
+  #attachedListeners:
+    | {
+        readonly client: RedisCommandClient;
+        readonly onEnd: () => void;
+        readonly onError: (err: unknown) => void;
+        readonly onReady: () => void;
+        readonly onReconnecting: () => void;
+      }
+    | undefined;
 
   constructor(options: RedisConnectionOptions = {}) {
     this.name = options.name ?? "default";
@@ -434,7 +443,13 @@ export class RedisManager {
   async connect(): Promise<void> {
     const client = await this.getClient();
     const status = client.status;
-    if (status === "ready" || status === "connect" || status === "connecting") {
+    if (status === "ready") {
+      return;
+    }
+    if (status === "connect" || status === "connecting") {
+      if (typeof client.on === "function") {
+        await this.#waitForReady(client);
+      }
       return;
     }
     if (typeof client.connect === "function") {
@@ -454,6 +469,41 @@ export class RedisManager {
         );
       }
     }
+  }
+
+  #waitForReady(client: RedisCommandClient): Promise<void> {
+    if (client.status === "ready") {
+      return Promise.resolve();
+    }
+    const waitPromise = new Promise<void>((resolve, reject) => {
+      const cleanup = (): void => {
+        client.off?.("ready", onReady);
+        client.off?.("error", onError);
+        client.off?.("end", onEnd);
+      };
+      const onReady = (): void => {
+        cleanup();
+        resolve();
+      };
+      const onError = (err: unknown): void => {
+        cleanup();
+        reject(err instanceof Error ? err : new Error(redactRedisError(err)));
+      };
+      const onEnd = (): void => {
+        cleanup();
+        reject(new Error(`Redis connection "${this.name}" ended before becoming ready.`));
+      };
+      client.on?.("ready", onReady);
+      client.on?.("error", onError);
+      client.on?.("end", onEnd);
+    });
+    return raceWithTimeoutAndSignal(waitPromise, this.connectTimeoutMs).catch((cause: unknown) => {
+      this.#telemetry?.recordConnectionState?.(this.name, 0);
+      throw new RedisConnectionError(
+        `Failed to connect Redis "${this.name}": ${redactRedisError(cause)}`,
+        { cause, connectionName: this.name },
+      );
+    });
   }
 
   async exec<T>(operation: string, fn: (client: RedisCommandClient) => Promise<T>): Promise<T> {
@@ -581,6 +631,7 @@ export class RedisManager {
     this.#telemetry?.recordConnectionState?.(this.name, 0);
 
     const client = this.#client;
+    this.#detachListeners();
     if (client === undefined || !this.#manageClient) {
       return;
     }
@@ -674,38 +725,62 @@ export class RedisManager {
     if (typeof client.on !== "function") {
       return;
     }
-    client.on("ready", () => {
+    this.#detachListeners();
+    const onReady = (): void => {
       this.#telemetry?.recordConnectionState?.(this.name, 2);
       this.#logger?.info?.({
         event: "redis.ready",
         resource: this.name,
         state: "ready",
       });
-    });
-    client.on("reconnecting", () => {
+    };
+    const onReconnecting = (): void => {
       this.#telemetry?.recordConnectionState?.(this.name, 1);
       this.#logger?.warn?.({
         event: "redis.reconnecting",
         resource: this.name,
         state: "reconnecting",
       });
-    });
-    client.on("error", (err: unknown) => {
+    };
+    const onError = (err: unknown): void => {
       this.#telemetry?.recordConnectionState?.(this.name, 0);
       this.#logger?.error?.({
         event: "redis.error",
         resource: this.name,
         state: redactRedisError(err),
       });
-    });
-    client.on("end", () => {
+    };
+    const onEnd = (): void => {
       this.#telemetry?.recordConnectionState?.(this.name, 0);
       this.#logger?.info?.({
         event: "redis.end",
         resource: this.name,
         state: "end",
       });
-    });
+    };
+    client.on("ready", onReady);
+    client.on("reconnecting", onReconnecting);
+    client.on("error", onError);
+    client.on("end", onEnd);
+    this.#attachedListeners = {
+      client,
+      onEnd,
+      onError,
+      onReady,
+      onReconnecting,
+    };
+  }
+
+  #detachListeners(): void {
+    const attached = this.#attachedListeners;
+    if (attached === undefined) {
+      return;
+    }
+    this.#attachedListeners = undefined;
+    attached.client.off?.("ready", attached.onReady);
+    attached.client.off?.("reconnecting", attached.onReconnecting);
+    attached.client.off?.("error", attached.onError);
+    attached.client.off?.("end", attached.onEnd);
   }
 }
 

@@ -324,9 +324,15 @@ export interface HttpServerAddress {
 
 export type HttpServerState = "idle" | "starting" | "listening" | "closing" | "closed" | "failed";
 
+export const HTTP_SERVER_ADAPTER_TOKEN = Symbol.for("rovix.http.server");
+
+export type HttpServerBeforeCloseHook = (signal?: AbortSignal) => Promise<void> | void;
+
 export interface HttpServerAdapter {
   readonly address: HttpServerAddress | undefined;
   readonly configuration: HttpServerConfiguration;
+  readonly nativeServer?: unknown;
+  readonly onBeforeClose?: ((hook: HttpServerBeforeCloseHook) => () => void) | undefined;
   readonly state: HttpServerState;
   close(signal?: AbortSignal): Promise<void>;
   listen(): Promise<HttpServerAddress>;

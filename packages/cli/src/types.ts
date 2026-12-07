@@ -54,7 +54,8 @@ export type GeneratorType =
   | "job"
   | "worker"
   | "queue"
-  | "scheduler";
+  | "scheduler"
+  | "websocket";
 
 export type ProgrammingStyle = "functional" | "class";
 

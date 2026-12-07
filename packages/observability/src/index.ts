@@ -108,7 +108,10 @@ export {
 export {
   createJobTelemetryHooks,
   createStreamTelemetryHooks,
+  createWebSocketMetrics,
+  createWebSocketTelemetryHooks,
   createWorkloadMetrics,
+  type WebSocketMetrics,
   type WorkloadMetrics,
 } from "./workload.js";
 

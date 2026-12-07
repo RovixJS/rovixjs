@@ -34,6 +34,7 @@ export default defineConfig({
       ),
       "@rovixjs/jobs": resolve(import.meta.dirname, "packages/jobs/src/index.ts"),
       "@rovixjs/stream": resolve(import.meta.dirname, "packages/stream/src/index.ts"),
+      "@rovixjs/websocket": resolve(import.meta.dirname, "packages/websocket/src/index.ts"),
       "@rovixjs/cli": resolve(import.meta.dirname, "packages/cli/src/index.ts"),
       rovixjs: resolve(import.meta.dirname, "packages/rovixjs/src/index.ts"),
     },

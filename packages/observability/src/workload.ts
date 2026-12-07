@@ -294,3 +294,172 @@ export function createStreamTelemetryHooks(
     },
   };
 }
+
+export interface WebSocketMetrics {
+  readonly abnormalDisconnectsCount: Counter;
+  readonly activeConnections: Gauge;
+  readonly backpressureCount: Counter;
+  readonly connectionDuration: Histogram;
+  readonly connectionRejectionsCount: Counter;
+  readonly messageFailuresCount: Counter;
+  readonly messagesReceivedCount: Counter;
+  readonly messagesSentCount: Counter;
+  readonly totalConnectionsCount: Counter;
+
+  recordBackpressure(route: string, policy: string): void;
+  recordConnectionAccepted(route: string): void;
+  recordConnectionClosed(route: string, durationMs: number, code: number, abnormal: boolean): void;
+  recordConnectionRejected(route: string, reason: string): void;
+  recordMessageFailed(route: string, reason: string): void;
+  recordMessageReceived(route: string, kind: "text" | "binary"): void;
+  recordMessageSent(route: string, kind: "text" | "binary"): void;
+}
+
+/**
+ * Registers bounded-cardinality metrics for WebSocket connections, messages,
+ * rejections, abnormal disconnects, connection durations, and backpressure events.
+ * Labels are strictly bounded to normalized route patterns, kinds, and reason codes
+ * (never connection IDs, user IDs, or message payloads).
+ */
+export function createWebSocketMetrics(registry: MetricsRegistry): WebSocketMetrics {
+  const activeConnections = registry.createGauge("rovix.websocket.connections.active", {
+    description: "Current number of active WebSocket connections.",
+  });
+  const totalConnectionsCount = registry.createCounter("rovix.websocket.connections.total", {
+    description: "Total number of accepted WebSocket connections.",
+  });
+  const connectionRejectionsCount = registry.createCounter("rovix.websocket.connections.rejected", {
+    description: "Total number of rejected WebSocket upgrade attempts.",
+  });
+  const messagesReceivedCount = registry.createCounter("rovix.websocket.messages.received", {
+    description: "Total number of WebSocket messages received.",
+  });
+  const messagesSentCount = registry.createCounter("rovix.websocket.messages.sent", {
+    description: "Total number of WebSocket messages sent.",
+  });
+  const messageFailuresCount = registry.createCounter("rovix.websocket.messages.failed", {
+    description: "Total number of WebSocket message processing or validation failures.",
+  });
+  const connectionDuration = registry.createHistogram("rovix.websocket.connection.duration", {
+    boundaries: JOB_DURATION_BOUNDARIES,
+    description: "WebSocket connection lifetime duration in seconds.",
+    unit: "s",
+  });
+  const abnormalDisconnectsCount = registry.createCounter("rovix.websocket.disconnects.abnormal", {
+    description: "Total number of abnormal WebSocket disconnections.",
+  });
+  const backpressureCount = registry.createCounter("rovix.websocket.backpressure.count", {
+    description: "Total number of WebSocket backpressure events.",
+  });
+
+  return Object.freeze({
+    abnormalDisconnectsCount,
+    activeConnections,
+    backpressureCount,
+    connectionDuration,
+    connectionRejectionsCount,
+    messageFailuresCount,
+    messagesReceivedCount,
+    messagesSentCount,
+    totalConnectionsCount,
+
+    recordBackpressure(route: string, policy: string): void {
+      backpressureCount.add(1, {
+        policy: boundWorkloadLabel(policy, "unknown"),
+        route: boundWorkloadLabel(route, "/ws"),
+      });
+    },
+
+    recordConnectionAccepted(route: string): void {
+      const normalized = boundWorkloadLabel(route, "/ws");
+      activeConnections.add(1, { route: normalized });
+      totalConnectionsCount.add(1, { route: normalized });
+    },
+
+    recordConnectionClosed(
+      route: string,
+      durationMs: number,
+      code: number,
+      abnormal: boolean,
+    ): void {
+      const normalized = boundWorkloadLabel(route, "/ws");
+      activeConnections.add(-1, { route: normalized });
+      connectionDuration.record(Math.max(0, durationMs) / 1000, {
+        abnormal: abnormal ? "true" : "false",
+        route: normalized,
+      });
+      if (abnormal) {
+        abnormalDisconnectsCount.add(1, {
+          code: String(code),
+          route: normalized,
+        });
+      }
+    },
+
+    recordConnectionRejected(route: string, reason: string): void {
+      connectionRejectionsCount.add(1, {
+        reason: boundWorkloadLabel(reason, "unknown"),
+        route: boundWorkloadLabel(route, "<unknown>"),
+      });
+    },
+
+    recordMessageFailed(route: string, reason: string): void {
+      messageFailuresCount.add(1, {
+        reason: boundWorkloadLabel(reason, "unknown"),
+        route: boundWorkloadLabel(route, "/ws"),
+      });
+    },
+
+    recordMessageReceived(route: string, kind: "text" | "binary"): void {
+      messagesReceivedCount.add(1, {
+        kind,
+        route: boundWorkloadLabel(route, "/ws"),
+      });
+    },
+
+    recordMessageSent(route: string, kind: "text" | "binary"): void {
+      messagesSentCount.add(1, {
+        kind,
+        route: boundWorkloadLabel(route, "/ws"),
+      });
+    },
+  });
+}
+
+/**
+ * Creates structural `WebSocketTelemetryHooks` compatible with `@rovixjs/websocket`
+ * without introducing a hard dependency between `@rovixjs/observability` and `@rovixjs/websocket`.
+ */
+export function createWebSocketTelemetryHooks(wsMetrics: WebSocketMetrics): {
+  onBackpressure(route: string, policy: "close-slow" | "drop" | "wait"): void;
+  onConnectionAccepted(route: string): void;
+  onConnectionClosed(route: string, durationMs: number, code: number, abnormal: boolean): void;
+  onConnectionRejected(route: string, reason: string): void;
+  onMessageFailed(route: string, reason: string): void;
+  onMessageReceived(route: string, kind: "text" | "binary", _bytes: number): void;
+  onMessageSent(route: string, kind: "text" | "binary", _bytes: number): void;
+} {
+  return {
+    onBackpressure(route, policy) {
+      wsMetrics.recordBackpressure(route, policy);
+    },
+    onConnectionAccepted(route) {
+      wsMetrics.recordConnectionAccepted(route);
+    },
+    onConnectionClosed(route, durationMs, code, abnormal) {
+      wsMetrics.recordConnectionClosed(route, durationMs, code, abnormal);
+    },
+    onConnectionRejected(route, reason) {
+      wsMetrics.recordConnectionRejected(route, reason);
+    },
+    onMessageFailed(route, reason) {
+      wsMetrics.recordMessageFailed(route, reason);
+    },
+    onMessageReceived(route, kind) {
+      wsMetrics.recordMessageReceived(route, kind);
+    },
+    onMessageSent(route, kind) {
+      wsMetrics.recordMessageSent(route, kind);
+    },
+  };
+}

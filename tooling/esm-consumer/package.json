@@ -30,6 +30,7 @@
     "@rovixjs/telemetry-opentelemetry": "workspace:*",
     "@rovixjs/jobs": "workspace:*",
     "@rovixjs/stream": "workspace:*",
+    "@rovixjs/websocket": "workspace:*",
     "@rovixjs/testing": "workspace:*",
     "@rovixjs/cli": "workspace:*",
     "rovixjs": "workspace:*"

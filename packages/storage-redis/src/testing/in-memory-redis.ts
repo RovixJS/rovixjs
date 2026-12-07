@@ -30,6 +30,7 @@ export class InMemoryRedisServer {
   readonly #strings = new Map<string, StoredStringEntry>();
   readonly #sets = new Map<string, StoredSetEntry>();
   readonly #zsets = new Map<string, StoredZSetEntry>();
+  readonly #pubsub = new Map<string, Set<InMemoryRedisClient>>();
   readonly #clock: () => number;
 
   constructor(options: InMemoryRedisServerOptions = {}) {
@@ -44,6 +45,52 @@ export class InMemoryRedisServer {
     this.#strings.clear();
     this.#sets.clear();
     this.#zsets.clear();
+    this.#pubsub.clear();
+  }
+
+  subscribeClient(client: InMemoryRedisClient, channel: string): number {
+    let set = this.#pubsub.get(channel);
+    if (set === undefined) {
+      set = new Set();
+      this.#pubsub.set(channel, set);
+    }
+    set.add(client);
+    return set.size;
+  }
+
+  unsubscribeClient(client: InMemoryRedisClient, channel: string): number {
+    const set = this.#pubsub.get(channel);
+    if (set === undefined) {
+      return 0;
+    }
+    set.delete(client);
+    if (set.size === 0) {
+      this.#pubsub.delete(channel);
+    }
+    return set.size;
+  }
+
+  unsubscribeAll(client: InMemoryRedisClient): void {
+    for (const [channel, set] of this.#pubsub.entries()) {
+      set.delete(client);
+      if (set.size === 0) {
+        this.#pubsub.delete(channel);
+      }
+    }
+  }
+
+  publishMessage(channel: string, message: string): number {
+    const set = this.#pubsub.get(channel);
+    if (set === undefined || set.size === 0) {
+      return 0;
+    }
+    let delivered = 0;
+    for (const subscriber of [...set]) {
+      if (subscriber.deliverPubSubMessage(channel, message)) {
+        delivered += 1;
+      }
+    }
+    return delivered;
   }
 
   #isExpired(expiresAtMs: number | undefined): boolean {
@@ -274,6 +321,20 @@ export class InMemoryRedisServer {
       return Math.max(0, setEntry.expiresAtMs - this.#clock());
     }
     return -2;
+  }
+
+  persist(key: string): number {
+    const str = this.#getStringEntry(key);
+    if (str !== undefined && str.expiresAtMs !== undefined) {
+      str.expiresAtMs = undefined;
+      return 1;
+    }
+    const setEntry = this.#getSetEntry(key);
+    if (setEntry !== undefined && setEntry.expiresAtMs !== undefined) {
+      setEntry.expiresAtMs = undefined;
+      return 1;
+    }
+    return 0;
   }
 
   sadd(key: string, ...members: string[]): number {
@@ -617,6 +678,7 @@ export class InMemoryRedisServer {
       const delayedKey = keys[2] ?? "";
       const jobKey = keys[3] ?? "";
       const idemKey = keys[4] ?? "";
+      const payloadKey = keys[5] ?? "";
       const jobId = argv[0] ?? "";
       const jobJson = argv[1] ?? "";
       const priority = Number(argv[2] ?? 0);
@@ -625,6 +687,9 @@ export class InMemoryRedisServer {
       const idempotencyKey = argv[5] ?? "";
       const idemTtlMs = Number(argv[6] ?? 86_400_000);
       const jobPrefix = argv[7] ?? "";
+      const payloadJson = argv[8] ?? "";
+      const payloadPrefix = argv[9] ?? "";
+      const resultPrefix = argv[10] ?? "";
 
       if (idempotencyKey !== "") {
         const existingId = this.get(idemKey);
@@ -633,7 +698,12 @@ export class InMemoryRedisServer {
           if (existingRaw !== null) {
             const existingRec = JSON.parse(existingRaw) as Record<string, unknown>;
             if (existingRec["status"] !== "cancelled") {
-              return ["deduplicated", existingRaw];
+              return [
+                "deduplicated",
+                existingRaw,
+                this.get(`${payloadPrefix}${existingId}`),
+                this.get(`${resultPrefix}${existingId}`),
+              ];
             }
           }
         }
@@ -641,6 +711,7 @@ export class InMemoryRedisServer {
 
       const seq = this.incr(seqKey);
       this.set(jobKey, jobJson);
+      this.set(payloadKey, payloadJson);
       if (idempotencyKey !== "") {
         this.set(idemKey, jobId, "PX", Math.max(1000, idemTtlMs));
       }
@@ -649,7 +720,7 @@ export class InMemoryRedisServer {
       } else {
         this.#zadd(readyKey, this.#computeReadyScore(priority, seq), jobId);
       }
-      return ["enqueued", jobJson];
+      return ["enqueued", jobJson, payloadJson, false];
     }
 
     // 11. Queue Reserve Lua
@@ -663,6 +734,7 @@ export class InMemoryRedisServer {
       const nowMs = Number(argv[2]);
       const jobPrefix = argv[3] ?? "";
       const promoteBatch = Number(argv[4] ?? 50);
+      const payloadPrefix = argv[5] ?? "";
 
       const dueIds = this.#zrangebyscore(delayedKey, nowMs, promoteBatch);
       for (const id of dueIds) {
@@ -702,7 +774,7 @@ export class InMemoryRedisServer {
             const nextJson = JSON.stringify(rec);
             this.set(`${jobPrefix}${id}`, nextJson);
             this.#zadd(activeKey, Number(rec["leaseExpiresAtMs"]), id);
-            return nextJson;
+            return [nextJson, this.get(`${payloadPrefix}${id}`)];
           }
         }
       }
@@ -714,6 +786,8 @@ export class InMemoryRedisServer {
       const activeKey = keys[0] ?? "";
       const completedKey = keys[1] ?? "";
       const jobKey = keys[2] ?? "";
+      const payloadKey = keys[3] ?? "";
+      const resultKey = keys[4] ?? "";
       const workerId = argv[0] ?? "";
       const nowMs = Number(argv[1]);
       const resultJson = argv[2] ?? "";
@@ -721,6 +795,8 @@ export class InMemoryRedisServer {
       const completedTtlMs = Number(argv[4] ?? 0);
       const maxCompleted = Number(argv[5] ?? 0);
       const jobPrefix = argv[6] ?? "";
+      const payloadPrefix = argv[7] ?? "";
+      const resultPrefix = argv[8] ?? "";
 
       const raw = this.get(jobKey);
       if (raw === null) {
@@ -737,14 +813,22 @@ export class InMemoryRedisServer {
       rec["updatedAtMs"] = nowMs;
       delete rec["leaseOwner"];
       delete rec["leaseExpiresAtMs"];
-      if (hasResult) {
-        rec["result"] = JSON.parse(resultJson) as unknown;
-      }
       const nextJson = JSON.stringify(rec);
       if (completedTtlMs > 0) {
         this.set(jobKey, nextJson, "PX", completedTtlMs);
+        this.pexpire(payloadKey, completedTtlMs);
+        if (hasResult) {
+          this.set(resultKey, resultJson, "PX", completedTtlMs);
+        } else {
+          this.del(resultKey);
+        }
       } else {
         this.set(jobKey, nextJson);
+        if (hasResult) {
+          this.set(resultKey, resultJson);
+        } else {
+          this.del(resultKey);
+        }
       }
       this.#zadd(completedKey, nowMs, id);
       if (maxCompleted > 0) {
@@ -752,11 +836,11 @@ export class InMemoryRedisServer {
         if (count > maxCompleted) {
           const excess = this.#zpopmin(completedKey, count - maxCompleted);
           for (const [oldId] of excess) {
-            this.del(`${jobPrefix}${oldId}`);
+            this.del(`${jobPrefix}${oldId}`, `${payloadPrefix}${oldId}`, `${resultPrefix}${oldId}`);
           }
         }
       }
-      return nextJson;
+      return [nextJson, this.get(payloadKey), hasResult ? resultJson : false];
     }
 
     // 13. Queue Retry Lua
@@ -766,6 +850,7 @@ export class InMemoryRedisServer {
       const readyKey = keys[2] ?? "";
       const seqKey = keys[3] ?? "";
       const jobKey = keys[4] ?? "";
+      const payloadKey = keys[5] ?? "";
       const workerId = argv[0] ?? "";
       const nowMs = Number(argv[1]);
       const nextRunAtMs = Number(argv[2]);
@@ -794,19 +879,20 @@ export class InMemoryRedisServer {
       rec["scheduledForMs"] = nextRunAtMs;
       rec["updatedAtMs"] = nowMs;
 
+      const payloadRaw = this.get(payloadKey);
       if (nextRunAtMs > nowMs) {
         rec["status"] = "delayed";
         const nextJson = JSON.stringify(rec);
         this.set(jobKey, nextJson);
         this.#zadd(delayedKey, nextRunAtMs, id);
-        return nextJson;
+        return [nextJson, payloadRaw];
       }
       rec["status"] = "waiting";
       const nextJson = JSON.stringify(rec);
       this.set(jobKey, nextJson);
       const seq = this.incr(seqKey);
       this.#zadd(readyKey, this.#computeReadyScore(Number(rec["priority"] ?? 0), seq), id);
-      return nextJson;
+      return [nextJson, payloadRaw];
     }
 
     // 14. Queue Dead Letter Lua
@@ -814,6 +900,7 @@ export class InMemoryRedisServer {
       const activeKey = keys[0] ?? "";
       const dlqKey = keys[1] ?? "";
       const jobKey = keys[2] ?? "";
+      const payloadKey = keys[3] ?? "";
       const workerId = argv[0] ?? "";
       const nowMs = Number(argv[1]);
       const errorJson = argv[2] ?? "{}";
@@ -821,6 +908,8 @@ export class InMemoryRedisServer {
       const dlqTtlMs = Number(argv[4] ?? 0);
       const maxDlq = Number(argv[5] ?? 0);
       const jobPrefix = argv[6] ?? "";
+      const payloadPrefix = argv[7] ?? "";
+      const resultPrefix = argv[8] ?? "";
 
       const raw = this.get(jobKey);
       if (raw === null) {
@@ -847,6 +936,7 @@ export class InMemoryRedisServer {
       const nextJson = JSON.stringify(rec);
       if (dlqTtlMs > 0) {
         this.set(jobKey, nextJson, "PX", dlqTtlMs);
+        this.pexpire(payloadKey, dlqTtlMs);
       } else {
         this.set(jobKey, nextJson);
       }
@@ -856,11 +946,11 @@ export class InMemoryRedisServer {
         if (count > maxDlq) {
           const excess = this.#zpopmin(dlqKey, count - maxDlq);
           for (const [oldId] of excess) {
-            this.del(`${jobPrefix}${oldId}`);
+            this.del(`${jobPrefix}${oldId}`, `${payloadPrefix}${oldId}`, `${resultPrefix}${oldId}`);
           }
         }
       }
-      return nextJson;
+      return [nextJson, this.get(payloadKey)];
     }
 
     // 15. Queue Release Lua
@@ -870,6 +960,7 @@ export class InMemoryRedisServer {
       const readyKey = keys[2] ?? "";
       const seqKey = keys[3] ?? "";
       const jobKey = keys[4] ?? "";
+      const payloadKey = keys[5] ?? "";
       const workerId = argv[0] ?? "";
       const nowMs = Number(argv[1]);
       const nextRunAtMs = Number(argv[2]);
@@ -889,19 +980,20 @@ export class InMemoryRedisServer {
       delete rec["leaseExpiresAtMs"];
       rec["scheduledForMs"] = nextRunAtMs;
       rec["updatedAtMs"] = nowMs;
+      const payloadRaw = this.get(payloadKey);
       if (nextRunAtMs > nowMs) {
         rec["status"] = "delayed";
         const nextJson = JSON.stringify(rec);
         this.set(jobKey, nextJson);
         this.#zadd(delayedKey, nextRunAtMs, id);
-        return nextJson;
+        return [nextJson, payloadRaw];
       }
       rec["status"] = "waiting";
       const nextJson = JSON.stringify(rec);
       this.set(jobKey, nextJson);
       const seq = this.incr(seqKey);
       this.#zadd(readyKey, this.#computeReadyScore(Number(rec["priority"] ?? 0), seq), id);
-      return nextJson;
+      return [nextJson, payloadRaw];
     }
 
     // 16. Queue Renew Lease Lua
@@ -942,9 +1034,12 @@ export class InMemoryRedisServer {
       const limit = Number(argv[1] ?? 100);
       const jobPrefix = argv[2] ?? "";
       const dlqTtlMs = Number(argv[3] ?? 0);
+      const maxDlq = Number(argv[4] ?? 0);
+      const payloadPrefix = argv[5] ?? "";
+      const resultPrefix = argv[6] ?? "";
 
       const expiredIds = this.#zrangebyscore(activeKey, nowMs, limit);
-      const recovered: string[] = [];
+      const recovered: (string | null)[] = [];
 
       for (const id of expiredIds) {
         this.#zrem(activeKey, id);
@@ -955,6 +1050,7 @@ export class InMemoryRedisServer {
             delete rec["leaseOwner"];
             delete rec["leaseExpiresAtMs"];
             rec["updatedAtMs"] = nowMs;
+            const payloadRaw = this.get(`${payloadPrefix}${id}`);
             if (Number(rec["attempts"] ?? 0) < Number(rec["maxAttempts"] ?? 1)) {
               rec["status"] = "waiting";
               rec["scheduledForMs"] = nowMs;
@@ -962,7 +1058,7 @@ export class InMemoryRedisServer {
               this.set(`${jobPrefix}${id}`, nextJson);
               const seq = this.incr(seqKey);
               this.#zadd(readyKey, this.#computeReadyScore(Number(rec["priority"] ?? 0), seq), id);
-              recovered.push(nextJson);
+              recovered.push(nextJson, payloadRaw);
             } else {
               rec["status"] = "dead_letter";
               rec["failedAtMs"] = nowMs;
@@ -976,12 +1072,22 @@ export class InMemoryRedisServer {
               const nextJson = JSON.stringify(rec);
               if (dlqTtlMs > 0) {
                 this.set(`${jobPrefix}${id}`, nextJson, "PX", dlqTtlMs);
+                this.pexpire(`${payloadPrefix}${id}`, dlqTtlMs);
               } else {
                 this.set(`${jobPrefix}${id}`, nextJson);
               }
               this.#zadd(dlqKey, nowMs, id);
-              recovered.push(nextJson);
+              recovered.push(nextJson, payloadRaw);
             }
+          }
+        }
+      }
+      if (maxDlq > 0) {
+        const count = this.#zcard(dlqKey);
+        if (count > maxDlq) {
+          const excess = this.#zpopmin(dlqKey, count - maxDlq);
+          for (const [oldId] of excess) {
+            this.del(`${jobPrefix}${oldId}`, `${payloadPrefix}${oldId}`, `${resultPrefix}${oldId}`);
           }
         }
       }
@@ -994,6 +1100,8 @@ export class InMemoryRedisServer {
       const delayedKey = keys[1] ?? "";
       const cancelledKey = keys[2] ?? "";
       const jobKey = keys[3] ?? "";
+      const payloadKey = keys[4] ?? "";
+      const resultKey = keys[5] ?? "";
       const nowMs = Number(argv[0]);
       const reason = argv[1] ?? "";
       const cancelledTtlMs = Number(argv[2] ?? 0);
@@ -1002,13 +1110,15 @@ export class InMemoryRedisServer {
       if (raw === null) {
         return false;
       }
+      const payloadRaw = this.get(payloadKey);
+      const resultRaw = this.get(resultKey);
       const rec = JSON.parse(raw) as Record<string, unknown>;
       if (
         rec["status"] === "completed" ||
         rec["status"] === "dead_letter" ||
         rec["status"] === "cancelled"
       ) {
-        return raw;
+        return [raw, payloadRaw, resultRaw];
       }
       const meta =
         rec["metadata"] !== null && typeof rec["metadata"] === "object"
@@ -1023,7 +1133,7 @@ export class InMemoryRedisServer {
       if (rec["status"] === "active") {
         const nextJson = JSON.stringify(rec);
         this.set(jobKey, nextJson);
-        return nextJson;
+        return [nextJson, payloadRaw, resultRaw];
       }
       const id = String(rec["id"]);
       this.#zrem(readyKey, id);
@@ -1033,11 +1143,12 @@ export class InMemoryRedisServer {
       const nextJson = JSON.stringify(rec);
       if (cancelledTtlMs > 0) {
         this.set(jobKey, nextJson, "PX", cancelledTtlMs);
+        this.pexpire(payloadKey, cancelledTtlMs);
       } else {
         this.set(jobKey, nextJson);
       }
       this.#zadd(cancelledKey, nowMs, id);
-      return nextJson;
+      return [nextJson, payloadRaw, resultRaw];
     }
 
     // 19. Queue Update Progress Lua
@@ -1067,6 +1178,7 @@ export class InMemoryRedisServer {
       const readyKey = keys[1] ?? "";
       const seqKey = keys[2] ?? "";
       const jobKey = keys[3] ?? "";
+      const payloadKey = keys[4] ?? "";
       const nowMs = Number(argv[0]);
 
       const raw = this.get(jobKey);
@@ -1089,9 +1201,19 @@ export class InMemoryRedisServer {
       rec["updatedAtMs"] = nowMs;
       const nextJson = JSON.stringify(rec);
       this.set(jobKey, nextJson);
+      this.persist(payloadKey);
       const seq = this.incr(seqKey);
       this.#zadd(readyKey, this.#computeReadyScore(Number(rec["priority"] ?? 0), seq), id);
-      return nextJson;
+      return [nextJson, this.get(payloadKey)];
+    }
+
+    // 20b. Queue Get Lua
+    if (script.includes("-- ROVIX_QUEUE_GET")) {
+      const raw = this.get(keys[0] ?? "");
+      if (raw === null) {
+        return false;
+      }
+      return [raw, this.get(keys[1] ?? ""), this.get(keys[2] ?? "")];
     }
 
     // 21. Queue Stats Lua
@@ -1122,16 +1244,24 @@ export class InMemoryRedisServer {
       const jobPrefix = argv[0] ?? "";
       const offset = Math.max(0, Number(argv[1] ?? 0));
       const limit = Math.max(1, Number(argv[2] ?? 100));
-      const collected: string[] = [];
+      const payloadPrefix = argv[3] ?? "";
+      const resultPrefix = argv[4] ?? "";
+      const collected: (string | null)[] = [];
       for (const k of keys) {
         for (const [id] of this.#zsorted(k)) {
           const raw = this.get(`${jobPrefix}${id}`);
           if (raw !== null) {
-            collected.push(raw);
+            collected.push(
+              raw,
+              this.get(`${payloadPrefix}${id}`),
+              this.get(`${resultPrefix}${id}`),
+            );
+          } else {
+            this.#zrem(k, id);
           }
         }
       }
-      return collected.slice(offset, offset + limit);
+      return collected.slice(offset * 3, (offset + limit) * 3);
     }
 
     // 23. Queue Purge DLQ Lua
@@ -1139,19 +1269,43 @@ export class InMemoryRedisServer {
       const dlqKey = keys[0] ?? "";
       const jobPrefix = argv[0] ?? "";
       const targetJobId = argv[1] ?? "";
+      const payloadPrefix = argv[2] ?? "";
+      const resultPrefix = argv[3] ?? "";
       if (targetJobId !== "") {
         const removed = this.#zrem(dlqKey, targetJobId);
         if (removed > 0) {
-          this.del(`${jobPrefix}${targetJobId}`);
+          this.del(
+            `${jobPrefix}${targetJobId}`,
+            `${payloadPrefix}${targetJobId}`,
+            `${resultPrefix}${targetJobId}`,
+          );
         }
         return removed;
       }
       const items = this.#zsorted(dlqKey);
       for (const [id] of items) {
-        this.del(`${jobPrefix}${id}`);
+        this.del(`${jobPrefix}${id}`, `${payloadPrefix}${id}`, `${resultPrefix}${id}`);
       }
       this.#zsets.delete(dlqKey);
       return items.length;
+    }
+
+    // 24. Queue Cleanup Expired Lua
+    if (script.includes("-- ROVIX_QUEUE_CLEANUP_EXPIRED")) {
+      const jobPrefix = argv[0] ?? "";
+      const payloadPrefix = argv[1] ?? "";
+      const resultPrefix = argv[2] ?? "";
+      let pruned = 0;
+      for (const k of keys) {
+        for (const [id] of this.#zsorted(k)) {
+          if (this.exists(`${jobPrefix}${id}`) === 0) {
+            this.#zrem(k, id);
+            this.del(`${payloadPrefix}${id}`, `${resultPrefix}${id}`);
+            pruned += 1;
+          }
+        }
+      }
+      return pruned;
     }
 
     throw new Error("Unsupported Lua script in InMemoryRedisServer.");
@@ -1277,14 +1431,51 @@ export class InMemoryRedisClient implements RedisCommandClient {
     return this.#server.eval(script, numKeys, ...args);
   }
 
+  async publish(channel: string, message: string): Promise<number> {
+    await this.#guard();
+    return this.#server.publishMessage(channel, message);
+  }
+
+  async subscribe(...channels: string[]): Promise<number> {
+    await this.#guard();
+    let total = 0;
+    for (const ch of channels) {
+      total = this.#server.subscribeClient(this, ch);
+    }
+    return total;
+  }
+
+  async unsubscribe(...channels: string[]): Promise<number> {
+    await this.#guard();
+    let total = 0;
+    for (const ch of channels) {
+      total = this.#server.unsubscribeClient(this, ch);
+    }
+    return total;
+  }
+
+  deliverPubSubMessage(channel: string, message: string): boolean {
+    if (
+      this.#status === "end" ||
+      this.#status === "close" ||
+      this.#unavailableError !== undefined
+    ) {
+      return false;
+    }
+    this.#emit("message", channel, message);
+    return true;
+  }
+
   quit(): Promise<string> {
     this.#status = "end";
+    this.#server.unsubscribeAll(this);
     this.#emit("end");
     return Promise.resolve("OK");
   }
 
   disconnect(): void {
     this.#status = "end";
+    this.#server.unsubscribeAll(this);
     this.#emit("end");
   }
 

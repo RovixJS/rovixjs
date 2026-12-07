@@ -32,6 +32,7 @@ export {
   generateScheduler,
   generateService,
   generateValidator,
+  generateWebSocket,
   generateWorker,
   generatorMap,
   runGenerator,
