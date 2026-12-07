@@ -56,6 +56,7 @@ export interface TestResponse {
   readonly rawBody: string | Uint8Array | undefined;
   readonly status: number;
   readonly statusCode: number;
+  readonly stream?: AsyncIterable<string | Uint8Array> | undefined;
 
   bytes(): Uint8Array;
   header(name: string): HttpResponseHeaderValue | undefined;
@@ -397,6 +398,9 @@ export function createTestResponse(response: HttpResponse): TestResponse {
     get statusCode(): number {
       return response.statusCode;
     },
+    get stream(): AsyncIterable<string | Uint8Array> | undefined {
+      return response.stream;
+    },
     bytes: readBytes,
     header(name: string): HttpResponseHeaderValue | undefined {
       return headers[name.toLowerCase()];
@@ -449,7 +453,7 @@ export async function injectRequest<TRequest extends HttpRequest = NodeHttpReque
     response = await errorHandler(cause, request);
   }
 
-  if (request.method === "HEAD" && response.body !== undefined) {
+  if (request.method === "HEAD" && (response.body !== undefined || response.stream !== undefined)) {
     response = Object.freeze({
       ...(response.headers !== undefined ? { headers: response.headers } : {}),
       statusCode: response.statusCode,

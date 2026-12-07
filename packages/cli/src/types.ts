@@ -50,7 +50,11 @@ export type GeneratorType =
   | "middleware"
   | "guard"
   | "validator"
-  | "feature";
+  | "feature"
+  | "job"
+  | "worker"
+  | "queue"
+  | "scheduler";
 
 export type ProgrammingStyle = "functional" | "class";
 

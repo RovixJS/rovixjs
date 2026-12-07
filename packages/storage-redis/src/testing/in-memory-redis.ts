@@ -10,6 +10,11 @@ interface StoredSetEntry {
   members: Set<string>;
 }
 
+interface StoredZSetEntry {
+  expiresAtMs: number | undefined;
+  members: Map<string, number>;
+}
+
 export interface InMemoryRedisServerOptions {
   readonly clock?: (() => number) | undefined;
 }
@@ -24,6 +29,7 @@ export interface InMemoryRedisServerOptions {
 export class InMemoryRedisServer {
   readonly #strings = new Map<string, StoredStringEntry>();
   readonly #sets = new Map<string, StoredSetEntry>();
+  readonly #zsets = new Map<string, StoredZSetEntry>();
   readonly #clock: () => number;
 
   constructor(options: InMemoryRedisServerOptions = {}) {
@@ -37,6 +43,7 @@ export class InMemoryRedisServer {
   clear(): void {
     this.#strings.clear();
     this.#sets.clear();
+    this.#zsets.clear();
   }
 
   #isExpired(expiresAtMs: number | undefined): boolean {
@@ -65,6 +72,93 @@ export class InMemoryRedisServer {
       return undefined;
     }
     return entry;
+  }
+
+  #getZSetEntry(key: string): StoredZSetEntry | undefined {
+    const entry = this.#zsets.get(key);
+    if (entry === undefined) {
+      return undefined;
+    }
+    if (this.#isExpired(entry.expiresAtMs)) {
+      this.#zsets.delete(key);
+      return undefined;
+    }
+    return entry;
+  }
+
+  #zadd(key: string, score: number, member: string): void {
+    let entry = this.#getZSetEntry(key);
+    if (entry === undefined) {
+      entry = { expiresAtMs: undefined, members: new Map() };
+      this.#zsets.set(key, entry);
+    }
+    entry.members.set(member, score);
+  }
+
+  #zrem(key: string, member: string): number {
+    const entry = this.#getZSetEntry(key);
+    if (entry === undefined) {
+      return 0;
+    }
+    return entry.members.delete(member) ? 1 : 0;
+  }
+
+  #zcard(key: string): number {
+    return this.#getZSetEntry(key)?.members.size ?? 0;
+  }
+
+  #zsorted(key: string): [string, number][] {
+    const entry = this.#getZSetEntry(key);
+    if (entry === undefined) {
+      return [];
+    }
+    return [...entry.members.entries()].sort((a, b) =>
+      a[1] !== b[1] ? a[1] - b[1] : a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0,
+    );
+  }
+
+  #zrangebyscore(key: string, maxScore: number, limit?: number): string[] {
+    const out: string[] = [];
+    for (const [member, score] of this.#zsorted(key)) {
+      if (score <= maxScore) {
+        out.push(member);
+        if (limit !== undefined && out.length >= limit) {
+          break;
+        }
+      }
+    }
+    return out;
+  }
+
+  #zpopmin(key: string, count = 1): [string, number][] {
+    const entry = this.#getZSetEntry(key);
+    if (entry === undefined || entry.members.size === 0) {
+      return [];
+    }
+    const sorted = this.#zsorted(key).slice(0, count);
+    for (const [member] of sorted) {
+      entry.members.delete(member);
+    }
+    return sorted;
+  }
+
+  #zcount(key: string, maxScore: number): number {
+    let count = 0;
+    const entry = this.#getZSetEntry(key);
+    if (entry === undefined) {
+      return 0;
+    }
+    for (const score of entry.members.values()) {
+      if (score <= maxScore) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  #computeReadyScore(priority: number, seq: number): number {
+    const clamped = Math.max(-999, Math.min(999, Math.trunc(priority)));
+    return (999 - clamped) * 1_000_000_000_000 + (seq % 1_000_000_000_000);
   }
 
   get(key: string): string | null {
@@ -99,6 +193,7 @@ export class InMemoryRedisServer {
     }
 
     this.#sets.delete(key);
+    this.#zsets.delete(key);
     this.#strings.set(key, {
       expiresAtMs: px !== undefined ? this.#clock() + Math.max(1, Math.trunc(px)) : undefined,
       value,
@@ -115,6 +210,9 @@ export class InMemoryRedisServer {
       } else if (this.#getSetEntry(key) !== undefined) {
         this.#sets.delete(key);
         removed += 1;
+      } else if (this.#getZSetEntry(key) !== undefined) {
+        this.#zsets.delete(key);
+        removed += 1;
       }
     }
     return removed;
@@ -123,7 +221,11 @@ export class InMemoryRedisServer {
   exists(...keys: string[]): number {
     let count = 0;
     for (const key of keys) {
-      if (this.#getStringEntry(key) !== undefined || this.#getSetEntry(key) !== undefined) {
+      if (
+        this.#getStringEntry(key) !== undefined ||
+        this.#getSetEntry(key) !== undefined ||
+        this.#getZSetEntry(key) !== undefined
+      ) {
         count += 1;
       }
     }
@@ -464,7 +566,7 @@ export class InMemoryRedisServer {
     }
 
     // 8. SessionStore touch Lua
-    if (script.includes("rec.updatedAtMs")) {
+    if (script.includes("rec.updatedAtMs") && script.includes("rec.expiresAtMs")) {
       const sessionKey = keys[0] ?? "";
       const userSetKey = keys[1] ?? "";
       const updatedAtMs = Number(argv[0]);
@@ -506,6 +608,550 @@ export class InMemoryRedisServer {
         this.set(key, payload);
       }
       return effective;
+    }
+
+    // 10. Queue Enqueue Lua
+    if (script.includes("-- ROVIX_QUEUE_ENQUEUE")) {
+      const seqKey = keys[0] ?? "";
+      const readyKey = keys[1] ?? "";
+      const delayedKey = keys[2] ?? "";
+      const jobKey = keys[3] ?? "";
+      const idemKey = keys[4] ?? "";
+      const jobId = argv[0] ?? "";
+      const jobJson = argv[1] ?? "";
+      const priority = Number(argv[2] ?? 0);
+      const scheduledForMs = Number(argv[3]);
+      const nowMs = Number(argv[4]);
+      const idempotencyKey = argv[5] ?? "";
+      const idemTtlMs = Number(argv[6] ?? 86_400_000);
+      const jobPrefix = argv[7] ?? "";
+
+      if (idempotencyKey !== "") {
+        const existingId = this.get(idemKey);
+        if (existingId !== null) {
+          const existingRaw = this.get(`${jobPrefix}${existingId}`);
+          if (existingRaw !== null) {
+            const existingRec = JSON.parse(existingRaw) as Record<string, unknown>;
+            if (existingRec["status"] !== "cancelled") {
+              return ["deduplicated", existingRaw];
+            }
+          }
+        }
+      }
+
+      const seq = this.incr(seqKey);
+      this.set(jobKey, jobJson);
+      if (idempotencyKey !== "") {
+        this.set(idemKey, jobId, "PX", Math.max(1000, idemTtlMs));
+      }
+      if (scheduledForMs > nowMs) {
+        this.#zadd(delayedKey, scheduledForMs, jobId);
+      } else {
+        this.#zadd(readyKey, this.#computeReadyScore(priority, seq), jobId);
+      }
+      return ["enqueued", jobJson];
+    }
+
+    // 11. Queue Reserve Lua
+    if (script.includes("-- ROVIX_QUEUE_RESERVE")) {
+      const delayedKey = keys[0] ?? "";
+      const readyKey = keys[1] ?? "";
+      const activeKey = keys[2] ?? "";
+      const seqKey = keys[3] ?? "";
+      const workerId = argv[0] ?? "";
+      const leaseDurationMs = Math.max(100, Number(argv[1]));
+      const nowMs = Number(argv[2]);
+      const jobPrefix = argv[3] ?? "";
+      const promoteBatch = Number(argv[4] ?? 50);
+
+      const dueIds = this.#zrangebyscore(delayedKey, nowMs, promoteBatch);
+      for (const id of dueIds) {
+        this.#zrem(delayedKey, id);
+        const raw = this.get(`${jobPrefix}${id}`);
+        if (raw !== null) {
+          const rec = JSON.parse(raw) as Record<string, unknown>;
+          if (rec["status"] === "delayed") {
+            rec["status"] = "waiting";
+            rec["updatedAtMs"] = nowMs;
+            this.set(`${jobPrefix}${id}`, JSON.stringify(rec));
+            const seq = this.incr(seqKey);
+            this.#zadd(readyKey, this.#computeReadyScore(Number(rec["priority"] ?? 0), seq), id);
+          }
+        }
+      }
+
+      for (let i = 0; i < 16; i += 1) {
+        const popped = this.#zpopmin(readyKey, 1);
+        if (popped.length === 0) {
+          return false;
+        }
+        const id = popped[0]?.[0];
+        if (id === undefined) {
+          return false;
+        }
+        const raw = this.get(`${jobPrefix}${id}`);
+        if (raw !== null) {
+          const rec = JSON.parse(raw) as Record<string, unknown>;
+          if (rec["status"] === "waiting") {
+            rec["status"] = "active";
+            rec["attempts"] = Number(rec["attempts"] ?? 0) + 1;
+            rec["startedAtMs"] = nowMs;
+            rec["updatedAtMs"] = nowMs;
+            rec["leaseOwner"] = workerId;
+            rec["leaseExpiresAtMs"] = nowMs + leaseDurationMs;
+            const nextJson = JSON.stringify(rec);
+            this.set(`${jobPrefix}${id}`, nextJson);
+            this.#zadd(activeKey, Number(rec["leaseExpiresAtMs"]), id);
+            return nextJson;
+          }
+        }
+      }
+      return false;
+    }
+
+    // 12. Queue Ack Lua
+    if (script.includes("-- ROVIX_QUEUE_ACK")) {
+      const activeKey = keys[0] ?? "";
+      const completedKey = keys[1] ?? "";
+      const jobKey = keys[2] ?? "";
+      const workerId = argv[0] ?? "";
+      const nowMs = Number(argv[1]);
+      const resultJson = argv[2] ?? "";
+      const hasResult = argv[3] === "1";
+      const completedTtlMs = Number(argv[4] ?? 0);
+      const maxCompleted = Number(argv[5] ?? 0);
+      const jobPrefix = argv[6] ?? "";
+
+      const raw = this.get(jobKey);
+      if (raw === null) {
+        return false;
+      }
+      const rec = JSON.parse(raw) as Record<string, unknown>;
+      if (rec["status"] !== "active" || rec["leaseOwner"] !== workerId) {
+        return false;
+      }
+      const id = String(rec["id"]);
+      this.#zrem(activeKey, id);
+      rec["status"] = "completed";
+      rec["completedAtMs"] = nowMs;
+      rec["updatedAtMs"] = nowMs;
+      delete rec["leaseOwner"];
+      delete rec["leaseExpiresAtMs"];
+      if (hasResult) {
+        rec["result"] = JSON.parse(resultJson) as unknown;
+      }
+      const nextJson = JSON.stringify(rec);
+      if (completedTtlMs > 0) {
+        this.set(jobKey, nextJson, "PX", completedTtlMs);
+      } else {
+        this.set(jobKey, nextJson);
+      }
+      this.#zadd(completedKey, nowMs, id);
+      if (maxCompleted > 0) {
+        const count = this.#zcard(completedKey);
+        if (count > maxCompleted) {
+          const excess = this.#zpopmin(completedKey, count - maxCompleted);
+          for (const [oldId] of excess) {
+            this.del(`${jobPrefix}${oldId}`);
+          }
+        }
+      }
+      return nextJson;
+    }
+
+    // 13. Queue Retry Lua
+    if (script.includes("-- ROVIX_QUEUE_RETRY") && !script.includes("-- ROVIX_QUEUE_RETRY_DLQ")) {
+      const activeKey = keys[0] ?? "";
+      const delayedKey = keys[1] ?? "";
+      const readyKey = keys[2] ?? "";
+      const seqKey = keys[3] ?? "";
+      const jobKey = keys[4] ?? "";
+      const workerId = argv[0] ?? "";
+      const nowMs = Number(argv[1]);
+      const nextRunAtMs = Number(argv[2]);
+      const errorJson = argv[3] ?? "{}";
+      const attemptJson = argv[4] ?? "{}";
+
+      const raw = this.get(jobKey);
+      if (raw === null) {
+        return false;
+      }
+      const rec = JSON.parse(raw) as Record<string, unknown>;
+      if (rec["status"] !== "active" || rec["leaseOwner"] !== workerId) {
+        return false;
+      }
+      const id = String(rec["id"]);
+      this.#zrem(activeKey, id);
+      const history = Array.isArray(rec["attemptHistory"])
+        ? (rec["attemptHistory"] as unknown[]).slice(-19)
+        : [];
+      history.push(JSON.parse(attemptJson) as unknown);
+      rec["attemptHistory"] = history;
+      rec["error"] = JSON.parse(errorJson) as unknown;
+      rec["failedAtMs"] = nowMs;
+      delete rec["leaseOwner"];
+      delete rec["leaseExpiresAtMs"];
+      rec["scheduledForMs"] = nextRunAtMs;
+      rec["updatedAtMs"] = nowMs;
+
+      if (nextRunAtMs > nowMs) {
+        rec["status"] = "delayed";
+        const nextJson = JSON.stringify(rec);
+        this.set(jobKey, nextJson);
+        this.#zadd(delayedKey, nextRunAtMs, id);
+        return nextJson;
+      }
+      rec["status"] = "waiting";
+      const nextJson = JSON.stringify(rec);
+      this.set(jobKey, nextJson);
+      const seq = this.incr(seqKey);
+      this.#zadd(readyKey, this.#computeReadyScore(Number(rec["priority"] ?? 0), seq), id);
+      return nextJson;
+    }
+
+    // 14. Queue Dead Letter Lua
+    if (script.includes("-- ROVIX_QUEUE_DEAD_LETTER")) {
+      const activeKey = keys[0] ?? "";
+      const dlqKey = keys[1] ?? "";
+      const jobKey = keys[2] ?? "";
+      const workerId = argv[0] ?? "";
+      const nowMs = Number(argv[1]);
+      const errorJson = argv[2] ?? "{}";
+      const attemptJson = argv[3] ?? "{}";
+      const dlqTtlMs = Number(argv[4] ?? 0);
+      const maxDlq = Number(argv[5] ?? 0);
+      const jobPrefix = argv[6] ?? "";
+
+      const raw = this.get(jobKey);
+      if (raw === null) {
+        return false;
+      }
+      const rec = JSON.parse(raw) as Record<string, unknown>;
+      if (rec["status"] !== "active" || rec["leaseOwner"] !== workerId) {
+        return false;
+      }
+      const id = String(rec["id"]);
+      this.#zrem(activeKey, id);
+      const history = Array.isArray(rec["attemptHistory"])
+        ? (rec["attemptHistory"] as unknown[]).slice(-19)
+        : [];
+      history.push(JSON.parse(attemptJson) as unknown);
+      rec["attemptHistory"] = history;
+      rec["error"] = JSON.parse(errorJson) as unknown;
+      rec["failedAtMs"] = nowMs;
+      delete rec["leaseOwner"];
+      delete rec["leaseExpiresAtMs"];
+      rec["status"] = "dead_letter";
+      rec["updatedAtMs"] = nowMs;
+
+      const nextJson = JSON.stringify(rec);
+      if (dlqTtlMs > 0) {
+        this.set(jobKey, nextJson, "PX", dlqTtlMs);
+      } else {
+        this.set(jobKey, nextJson);
+      }
+      this.#zadd(dlqKey, nowMs, id);
+      if (maxDlq > 0) {
+        const count = this.#zcard(dlqKey);
+        if (count > maxDlq) {
+          const excess = this.#zpopmin(dlqKey, count - maxDlq);
+          for (const [oldId] of excess) {
+            this.del(`${jobPrefix}${oldId}`);
+          }
+        }
+      }
+      return nextJson;
+    }
+
+    // 15. Queue Release Lua
+    if (script.includes("-- ROVIX_QUEUE_RELEASE")) {
+      const activeKey = keys[0] ?? "";
+      const delayedKey = keys[1] ?? "";
+      const readyKey = keys[2] ?? "";
+      const seqKey = keys[3] ?? "";
+      const jobKey = keys[4] ?? "";
+      const workerId = argv[0] ?? "";
+      const nowMs = Number(argv[1]);
+      const nextRunAtMs = Number(argv[2]);
+
+      const raw = this.get(jobKey);
+      if (raw === null) {
+        return false;
+      }
+      const rec = JSON.parse(raw) as Record<string, unknown>;
+      if (rec["status"] !== "active" || rec["leaseOwner"] !== workerId) {
+        return false;
+      }
+      const id = String(rec["id"]);
+      this.#zrem(activeKey, id);
+      rec["attempts"] = Math.max(0, Number(rec["attempts"] ?? 1) - 1);
+      delete rec["leaseOwner"];
+      delete rec["leaseExpiresAtMs"];
+      rec["scheduledForMs"] = nextRunAtMs;
+      rec["updatedAtMs"] = nowMs;
+      if (nextRunAtMs > nowMs) {
+        rec["status"] = "delayed";
+        const nextJson = JSON.stringify(rec);
+        this.set(jobKey, nextJson);
+        this.#zadd(delayedKey, nextRunAtMs, id);
+        return nextJson;
+      }
+      rec["status"] = "waiting";
+      const nextJson = JSON.stringify(rec);
+      this.set(jobKey, nextJson);
+      const seq = this.incr(seqKey);
+      this.#zadd(readyKey, this.#computeReadyScore(Number(rec["priority"] ?? 0), seq), id);
+      return nextJson;
+    }
+
+    // 16. Queue Renew Lease Lua
+    if (script.includes("-- ROVIX_QUEUE_RENEW_LEASE")) {
+      const activeKey = keys[0] ?? "";
+      const jobKey = keys[1] ?? "";
+      const workerId = argv[0] ?? "";
+      const nowMs = Number(argv[1]);
+      const leaseDurationMs = Math.max(100, Number(argv[2]));
+
+      const raw = this.get(jobKey);
+      if (raw === null) {
+        return 0;
+      }
+      const rec = JSON.parse(raw) as Record<string, unknown>;
+      if (
+        rec["status"] !== "active" ||
+        rec["leaseOwner"] !== workerId ||
+        rec["cancellationRequested"] === true
+      ) {
+        return 0;
+      }
+      const exp = nowMs + leaseDurationMs;
+      rec["leaseExpiresAtMs"] = exp;
+      rec["updatedAtMs"] = nowMs;
+      this.set(jobKey, JSON.stringify(rec));
+      this.#zadd(activeKey, exp, String(rec["id"]));
+      return 1;
+    }
+
+    // 17. Queue Recover Abandoned Lua
+    if (script.includes("-- ROVIX_QUEUE_RECOVER_ABANDONED")) {
+      const activeKey = keys[0] ?? "";
+      const readyKey = keys[1] ?? "";
+      const dlqKey = keys[2] ?? "";
+      const seqKey = keys[3] ?? "";
+      const nowMs = Number(argv[0]);
+      const limit = Number(argv[1] ?? 100);
+      const jobPrefix = argv[2] ?? "";
+      const dlqTtlMs = Number(argv[3] ?? 0);
+
+      const expiredIds = this.#zrangebyscore(activeKey, nowMs, limit);
+      const recovered: string[] = [];
+
+      for (const id of expiredIds) {
+        this.#zrem(activeKey, id);
+        const raw = this.get(`${jobPrefix}${id}`);
+        if (raw !== null) {
+          const rec = JSON.parse(raw) as Record<string, unknown>;
+          if (rec["status"] === "active") {
+            delete rec["leaseOwner"];
+            delete rec["leaseExpiresAtMs"];
+            rec["updatedAtMs"] = nowMs;
+            if (Number(rec["attempts"] ?? 0) < Number(rec["maxAttempts"] ?? 1)) {
+              rec["status"] = "waiting";
+              rec["scheduledForMs"] = nowMs;
+              const nextJson = JSON.stringify(rec);
+              this.set(`${jobPrefix}${id}`, nextJson);
+              const seq = this.incr(seqKey);
+              this.#zadd(readyKey, this.#computeReadyScore(Number(rec["priority"] ?? 0), seq), id);
+              recovered.push(nextJson);
+            } else {
+              rec["status"] = "dead_letter";
+              rec["failedAtMs"] = nowMs;
+              rec["error"] = {
+                code: "ROVIX_JOB_LEASE_EXPIRED",
+                message: "Worker lease expired after maximum attempts.",
+                name: "JobLeaseExpiredError",
+                occurredAtMs: nowMs,
+                retryable: false,
+              };
+              const nextJson = JSON.stringify(rec);
+              if (dlqTtlMs > 0) {
+                this.set(`${jobPrefix}${id}`, nextJson, "PX", dlqTtlMs);
+              } else {
+                this.set(`${jobPrefix}${id}`, nextJson);
+              }
+              this.#zadd(dlqKey, nowMs, id);
+              recovered.push(nextJson);
+            }
+          }
+        }
+      }
+      return recovered;
+    }
+
+    // 18. Queue Cancel Lua
+    if (script.includes("-- ROVIX_QUEUE_CANCEL")) {
+      const readyKey = keys[0] ?? "";
+      const delayedKey = keys[1] ?? "";
+      const cancelledKey = keys[2] ?? "";
+      const jobKey = keys[3] ?? "";
+      const nowMs = Number(argv[0]);
+      const reason = argv[1] ?? "";
+      const cancelledTtlMs = Number(argv[2] ?? 0);
+
+      const raw = this.get(jobKey);
+      if (raw === null) {
+        return false;
+      }
+      const rec = JSON.parse(raw) as Record<string, unknown>;
+      if (
+        rec["status"] === "completed" ||
+        rec["status"] === "dead_letter" ||
+        rec["status"] === "cancelled"
+      ) {
+        return raw;
+      }
+      const meta =
+        rec["metadata"] !== null && typeof rec["metadata"] === "object"
+          ? (rec["metadata"] as Record<string, unknown>)
+          : {};
+      if (reason !== "") {
+        meta["cancellationReason"] = reason;
+      }
+      rec["metadata"] = meta;
+      rec["cancellationRequested"] = true;
+      rec["updatedAtMs"] = nowMs;
+      if (rec["status"] === "active") {
+        const nextJson = JSON.stringify(rec);
+        this.set(jobKey, nextJson);
+        return nextJson;
+      }
+      const id = String(rec["id"]);
+      this.#zrem(readyKey, id);
+      this.#zrem(delayedKey, id);
+      rec["status"] = "cancelled";
+      rec["cancelledAtMs"] = nowMs;
+      const nextJson = JSON.stringify(rec);
+      if (cancelledTtlMs > 0) {
+        this.set(jobKey, nextJson, "PX", cancelledTtlMs);
+      } else {
+        this.set(jobKey, nextJson);
+      }
+      this.#zadd(cancelledKey, nowMs, id);
+      return nextJson;
+    }
+
+    // 19. Queue Update Progress Lua
+    if (script.includes("-- ROVIX_QUEUE_UPDATE_PROGRESS")) {
+      const jobKey = keys[0] ?? "";
+      const workerId = argv[0] ?? "";
+      const progressJson = argv[1] ?? "{}";
+      const updatedAtMs = Number(argv[2]);
+
+      const raw = this.get(jobKey);
+      if (raw === null) {
+        return 0;
+      }
+      const rec = JSON.parse(raw) as Record<string, unknown>;
+      if (rec["status"] !== "active" || rec["leaseOwner"] !== workerId) {
+        return 0;
+      }
+      rec["progress"] = JSON.parse(progressJson) as unknown;
+      rec["updatedAtMs"] = updatedAtMs;
+      this.set(jobKey, JSON.stringify(rec));
+      return 1;
+    }
+
+    // 20. Queue Retry DLQ Lua
+    if (script.includes("-- ROVIX_QUEUE_RETRY_DLQ")) {
+      const dlqKey = keys[0] ?? "";
+      const readyKey = keys[1] ?? "";
+      const seqKey = keys[2] ?? "";
+      const jobKey = keys[3] ?? "";
+      const nowMs = Number(argv[0]);
+
+      const raw = this.get(jobKey);
+      if (raw === null) {
+        return false;
+      }
+      const rec = JSON.parse(raw) as Record<string, unknown>;
+      if (rec["status"] !== "dead_letter") {
+        return false;
+      }
+      const id = String(rec["id"]);
+      this.#zrem(dlqKey, id);
+      rec["status"] = "waiting";
+      rec["attempts"] = 0;
+      delete rec["error"];
+      delete rec["failedAtMs"];
+      delete rec["leaseOwner"];
+      delete rec["leaseExpiresAtMs"];
+      rec["scheduledForMs"] = nowMs;
+      rec["updatedAtMs"] = nowMs;
+      const nextJson = JSON.stringify(rec);
+      this.set(jobKey, nextJson);
+      const seq = this.incr(seqKey);
+      this.#zadd(readyKey, this.#computeReadyScore(Number(rec["priority"] ?? 0), seq), id);
+      return nextJson;
+    }
+
+    // 21. Queue Stats Lua
+    if (script.includes("-- ROVIX_QUEUE_STATS")) {
+      const readyKey = keys[0] ?? "";
+      const delayedKey = keys[1] ?? "";
+      const activeKey = keys[2] ?? "";
+      const completedKey = keys[3] ?? "";
+      const dlqKey = keys[4] ?? "";
+      const cancelledKey = keys[5] ?? "";
+      const nowMs = Number(argv[0]);
+
+      const dueDelayed = this.#zcount(delayedKey, nowMs);
+      const waiting = this.#zcard(readyKey) + dueDelayed;
+      const delayed = Math.max(0, this.#zcard(delayedKey) - dueDelayed);
+      return [
+        waiting,
+        delayed,
+        this.#zcard(activeKey),
+        this.#zcard(completedKey),
+        this.#zcard(dlqKey),
+        this.#zcard(cancelledKey),
+      ];
+    }
+
+    // 22. Queue List Lua
+    if (script.includes("-- ROVIX_QUEUE_LIST")) {
+      const jobPrefix = argv[0] ?? "";
+      const offset = Math.max(0, Number(argv[1] ?? 0));
+      const limit = Math.max(1, Number(argv[2] ?? 100));
+      const collected: string[] = [];
+      for (const k of keys) {
+        for (const [id] of this.#zsorted(k)) {
+          const raw = this.get(`${jobPrefix}${id}`);
+          if (raw !== null) {
+            collected.push(raw);
+          }
+        }
+      }
+      return collected.slice(offset, offset + limit);
+    }
+
+    // 23. Queue Purge DLQ Lua
+    if (script.includes("-- ROVIX_QUEUE_PURGE_DLQ")) {
+      const dlqKey = keys[0] ?? "";
+      const jobPrefix = argv[0] ?? "";
+      const targetJobId = argv[1] ?? "";
+      if (targetJobId !== "") {
+        const removed = this.#zrem(dlqKey, targetJobId);
+        if (removed > 0) {
+          this.del(`${jobPrefix}${targetJobId}`);
+        }
+        return removed;
+      }
+      const items = this.#zsorted(dlqKey);
+      for (const [id] of items) {
+        this.del(`${jobPrefix}${id}`);
+      }
+      this.#zsets.delete(dlqKey);
+      return items.length;
     }
 
     throw new Error("Unsupported Lua script in InMemoryRedisServer.");

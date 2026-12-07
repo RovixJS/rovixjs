@@ -1,0 +1,28 @@
+{
+  "name": "phase16-jobs-integration",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Real-world multi-instance background jobs, distributed queues, cron scheduling, and SSE streaming fixture (Phase 16)",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@rovixjs/core": "^0.1.2",
+    "@rovixjs/http": "^0.1.2",
+    "@rovixjs/jobs": "^0.1.2",
+    "@rovixjs/logger-pino": "^0.1.2",
+    "@rovixjs/node": "^0.1.2",
+    "@rovixjs/observability": "^0.1.2",
+    "@rovixjs/router": "^0.1.2",
+    "@rovixjs/storage-redis": "^0.1.2",
+    "@rovixjs/stream": "^0.1.2"
+  },
+  "devDependencies": {
+    "@rovixjs/testing": "^0.1.2",
+    "@types/node": "^24.0.0",
+    "pino": "^9.6.0",
+    "typescript": "^6.0.0"
+  }
+}

@@ -24,6 +24,8 @@
     { "path": "./packages/cache" },
     { "path": "./packages/storage-redis" },
     { "path": "./packages/storage-postgres" },
-    { "path": "./packages/telemetry-opentelemetry" }
+    { "path": "./packages/telemetry-opentelemetry" },
+    { "path": "./packages/jobs" },
+    { "path": "./packages/stream" }
   ]
 }

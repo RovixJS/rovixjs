@@ -320,6 +320,12 @@ importers:
 
   packages/http: {}
 
+  packages/jobs:
+    dependencies:
+      '@rovixjs/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/logger-pino:
     dependencies:
       '@rovixjs/core':
@@ -410,9 +416,25 @@ importers:
       '@rovixjs/cache':
         specifier: workspace:*
         version: link:../cache
+      '@rovixjs/jobs':
+        specifier: workspace:*
+        version: link:../jobs
       '@rovixjs/security':
         specifier: workspace:*
         version: link:../security
+
+  packages/stream:
+    dependencies:
+      '@rovixjs/core':
+        specifier: workspace:*
+        version: link:../core
+      '@rovixjs/http':
+        specifier: workspace:*
+        version: link:../http
+    devDependencies:
+      '@rovixjs/jobs':
+        specifier: workspace:*
+        version: link:../jobs
 
   packages/telemetry-opentelemetry:
     dependencies:
@@ -488,6 +510,9 @@ importers:
       '@rovixjs/http':
         specifier: workspace:*
         version: link:../../packages/http
+      '@rovixjs/jobs':
+        specifier: workspace:*
+        version: link:../../packages/jobs
       '@rovixjs/logger-pino':
         specifier: workspace:*
         version: link:../../packages/logger-pino
@@ -509,6 +534,9 @@ importers:
       '@rovixjs/storage-redis':
         specifier: workspace:*
         version: link:../../packages/storage-redis
+      '@rovixjs/stream':
+        specifier: workspace:*
+        version: link:../../packages/stream
       '@rovixjs/telemetry-opentelemetry':
         specifier: workspace:*
         version: link:../../packages/telemetry-opentelemetry

@@ -58,7 +58,7 @@ await manager.shutdown();
 - **Middleware & Manager**: `observability`, `createObservabilityManager`, `attachObservability`, `createObservabilityFeature`, tokens (`OBSERVABILITY_TOKEN`, `TRACER_TOKEN`, `METRICS_TOKEN`, `HEALTH_REGISTRY_TOKEN`, `INFRASTRUCTURE_METRICS_TOKEN`).
 - **Tracing & Context**: `Tracer` (`startSpan`, `startActiveSpan`), `SpanImpl`, `traceOperation`, `getActiveSpan`, `getTraceContext`, `getTracer`, `getMetricsRegistry`, `enableAsyncLocalStorage`, `disableAsyncLocalStorage`, `runWithSpan`, `getCurrentSpan`, `getCurrentTraceContext`.
 - **Samplers, Processors & Exporters**: `AlwaysOnSampler`, `AlwaysOffSampler`, `ParentBasedSampler`, `TraceIdRatioBasedSampler`, `SimpleSpanProcessor`, `BatchSpanProcessor`, `InMemorySpanExporter`, `ConsoleSpanExporter`, `InMemoryMetricExporter`, `ConsoleMetricExporter`, `OtlpHttpSpanExporter`, `OtlpHttpMetricExporter`, `PeriodicMetricReader`.
-- **Metrics, Health & Prometheus**: `MetricsRegistry`, `createInfrastructureMetrics`, `formatPrometheus`, `createPrometheusMetricsHandler`, `HealthCheckRegistry`, `createHealthRegistry`, `createHealthCheck`, `createLivenessHandler`, `createReadinessHandler`.
+- **Metrics, Health & Prometheus**: `MetricsRegistry`, `createInfrastructureMetrics`, `createWorkloadMetrics`, `createJobTelemetryHooks`, `createStreamTelemetryHooks`, `formatPrometheus`, `createPrometheusMetricsHandler`, `HealthCheckRegistry`, `createHealthRegistry`, `createHealthCheck`, `createLivenessHandler`, `createReadinessHandler`.
 - **W3C & Redaction**: `parseTraceParent`, `parseTraceState`, `serializeTraceParent`, `createRootTraceContext`, `sanitizeUrl`, `sanitizeHeaders`, `sanitizeQueryString`, `sanitizeSpanAttributes`, `redactSecretsInString`.
 
 ---

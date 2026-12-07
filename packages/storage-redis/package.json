@@ -61,6 +61,7 @@
     "@rovixjs/auth-jwt": "workspace:*",
     "@rovixjs/auth-session": "workspace:*",
     "@rovixjs/cache": "workspace:*",
+    "@rovixjs/jobs": "workspace:*",
     "@rovixjs/security": "workspace:*"
   },
   "peerDependencies": {
@@ -68,6 +69,7 @@
     "@rovixjs/auth-jwt": ">=0.1.2",
     "@rovixjs/auth-session": ">=0.1.2",
     "@rovixjs/cache": ">=0.1.2",
+    "@rovixjs/jobs": ">=0.1.2",
     "@rovixjs/security": ">=0.1.2",
     "ioredis": ">=5.0.0"
   },
@@ -82,6 +84,9 @@
       "optional": true
     },
     "@rovixjs/cache": {
+      "optional": true
+    },
+    "@rovixjs/jobs": {
       "optional": true
     },
     "@rovixjs/security": {

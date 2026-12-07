@@ -28,6 +28,8 @@
     "@rovixjs/storage-redis": "workspace:*",
     "@rovixjs/storage-postgres": "workspace:*",
     "@rovixjs/telemetry-opentelemetry": "workspace:*",
+    "@rovixjs/jobs": "workspace:*",
+    "@rovixjs/stream": "workspace:*",
     "@rovixjs/testing": "workspace:*",
     "@rovixjs/cli": "workspace:*",
     "rovixjs": "workspace:*"

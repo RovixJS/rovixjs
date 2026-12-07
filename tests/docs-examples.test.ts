@@ -58,7 +58,7 @@ describe("Phase 11 Documentation Reliability & Executable Examples", () => {
     },
   );
 
-  it("keeps docs/versions.json and package READMEs synchronized with all 23 workspace packages", () => {
+  it("keeps docs/versions.json and package READMEs synchronized with all 25 workspace packages", () => {
     const versionsRaw = readFileSync(join(workspaceRoot, "docs", "versions.json"), "utf8");
     const versions = JSON.parse(versionsRaw) as {
       readonly currentVersion: string;
@@ -68,7 +68,7 @@ describe("Phase 11 Documentation Reliability & Executable Examples", () => {
     expect(versions.currentVersion).toBe("0.1.2");
 
     const pkgDirs = readdirSync(join(workspaceRoot, "packages")).sort();
-    expect(pkgDirs.length).toBe(23);
+    expect(pkgDirs.length).toBe(25);
 
     for (const pkgDir of pkgDirs) {
       const pkgJsonPath = join(workspaceRoot, "packages", pkgDir, "package.json");

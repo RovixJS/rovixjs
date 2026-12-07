@@ -10,6 +10,8 @@ import type {
   DistributedLockManager,
   StorageHealthCheck,
 } from "./contracts.js";
+import type { RedisQueueStore } from "./jobs/redis-queue-store.js";
+import type { RedisSchedulerStore } from "./jobs/redis-scheduler-store.js";
 import type { RedisDistributedRateLimitStore } from "./rate-limit-store.js";
 
 const managerTokens = new Map<string, Token<RedisManager>>();
@@ -41,3 +43,7 @@ export const REDIS_SESSION_STORE_TOKEN: Token<RedisSessionStore> =
   createToken<RedisSessionStore>("redis.sessionStore");
 export const REDIS_REVOCATION_STORE_TOKEN: Token<RedisRevocationStore> =
   createToken<RedisRevocationStore>("redis.revocationStore");
+export const REDIS_QUEUE_STORE_TOKEN: Token<RedisQueueStore> =
+  createToken<RedisQueueStore>("redis.queueStore");
+export const REDIS_SCHEDULER_STORE_TOKEN: Token<RedisSchedulerStore> =
+  createToken<RedisSchedulerStore>("redis.schedulerStore");

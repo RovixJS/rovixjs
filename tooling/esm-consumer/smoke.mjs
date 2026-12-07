@@ -19,6 +19,8 @@ const packageNames = [
   "@rovixjs/storage-redis",
   "@rovixjs/storage-postgres",
   "@rovixjs/telemetry-opentelemetry",
+  "@rovixjs/jobs",
+  "@rovixjs/stream",
   "@rovixjs/testing",
   "@rovixjs/cli",
   "rovixjs",

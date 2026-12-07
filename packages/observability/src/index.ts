@@ -106,6 +106,13 @@ export {
 } from "./instrumentation.js";
 
 export {
+  createJobTelemetryHooks,
+  createStreamTelemetryHooks,
+  createWorkloadMetrics,
+  type WorkloadMetrics,
+} from "./workload.js";
+
+export {
   createHealthCheck,
   createHealthRegistry,
   createLivenessHandler,

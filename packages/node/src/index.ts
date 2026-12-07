@@ -556,6 +556,131 @@ function writeResponse(response: ServerResponse, result: HttpResponse): void {
   response.end(result.body);
 }
 
+function waitForStreamDrain(response: ServerResponse, signal: AbortSignal): Promise<boolean> {
+  if (signal.aborted || response.destroyed || response.writableEnded) {
+    return Promise.resolve(false);
+  }
+
+  return new Promise<boolean>((resolve) => {
+    const cleanup = (): void => {
+      response.off("drain", onDrain);
+      response.off("close", onStop);
+      response.off("error", onStop);
+      signal.removeEventListener("abort", onStop);
+    };
+    const onDrain = (): void => {
+      cleanup();
+      resolve(true);
+    };
+    const onStop = (): void => {
+      cleanup();
+      resolve(false);
+    };
+
+    response.once("drain", onDrain);
+    response.once("close", onStop);
+    response.once("error", onStop);
+    signal.addEventListener("abort", onStop, { once: true });
+  });
+}
+
+async function writeStreamResponse(
+  response: ServerResponse,
+  result: HttpResponse,
+  signal: AbortSignal,
+  notifyError: (cause: unknown) => void,
+): Promise<void> {
+  if (!Number.isInteger(result.statusCode) || result.statusCode < 100 || result.statusCode > 999) {
+    throw new HttpResponseError(
+      "HTTP response statusCode must be an integer from 100 through 999.",
+    );
+  }
+
+  response.statusCode = result.statusCode;
+
+  const headers = result.headers;
+  if (headers !== undefined) {
+    for (const name in headers) {
+      if (Object.hasOwn(headers, name)) {
+        const value = headers[name];
+        if (value !== undefined) {
+          setResponseHeader(response, name, value);
+        }
+      }
+    }
+  }
+
+  if (typeof response.flushHeaders === "function") {
+    response.flushHeaders();
+  }
+
+  const stream = result.stream;
+  if (stream === undefined) {
+    response.end(result.body);
+    return;
+  }
+
+  const iterator = stream[Symbol.asyncIterator]();
+  const ABORTED = Symbol("stream-aborted");
+
+  let onAbortCleanup: (() => void) | undefined;
+  const abortPromise = new Promise<typeof ABORTED>((resolve) => {
+    if (signal.aborted || response.destroyed || response.writableEnded) {
+      resolve(ABORTED);
+      return;
+    }
+    const finish = (): void => {
+      onAbortCleanup?.();
+      resolve(ABORTED);
+    };
+    onAbortCleanup = (): void => {
+      signal.removeEventListener("abort", finish);
+      response.off("close", finish);
+      response.off("error", finish);
+    };
+    signal.addEventListener("abort", finish, { once: true });
+    response.once("close", finish);
+    response.once("error", finish);
+  });
+
+  try {
+    const isClosed = (): boolean => signal.aborted || response.destroyed || response.writableEnded;
+
+    while (!isClosed()) {
+      const nextResult = await Promise.race([iterator.next(), abortPromise]);
+      if (nextResult === ABORTED) {
+        break;
+      }
+      if (nextResult.done === true) {
+        break;
+      }
+      if (isClosed()) {
+        break;
+      }
+
+      const canContinue = response.write(nextResult.value);
+      if (!canContinue) {
+        const drained = await waitForStreamDrain(response, signal);
+        if (!drained) {
+          break;
+        }
+      }
+    }
+  } catch (cause) {
+    notifyError(cause);
+  } finally {
+    onAbortCleanup?.();
+    try {
+      await iterator.return?.();
+    } catch {
+      // Ignore iterator cleanup failures during disconnect/shutdown.
+    }
+    if (!response.writableEnded && !response.destroyed) {
+      response.end();
+    }
+  }
+}
+
 class NodeHttpServerImplementation implements NodeHttpServerAdapter {
   #configuration: HttpServerConfiguration;
   readonly #handleRequestError: NodeHttpErrorHandler | undefined;
@@ -798,6 +923,10 @@ class NodeHttpServerImplementation implements NodeHttpServerAdapter {
         writeResponse(response, {
           statusCode: result.statusCode,
           ...(headers !== undefined ? { headers } : {}),
+        });
+      } else if (result.stream !== undefined) {
+        await writeStreamResponse(response, result, controller.signal, (cause) => {
+          this.#notifyError(cause);
         });
       } else {
         writeResponse(response, result);
@@ -1573,6 +1702,8 @@ export {
   parseQueryString,
   redirect,
   redirectResponse,
+  stream,
+  streamResponse,
   text,
   textResponse,
   type HttpResponseInit,

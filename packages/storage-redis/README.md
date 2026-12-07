@@ -57,6 +57,7 @@ await manager.close();
 - **KV & Distributed Locks**: `RedisKeyValueStore`, `RedisDistributedLock`, `REDIS_KV_STORE_TOKEN`, `REDIS_LOCK_MANAGER_TOKEN`.
 - **Cache & Rate Limiting**: `RedisCacheStore`, `RedisDistributedRateLimitStore`, `createRedisRateLimitStore`, `REDIS_CACHE_STORE_TOKEN`, `REDIS_RATE_LIMIT_STORE_TOKEN`.
 - **Authentication Stores**: `RedisRefreshTokenStore`, `RedisSessionStore`, `RedisRevocationStore`, `REDIS_REFRESH_TOKEN_STORE_TOKEN`, `REDIS_SESSION_STORE_TOKEN`, `REDIS_REVOCATION_STORE_TOKEN`.
+- **Distributed Queues & Scheduler Stores**: `RedisQueueStore`, `RedisSchedulerStore`, `REDIS_QUEUE_STORE_TOKEN`, `REDIS_SCHEDULER_STORE_TOKEN`.
 - **Redaction & Errors**: `redactRedisSecrets`, `redactRedisUrl`, `redactRedisError`, `RedisError`, `RedisConfigurationError`, `RedisConnectionError`, `RedisCommandError`, `RedisLockError`, `RedisSerializationError`.
 
 ---
@@ -67,3 +68,5 @@ await manager.close();
 - [Redis Authentication Adapters](../../docs/guides/redis-authentication.md)
 - [Distributed Rate Limiting](../../docs/guides/distributed-rate-limiting.md)
 - [Redis Caching](../../docs/guides/redis-caching.md)
+- [Queues, Workers, Retries & Dead-Letter Queues](../../docs/guides/queues-and-workers.md)
+- [Scheduled Tasks & Cron](../../docs/guides/scheduled-tasks.md)

@@ -32,6 +32,8 @@ export default defineConfig({
         import.meta.dirname,
         "packages/telemetry-opentelemetry/src/index.ts",
       ),
+      "@rovixjs/jobs": resolve(import.meta.dirname, "packages/jobs/src/index.ts"),
+      "@rovixjs/stream": resolve(import.meta.dirname, "packages/stream/src/index.ts"),
       "@rovixjs/cli": resolve(import.meta.dirname, "packages/cli/src/index.ts"),
       rovixjs: resolve(import.meta.dirname, "packages/rovixjs/src/index.ts"),
     },

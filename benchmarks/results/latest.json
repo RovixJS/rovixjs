@@ -1,10 +1,10 @@
 {
-  "timestamp": "2026-12-06T15:11:34.700Z",
+  "timestamp": "2026-12-07T15:03:34.008Z",
   "environment": {
     "nodeVersion": "v24.20.0",
     "platform": "win32",
     "arch": "x64",
-    "pid": 1328
+    "pid": 10404
   },
   "suites": {
     "http": {
@@ -13,136 +13,136 @@
         {
           "name": "Native Node.js (http.createServer)",
           "concurrency": 20,
-          "durationMs": 501,
-          "completedRequests": 1860,
+          "durationMs": 502,
+          "completedRequests": 2000,
           "errorCount": 0,
-          "requestsPerSecond": 3712.76,
+          "requestsPerSecond": 3985.45,
           "latency": {
-            "count": 1860,
-            "minMs": 2.0797,
-            "maxMs": 23.822,
-            "meanMs": 5.2786,
-            "medianMs": 4.4408,
-            "p95Ms": 9.4985,
-            "p99Ms": 23.7401,
-            "stdDevMs": 2.698
+            "count": 2000,
+            "minMs": 2.6638,
+            "maxMs": 39.9178,
+            "meanMs": 4.9786,
+            "medianMs": 4.1391,
+            "p95Ms": 7.9107,
+            "p99Ms": 21.5492,
+            "stdDevMs": 3.663
           },
           "memoryBefore": {
-            "rssBytes": 62021632,
-            "heapTotalBytes": 20996096,
-            "heapUsedBytes": 13795512,
-            "externalBytes": 4277618,
-            "arrayBuffersBytes": 229386,
-            "rssMb": 59.15,
-            "heapUsedMb": 13.16
+            "rssBytes": 62820352,
+            "heapTotalBytes": 21782528,
+            "heapUsedBytes": 15446472,
+            "externalBytes": 4279851,
+            "arrayBuffersBytes": 231619,
+            "rssMb": 59.91,
+            "heapUsedMb": 14.73
           },
           "memoryAfter": {
-            "rssBytes": 62337024,
-            "heapTotalBytes": 21520384,
-            "heapUsedBytes": 12743784,
-            "externalBytes": 4272396,
-            "arrayBuffersBytes": 224124,
-            "rssMb": 59.45,
-            "heapUsedMb": 12.15
+            "rssBytes": 64782336,
+            "heapTotalBytes": 22044672,
+            "heapUsedBytes": 13787480,
+            "externalBytes": 4280683,
+            "arrayBuffersBytes": 232411,
+            "rssMb": 61.78,
+            "heapUsedMb": 13.15
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": -1027.08,
-            "rssDeltaKb": 308
+            "heapUsedDeltaKb": -1620.11,
+            "rssDeltaKb": 1916
           },
           "cpu": {
-            "userPercent": 81.04,
-            "systemPercent": 31.34,
-            "totalPercent": 112.37
+            "userPercent": 106,
+            "systemPercent": 27.9,
+            "totalPercent": 133.9
           }
         },
         {
           "name": "RovixJS (Static Route /api/health)",
           "concurrency": 20,
-          "durationMs": 503,
-          "completedRequests": 1860,
+          "durationMs": 502,
+          "completedRequests": 1902,
           "errorCount": 0,
-          "requestsPerSecond": 3698.81,
+          "requestsPerSecond": 3791.93,
           "latency": {
-            "count": 1860,
-            "minMs": 3.5405,
-            "maxMs": 28.9972,
-            "meanMs": 5.3715,
-            "medianMs": 4.5948,
-            "p95Ms": 8.7017,
-            "p99Ms": 25.9558,
-            "stdDevMs": 3.0504
+            "count": 1902,
+            "minMs": 1.6077,
+            "maxMs": 44.1941,
+            "meanMs": 5.2406,
+            "medianMs": 4.5023,
+            "p95Ms": 7.1366,
+            "p99Ms": 32.9692,
+            "stdDevMs": 4.1832
           },
           "memoryBefore": {
-            "rssBytes": 65908736,
-            "heapTotalBytes": 22732800,
-            "heapUsedBytes": 13501128,
-            "externalBytes": 4268929,
-            "arrayBuffersBytes": 220657,
-            "rssMb": 62.86,
-            "heapUsedMb": 12.88
+            "rssBytes": 67465216,
+            "heapTotalBytes": 23519232,
+            "heapUsedBytes": 13651336,
+            "externalBytes": 4270918,
+            "arrayBuffersBytes": 222646,
+            "rssMb": 64.34,
+            "heapUsedMb": 13.02
           },
           "memoryAfter": {
-            "rssBytes": 66310144,
-            "heapTotalBytes": 22208512,
-            "heapUsedBytes": 12604576,
-            "externalBytes": 4274073,
-            "arrayBuffersBytes": 225801,
-            "rssMb": 63.24,
-            "heapUsedMb": 12.02
+            "rssBytes": 74768384,
+            "heapTotalBytes": 31907840,
+            "heapUsedBytes": 13373008,
+            "externalBytes": 4264813,
+            "arrayBuffersBytes": 216541,
+            "rssMb": 71.3,
+            "heapUsedMb": 12.75
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": -875.54,
-            "rssDeltaKb": 392
+            "heapUsedDeltaKb": -271.8,
+            "rssDeltaKb": 7132
           },
           "cpu": {
-            "userPercent": 74.57,
-            "systemPercent": 18.49,
-            "totalPercent": 93.06
+            "userPercent": 62.2,
+            "systemPercent": 31.1,
+            "totalPercent": 93.3
           }
         },
         {
           "name": "RovixJS (Dynamic /api/users/:id?page=1)",
           "concurrency": 20,
-          "durationMs": 502,
-          "completedRequests": 2120,
+          "durationMs": 501,
+          "completedRequests": 1523,
           "errorCount": 0,
-          "requestsPerSecond": 4223.08,
+          "requestsPerSecond": 3039.15,
           "latency": {
-            "count": 2120,
-            "minMs": 3.2898,
-            "maxMs": 9.9018,
-            "meanMs": 4.7104,
-            "medianMs": 4.5987,
-            "p95Ms": 6.2747,
-            "p99Ms": 8.5571,
-            "stdDevMs": 0.995
+            "count": 1523,
+            "minMs": 1.1332,
+            "maxMs": 64.2577,
+            "meanMs": 6.5472,
+            "medianMs": 4.7554,
+            "p95Ms": 19.1322,
+            "p99Ms": 45.3063,
+            "stdDevMs": 6.8402
           },
           "memoryBefore": {
-            "rssBytes": 66105344,
-            "heapTotalBytes": 22208512,
-            "heapUsedBytes": 12631280,
-            "externalBytes": 4273540,
-            "arrayBuffersBytes": 225268,
-            "rssMb": 63.04,
-            "heapUsedMb": 12.05
+            "rssBytes": 75227136,
+            "heapTotalBytes": 31907840,
+            "heapUsedBytes": 18185832,
+            "externalBytes": 4303245,
+            "arrayBuffersBytes": 254973,
+            "rssMb": 71.74,
+            "heapUsedMb": 17.34
           },
           "memoryAfter": {
-            "rssBytes": 74444800,
-            "heapTotalBytes": 30597120,
-            "heapUsedBytes": 15245160,
-            "externalBytes": 4291157,
-            "arrayBuffersBytes": 242885,
-            "rssMb": 71,
-            "heapUsedMb": 14.54
+            "rssBytes": 75476992,
+            "heapTotalBytes": 32169984,
+            "heapUsedBytes": 18471344,
+            "externalBytes": 4303022,
+            "arrayBuffersBytes": 254750,
+            "rssMb": 71.98,
+            "heapUsedMb": 17.62
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": 2552.62,
-            "rssDeltaKb": 8144
+            "heapUsedDeltaKb": 278.82,
+            "rssDeltaKb": 244
           },
           "cpu": {
-            "userPercent": 99.59,
-            "systemPercent": 18.52,
-            "totalPercent": 118.12
+            "userPercent": 59.26,
+            "systemPercent": 6.19,
+            "totalPercent": 65.45
           }
         }
       ]
@@ -152,217 +152,217 @@
       "results": [
         {
           "name": "Router: Static Match (/api/v1/static/resource-10)",
-          "iterations": 316140,
+          "iterations": 254856,
           "durationMs": 500,
-          "operationsPerSecond": 632217.03,
+          "operationsPerSecond": 509646.97,
           "latency": {
-            "count": 316140,
+            "count": 254856,
             "minMs": 0.001,
-            "maxMs": 13.5322,
-            "meanMs": 0.0014,
-            "medianMs": 0.0011,
-            "p95Ms": 0.0016,
-            "p99Ms": 0.0019,
-            "stdDevMs": 0.0303
+            "maxMs": 24.2168,
+            "meanMs": 0.0018,
+            "medianMs": 0.0013,
+            "p95Ms": 0.0017,
+            "p99Ms": 0.002,
+            "stdDevMs": 0.0665
           },
           "memoryBefore": {
-            "rssBytes": 76308480,
-            "heapTotalBytes": 30597120,
-            "heapUsedBytes": 15979080,
-            "externalBytes": 4308117,
-            "arrayBuffersBytes": 259845,
-            "rssMb": 72.77,
-            "heapUsedMb": 15.24
+            "rssBytes": 78524416,
+            "heapTotalBytes": 32169984,
+            "heapUsedBytes": 19339768,
+            "externalBytes": 4315206,
+            "arrayBuffersBytes": 266934,
+            "rssMb": 74.89,
+            "heapUsedMb": 18.44
           },
           "memoryAfter": {
-            "rssBytes": 105328640,
-            "heapTotalBytes": 56569856,
-            "heapUsedBytes": 21161696,
-            "externalBytes": 4260572,
-            "arrayBuffersBytes": 212300,
-            "rssMb": 100.45,
-            "heapUsedMb": 20.18
+            "rssBytes": 87601152,
+            "heapTotalBytes": 38010880,
+            "heapUsedBytes": 24839344,
+            "externalBytes": 4264632,
+            "arrayBuffersBytes": 216360,
+            "rssMb": 83.54,
+            "heapUsedMb": 23.69
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": 5061.15,
-            "rssDeltaKb": 28340
+            "heapUsedDeltaKb": 5370.68,
+            "rssDeltaKb": 8864
           },
           "cpu": {
-            "userPercent": 99.98,
-            "systemPercent": 0,
-            "totalPercent": 99.98
+            "userPercent": 81.38,
+            "systemPercent": 6.2,
+            "totalPercent": 87.58
           }
         },
         {
           "name": "Router: Single Param (/api/v1/entities-5/item_999)",
-          "iterations": 152833,
-          "durationMs": 502,
-          "operationsPerSecond": 304370.3,
+          "iterations": 123113,
+          "durationMs": 500,
+          "operationsPerSecond": 246225.46,
           "latency": {
-            "count": 152833,
+            "count": 123113,
             "minMs": 0.0022,
-            "maxMs": 11.2126,
-            "meanMs": 0.0031,
-            "medianMs": 0.0024,
-            "p95Ms": 0.0035,
-            "p99Ms": 0.0044,
-            "stdDevMs": 0.0536
+            "maxMs": 23.0064,
+            "meanMs": 0.0039,
+            "medianMs": 0.0029,
+            "p95Ms": 0.0036,
+            "p99Ms": 0.0076,
+            "stdDevMs": 0.0882
           },
           "memoryBefore": {
-            "rssBytes": 108466176,
-            "heapTotalBytes": 56569856,
-            "heapUsedBytes": 23484976,
-            "externalBytes": 6789692,
-            "arrayBuffersBytes": 2741420,
-            "rssMb": 103.44,
-            "heapUsedMb": 22.4
+            "rssBytes": 89690112,
+            "heapTotalBytes": 38010880,
+            "heapUsedBytes": 26439000,
+            "externalBytes": 6303480,
+            "arrayBuffersBytes": 2255208,
+            "rssMb": 85.54,
+            "heapUsedMb": 25.21
           },
           "memoryAfter": {
-            "rssBytes": 114610176,
-            "heapTotalBytes": 64782336,
-            "heapUsedBytes": 30409080,
+            "rssBytes": 109133824,
+            "heapTotalBytes": 59080704,
+            "heapUsedBytes": 27074752,
             "externalBytes": 4260572,
             "arrayBuffersBytes": 212300,
-            "rssMb": 109.3,
-            "heapUsedMb": 29
+            "rssMb": 104.08,
+            "heapUsedMb": 25.82
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": 6761.82,
-            "rssDeltaKb": 6000
+            "heapUsedDeltaKb": 620.85,
+            "rssDeltaKb": 18988
           },
           "cpu": {
-            "userPercent": 102.73,
-            "systemPercent": 9.36,
-            "totalPercent": 112.09
+            "userPercent": 81.18,
+            "systemPercent": 0,
+            "totalPercent": 81.18
           }
         },
         {
           "name": "Router: Multi Param (/scope-5/org_1/projects/prj_2/items/itm_3)",
-          "iterations": 168727,
+          "iterations": 166618,
           "durationMs": 500,
-          "operationsPerSecond": 337453.53,
+          "operationsPerSecond": 333234.2,
           "latency": {
-            "count": 168727,
-            "minMs": 0.002,
-            "maxMs": 24.0872,
-            "meanMs": 0.0028,
+            "count": 166618,
+            "minMs": 0.0021,
+            "maxMs": 10.3315,
+            "meanMs": 0.0029,
             "medianMs": 0.0022,
             "p95Ms": 0.0032,
-            "p99Ms": 0.0036,
-            "stdDevMs": 0.0673
+            "p99Ms": 0.0044,
+            "stdDevMs": 0.0331
           },
           "memoryBefore": {
-            "rssBytes": 115843072,
-            "heapTotalBytes": 64782336,
-            "heapUsedBytes": 30547400,
-            "externalBytes": 5483236,
-            "arrayBuffersBytes": 1434964,
-            "rssMb": 110.48,
-            "heapUsedMb": 29.13
+            "rssBytes": 110120960,
+            "heapTotalBytes": 59080704,
+            "heapUsedBytes": 39044744,
+            "externalBytes": 5245476,
+            "arrayBuffersBytes": 1197204,
+            "rssMb": 105.02,
+            "heapUsedMb": 37.24
           },
           "memoryAfter": {
-            "rssBytes": 130527232,
-            "heapTotalBytes": 80433152,
-            "heapUsedBytes": 48626560,
+            "rssBytes": 125259776,
+            "heapTotalBytes": 74915840,
+            "heapUsedBytes": 54785768,
             "externalBytes": 4260572,
             "arrayBuffersBytes": 212300,
-            "rssMb": 124.48,
-            "heapUsedMb": 46.37
+            "rssMb": 119.46,
+            "heapUsedMb": 52.25
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": 17655.43,
-            "rssDeltaKb": 14340
+            "heapUsedDeltaKb": 15372.09,
+            "rssDeltaKb": 14784
           },
           "cpu": {
-            "userPercent": 84.38,
+            "userPercent": 90.58,
             "systemPercent": 0,
-            "totalPercent": 84.38
+            "totalPercent": 90.58
           }
         },
         {
           "name": "Router: Catch-all (/static/assets-3/css/themes/dark.css)",
-          "iterations": 190781,
+          "iterations": 195975,
           "durationMs": 500,
-          "operationsPerSecond": 381561.16,
+          "operationsPerSecond": 391949.22,
           "latency": {
-            "count": 190781,
+            "count": 195975,
             "minMs": 0.0017,
-            "maxMs": 10.7913,
-            "meanMs": 0.0025,
+            "maxMs": 4.4515,
+            "meanMs": 0.0024,
             "medianMs": 0.002,
             "p95Ms": 0.0028,
-            "p99Ms": 0.0032,
-            "stdDevMs": 0.0419
+            "p99Ms": 0.0035,
+            "stdDevMs": 0.0148
           },
           "memoryBefore": {
-            "rssBytes": 131878912,
-            "heapTotalBytes": 80433152,
-            "heapUsedBytes": 48756496,
-            "externalBytes": 5610388,
-            "arrayBuffersBytes": 1562116,
-            "rssMb": 125.77,
-            "heapUsedMb": 46.5
+            "rssBytes": 126595072,
+            "heapTotalBytes": 74915840,
+            "heapUsedBytes": 54915816,
+            "externalBytes": 5593516,
+            "arrayBuffersBytes": 1545244,
+            "rssMb": 120.73,
+            "heapUsedMb": 52.37
           },
           "memoryAfter": {
-            "rssBytes": 132005888,
-            "heapTotalBytes": 60997632,
-            "heapUsedBytes": 32944152,
+            "rssBytes": 132214784,
+            "heapTotalBytes": 55992320,
+            "heapUsedBytes": 23900352,
             "externalBytes": 4260572,
             "arrayBuffersBytes": 212300,
-            "rssMb": 125.89,
-            "heapUsedMb": 31.42
+            "rssMb": 126.09,
+            "heapUsedMb": 22.79
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": -15441.74,
-            "rssDeltaKb": 124
+            "heapUsedDeltaKb": -30288.54,
+            "rssDeltaKb": 5488
           },
           "cpu": {
-            "userPercent": 90.58,
-            "systemPercent": 3,
-            "totalPercent": 93.58
+            "userPercent": 106.16,
+            "systemPercent": 0,
+            "totalPercent": 106.16
           }
         },
         {
           "name": "Router: Compilation (50 routes trie construction)",
           "iterations": 200,
-          "durationMs": 75,
-          "operationsPerSecond": 2655.29,
+          "durationMs": 81,
+          "operationsPerSecond": 2478.9,
           "latency": {
             "count": 200,
-            "minMs": 0.2749,
-            "maxMs": 4.9609,
-            "meanMs": 0.3761,
-            "medianMs": 0.3541,
-            "p95Ms": 0.4487,
-            "p99Ms": 0.7774,
-            "stdDevMs": 0.333
+            "minMs": 0.2709,
+            "maxMs": 2.0095,
+            "meanMs": 0.4026,
+            "medianMs": 0.3559,
+            "p95Ms": 0.7034,
+            "p99Ms": 1.9108,
+            "stdDevMs": 0.2382
           },
           "memoryBefore": {
-            "rssBytes": 133668864,
-            "heapTotalBytes": 60997632,
-            "heapUsedBytes": 37894152,
-            "externalBytes": 5786820,
-            "arrayBuffersBytes": 1738548,
-            "rssMb": 127.48,
-            "heapUsedMb": 36.14
+            "rssBytes": 134373376,
+            "heapTotalBytes": 55992320,
+            "heapUsedBytes": 28843544,
+            "externalBytes": 5828372,
+            "arrayBuffersBytes": 1780100,
+            "rssMb": 128.15,
+            "heapUsedMb": 27.51
           },
           "memoryAfter": {
-            "rssBytes": 133640192,
-            "heapTotalBytes": 61784064,
-            "heapUsedBytes": 32957104,
+            "rssBytes": 134430720,
+            "heapTotalBytes": 55992320,
+            "heapUsedBytes": 23777784,
             "externalBytes": 4260572,
             "arrayBuffersBytes": 212300,
-            "rssMb": 127.45,
-            "heapUsedMb": 31.43
+            "rssMb": 128.2,
+            "heapUsedMb": 22.68
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": -4821.34,
-            "rssDeltaKb": -28
+            "heapUsedDeltaKb": -4947.03,
+            "rssDeltaKb": 56
           },
           "cpu": {
-            "userPercent": 62.38,
-            "systemPercent": 0,
-            "totalPercent": 62.38
+            "userPercent": 154.89,
+            "systemPercent": 19.83,
+            "totalPercent": 174.71
           }
         }
       ]
@@ -372,174 +372,174 @@
       "results": [
         {
           "name": "Middleware: 1 Layer (Header Stamping)",
-          "iterations": 608464,
+          "iterations": 645639,
           "durationMs": 500,
-          "operationsPerSecond": 1216925.57,
+          "operationsPerSecond": 1291274.9,
           "latency": {
-            "count": 608464,
+            "count": 645639,
             "minMs": 0.0004,
-            "maxMs": 12.6616,
-            "meanMs": 0.0007,
+            "maxMs": 2.175,
+            "meanMs": 0.0006,
             "medianMs": 0.0005,
-            "p95Ms": 0.0008,
-            "p99Ms": 0.0013,
-            "stdDevMs": 0.0229
+            "p95Ms": 0.0007,
+            "p99Ms": 0.0011,
+            "stdDevMs": 0.0055
           },
           "memoryBefore": {
             "rssBytes": 133767168,
-            "heapTotalBytes": 61784064,
-            "heapUsedBytes": 33162544,
+            "heapTotalBytes": 55992320,
+            "heapUsedBytes": 24188224,
             "externalBytes": 4262172,
             "arrayBuffersBytes": 213900,
             "rssMb": 127.57,
-            "heapUsedMb": 31.63
+            "heapUsedMb": 23.07
           },
           "memoryAfter": {
-            "rssBytes": 166174720,
-            "heapTotalBytes": 115871744,
-            "heapUsedBytes": 61072568,
+            "rssBytes": 160591872,
+            "heapTotalBytes": 110080000,
+            "heapUsedBytes": 38468360,
             "externalBytes": 4260572,
             "arrayBuffersBytes": 212300,
-            "rssMb": 158.48,
-            "heapUsedMb": 58.24
+            "rssMb": 153.15,
+            "heapUsedMb": 36.69
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": 27255.88,
-            "rssDeltaKb": 31648
+            "heapUsedDeltaKb": 13945.45,
+            "rssDeltaKb": 26196
           },
           "cpu": {
-            "userPercent": 96.99,
-            "systemPercent": 3.2,
-            "totalPercent": 100.19
+            "userPercent": 93.79,
+            "systemPercent": 0,
+            "totalPercent": 93.79
           }
         },
         {
           "name": "Middleware: 5 Layers (Sequential Chaining)",
-          "iterations": 181417,
-          "durationMs": 500,
-          "operationsPerSecond": 362832.4,
+          "iterations": 60092,
+          "durationMs": 501,
+          "operationsPerSecond": 119959.1,
           "latency": {
-            "count": 181417,
+            "count": 60092,
             "minMs": 0.0017,
-            "maxMs": 11.2076,
-            "meanMs": 0.0025,
+            "maxMs": 17.4417,
+            "meanMs": 0.0077,
             "medianMs": 0.002,
-            "p95Ms": 0.0029,
-            "p99Ms": 0.0036,
-            "stdDevMs": 0.041
+            "p95Ms": 0.003,
+            "p99Ms": 0.0226,
+            "stdDevMs": 0.1821
           },
           "memoryBefore": {
-            "rssBytes": 171159552,
-            "heapTotalBytes": 115871744,
-            "heapUsedBytes": 61617216,
-            "externalBytes": 9128284,
-            "arrayBuffersBytes": 5080012,
-            "rssMb": 163.23,
-            "heapUsedMb": 58.76
+            "rssBytes": 165900288,
+            "heapTotalBytes": 110080000,
+            "heapUsedBytes": 39027472,
+            "externalBytes": 9425684,
+            "arrayBuffersBytes": 5377412,
+            "rssMb": 158.21,
+            "heapUsedMb": 37.22
           },
           "memoryAfter": {
-            "rssBytes": 172498944,
-            "heapTotalBytes": 121712640,
-            "heapUsedBytes": 67652256,
+            "rssBytes": 162521088,
+            "heapTotalBytes": 111562752,
+            "heapUsedBytes": 65842592,
             "externalBytes": 4260572,
             "arrayBuffersBytes": 212300,
-            "rssMb": 164.51,
-            "heapUsedMb": 64.52
+            "rssMb": 154.99,
+            "heapUsedMb": 62.79
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": 5893.59,
-            "rssDeltaKb": 1308
+            "heapUsedDeltaKb": 26186.64,
+            "rssDeltaKb": -3300
           },
           "cpu": {
-            "userPercent": 96.79,
-            "systemPercent": 3,
-            "totalPercent": 99.79
+            "userPercent": 34.33,
+            "systemPercent": 0,
+            "totalPercent": 34.33
           }
         },
         {
           "name": "Middleware: 10 Layers (Deep Chaining)",
-          "iterations": 113049,
-          "durationMs": 500,
-          "operationsPerSecond": 226095.92,
+          "iterations": 37342,
+          "durationMs": 501,
+          "operationsPerSecond": 74548.1,
           "latency": {
-            "count": 113049,
-            "minMs": 0.0031,
-            "maxMs": 5.9775,
-            "meanMs": 0.0043,
-            "medianMs": 0.0036,
-            "p95Ms": 0.0052,
-            "p99Ms": 0.0061,
-            "stdDevMs": 0.0305
+            "count": 37342,
+            "minMs": 0.0032,
+            "maxMs": 12.7091,
+            "meanMs": 0.0122,
+            "medianMs": 0.0037,
+            "p95Ms": 0.0062,
+            "p99Ms": 0.0688,
+            "stdDevMs": 0.1828
           },
           "memoryBefore": {
-            "rssBytes": 173957120,
-            "heapTotalBytes": 121712640,
-            "heapUsedBytes": 68661096,
-            "externalBytes": 5711908,
-            "arrayBuffersBytes": 1663636,
-            "rssMb": 165.9,
-            "heapUsedMb": 65.48
+            "rssBytes": 163000320,
+            "heapTotalBytes": 111562752,
+            "heapUsedBytes": 66852864,
+            "externalBytes": 4741308,
+            "arrayBuffersBytes": 693036,
+            "rssMb": 155.45,
+            "heapUsedMb": 63.76
           },
           "memoryAfter": {
-            "rssBytes": 175128576,
-            "heapTotalBytes": 124112896,
-            "heapUsedBytes": 61720840,
+            "rssBytes": 163278848,
+            "heapTotalBytes": 112431104,
+            "heapUsedBytes": 54127016,
             "externalBytes": 4260572,
             "arrayBuffersBytes": 212300,
-            "rssMb": 167.02,
-            "heapUsedMb": 58.86
+            "rssMb": 155.71,
+            "heapUsedMb": 51.62
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": -6777.59,
-            "rssDeltaKb": 1144
+            "heapUsedDeltaKb": -12427.59,
+            "rssDeltaKb": 272
           },
           "cpu": {
-            "userPercent": 99.99,
+            "userPercent": 40.52,
             "systemPercent": 0,
-            "totalPercent": 99.99
+            "totalPercent": 40.52
           }
         },
         {
           "name": "Middleware: Short-Circuit (Rejection at Layer 1)",
-          "iterations": 706572,
+          "iterations": 622919,
           "durationMs": 500,
-          "operationsPerSecond": 1413140.33,
+          "operationsPerSecond": 1245824.79,
           "latency": {
-            "count": 706572,
+            "count": 622919,
             "minMs": 0.0003,
-            "maxMs": 10.9928,
-            "meanMs": 0.0005,
+            "maxMs": 12.3503,
+            "meanMs": 0.0006,
             "medianMs": 0.0004,
             "p95Ms": 0.0006,
-            "p99Ms": 0.0015,
-            "stdDevMs": 0.0198
+            "p99Ms": 0.001,
+            "stdDevMs": 0.0267
           },
           "memoryBefore": {
-            "rssBytes": 175968256,
-            "heapTotalBytes": 124112896,
-            "heapUsedBytes": 61873664,
-            "externalBytes": 5164964,
-            "arrayBuffersBytes": 1116692,
-            "rssMb": 167.82,
-            "heapUsedMb": 59.01
+            "rssBytes": 163536896,
+            "heapTotalBytes": 112431104,
+            "heapUsedBytes": 54280000,
+            "externalBytes": 4559308,
+            "arrayBuffersBytes": 511036,
+            "rssMb": 155.96,
+            "heapUsedMb": 51.77
           },
           "memoryAfter": {
-            "rssBytes": 223842304,
-            "heapTotalBytes": 167448576,
-            "heapUsedBytes": 33152552,
+            "rssBytes": 201498624,
+            "heapTotalBytes": 199479296,
+            "heapUsedBytes": 107940088,
             "externalBytes": 4260572,
             "arrayBuffersBytes": 212300,
-            "rssMb": 213.47,
-            "heapUsedMb": 31.62
+            "rssMb": 192.16,
+            "heapUsedMb": 102.94
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": -28047.96,
-            "rssDeltaKb": 46752
+            "heapUsedDeltaKb": 52402.43,
+            "rssDeltaKb": 37072
           },
           "cpu": {
-            "userPercent": 93.79,
-            "systemPercent": 3.2,
-            "totalPercent": 96.99
+            "userPercent": 78.19,
+            "systemPercent": 3,
+            "totalPercent": 81.19
           }
         }
       ]
@@ -551,45 +551,45 @@
           "name": "Request Lifecycle: POST + Params + Query + Middleware + JSON",
           "concurrency": 20,
           "durationMs": 502,
-          "completedRequests": 1886,
+          "completedRequests": 1684,
           "errorCount": 0,
-          "requestsPerSecond": 3757.26,
+          "requestsPerSecond": 3357.63,
           "latency": {
-            "count": 1886,
-            "minMs": 1.9415,
-            "maxMs": 17.3245,
-            "meanMs": 5.2888,
-            "medianMs": 4.9352,
-            "p95Ms": 7.7795,
-            "p99Ms": 16.5312,
-            "stdDevMs": 1.7033
+            "count": 1684,
+            "minMs": 1.6292,
+            "maxMs": 18.3784,
+            "meanMs": 5.9116,
+            "medianMs": 5.1724,
+            "p95Ms": 11.1493,
+            "p99Ms": 16.0264,
+            "stdDevMs": 2.2872
           },
           "memoryBefore": {
-            "rssBytes": 229842944,
-            "heapTotalBytes": 167448576,
-            "heapUsedBytes": 52130576,
-            "externalBytes": 10135976,
-            "arrayBuffersBytes": 6087704,
-            "rssMb": 219.2,
-            "heapUsedMb": 49.72
+            "rssBytes": 156925952,
+            "heapTotalBytes": 150921216,
+            "heapUsedBytes": 25970688,
+            "externalBytes": 4427411,
+            "arrayBuffersBytes": 379139,
+            "rssMb": 149.66,
+            "heapUsedMb": 24.77
           },
           "memoryAfter": {
-            "rssBytes": 224653312,
-            "heapTotalBytes": 167448576,
-            "heapUsedBytes": 55824576,
-            "externalBytes": 4619627,
-            "arrayBuffersBytes": 571355,
-            "rssMb": 214.25,
-            "heapUsedMb": 53.24
+            "rssBytes": 177188864,
+            "heapTotalBytes": 150921216,
+            "heapUsedBytes": 23681152,
+            "externalBytes": 4395494,
+            "arrayBuffersBytes": 347222,
+            "rssMb": 168.98,
+            "heapUsedMb": 22.58
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": 3607.42,
-            "rssDeltaKb": -5068
+            "heapUsedDeltaKb": -2235.87,
+            "rssDeltaKb": 19788
           },
           "cpu": {
-            "userPercent": 81.08,
-            "systemPercent": 18.73,
-            "totalPercent": 99.8
+            "userPercent": 83.13,
+            "systemPercent": 24.62,
+            "totalPercent": 107.76
           }
         }
       ]
@@ -599,131 +599,131 @@
       "results": [
         {
           "name": "Architecture: Functional Controller Dispatch",
-          "iterations": 796837,
+          "iterations": 692278,
           "durationMs": 500,
-          "operationsPerSecond": 1593669.54,
+          "operationsPerSecond": 1384361.64,
           "latency": {
-            "count": 796837,
+            "count": 692278,
             "minMs": 0.0003,
-            "maxMs": 17.0201,
-            "meanMs": 0.0005,
+            "maxMs": 15.5499,
+            "meanMs": 0.0006,
             "medianMs": 0.0004,
             "p95Ms": 0.0005,
             "p99Ms": 0.0006,
-            "stdDevMs": 0.0251
+            "stdDevMs": 0.0306
           },
           "memoryBefore": {
-            "rssBytes": 224763904,
-            "heapTotalBytes": 167448576,
-            "heapUsedBytes": 55905168,
-            "externalBytes": 4634715,
-            "arrayBuffersBytes": 586443,
-            "rssMb": 214.35,
-            "heapUsedMb": 53.32
+            "rssBytes": 177201152,
+            "heapTotalBytes": 150921216,
+            "heapUsedBytes": 23763344,
+            "externalBytes": 4408966,
+            "arrayBuffersBytes": 360694,
+            "rssMb": 168.99,
+            "heapUsedMb": 22.66
           },
           "memoryAfter": {
-            "rssBytes": 237326336,
-            "heapTotalBytes": 180424704,
-            "heapUsedBytes": 61031336,
-            "externalBytes": 4260833,
-            "arrayBuffersBytes": 212561,
-            "rssMb": 226.33,
-            "heapUsedMb": 58.2
+            "rssBytes": 205475840,
+            "heapTotalBytes": 162521088,
+            "heapUsedBytes": 56549816,
+            "externalBytes": 4408966,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 195.96,
+            "heapUsedMb": 53.93
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": 5006.02,
-            "rssDeltaKb": 12268
+            "heapUsedDeltaKb": 32018.04,
+            "rssDeltaKb": 27612
           },
           "cpu": {
-            "userPercent": 84.2,
-            "systemPercent": 3,
-            "totalPercent": 87.19
+            "userPercent": 87.57,
+            "systemPercent": 0,
+            "totalPercent": 87.57
           }
         },
         {
           "name": "Architecture: Class Controller (DI Resolved)",
-          "iterations": 840609,
+          "iterations": 428028,
           "durationMs": 500,
-          "operationsPerSecond": 1681212.28,
+          "operationsPerSecond": 856053.95,
           "latency": {
-            "count": 840609,
+            "count": 428028,
             "minMs": 0.0003,
-            "maxMs": 11.1498,
-            "meanMs": 0.0005,
+            "maxMs": 39.9485,
+            "meanMs": 0.001,
             "medianMs": 0.0004,
-            "p95Ms": 0.0006,
+            "p95Ms": 0.0005,
             "p99Ms": 0.0006,
-            "stdDevMs": 0.0161
+            "stdDevMs": 0.1078
           },
           "memoryBefore": {
-            "rssBytes": 243720192,
-            "heapTotalBytes": 180424704,
-            "heapUsedBytes": 61100208,
-            "externalBytes": 10635529,
-            "arrayBuffersBytes": 6587257,
-            "rssMb": 232.43,
-            "heapUsedMb": 58.27
+            "rssBytes": 211058688,
+            "heapTotalBytes": 162521088,
+            "heapUsedBytes": 56633824,
+            "externalBytes": 9798868,
+            "arrayBuffersBytes": 5750596,
+            "rssMb": 201.28,
+            "heapUsedMb": 54.01
           },
           "memoryAfter": {
-            "rssBytes": 251404288,
-            "heapTotalBytes": 194088960,
-            "heapUsedBytes": 77868992,
-            "externalBytes": 4260833,
-            "arrayBuffersBytes": 212561,
-            "rssMb": 239.76,
-            "heapUsedMb": 74.26
+            "rssBytes": 219500544,
+            "heapTotalBytes": 163295232,
+            "heapUsedBytes": 44329912,
+            "externalBytes": 9798868,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 209.33,
+            "heapUsedMb": 42.28
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": 16375.77,
-            "rssDeltaKb": 7504
+            "heapUsedDeltaKb": -12015.54,
+            "rssDeltaKb": 8244
           },
           "cpu": {
-            "userPercent": 90.79,
-            "systemPercent": 0,
-            "totalPercent": 90.79
+            "userPercent": 46.8,
+            "systemPercent": 3.2,
+            "totalPercent": 50
           }
         },
         {
           "name": "Architecture: Class Controller (Transient DI Resolved)",
-          "iterations": 628434,
+          "iterations": 593226,
           "durationMs": 500,
-          "operationsPerSecond": 1256863.98,
+          "operationsPerSecond": 1186449.39,
           "latency": {
-            "count": 628434,
+            "count": 593226,
             "minMs": 0.0004,
-            "maxMs": 17.1004,
+            "maxMs": 12.7128,
             "meanMs": 0.0007,
             "medianMs": 0.0005,
             "p95Ms": 0.0007,
             "p99Ms": 0.0008,
-            "stdDevMs": 0.0271
+            "stdDevMs": 0.0224
           },
           "memoryBefore": {
-            "rssBytes": 258138112,
-            "heapTotalBytes": 194088960,
-            "heapUsedBytes": 77936816,
-            "externalBytes": 10985705,
-            "arrayBuffersBytes": 6937433,
-            "rssMb": 246.18,
-            "heapUsedMb": 74.33
+            "rssBytes": 222928896,
+            "heapTotalBytes": 163295232,
+            "heapUsedBytes": 44397768,
+            "externalBytes": 7684868,
+            "arrayBuffersBytes": 3636596,
+            "rssMb": 212.6,
+            "heapUsedMb": 42.34
           },
           "memoryAfter": {
-            "rssBytes": 269099008,
-            "heapTotalBytes": 211763200,
-            "heapUsedBytes": 121019984,
-            "externalBytes": 4260833,
-            "arrayBuffersBytes": 212561,
-            "rssMb": 256.63,
-            "heapUsedMb": 115.41
+            "rssBytes": 230666240,
+            "heapTotalBytes": 174723072,
+            "heapUsedBytes": 60635840,
+            "externalBytes": 4260644,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 219.98,
+            "heapUsedMb": 57.83
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": 42073.41,
-            "rssDeltaKb": 10704
+            "heapUsedDeltaKb": 15857.49,
+            "rssDeltaKb": 7556
           },
           "cpu": {
-            "userPercent": 90.59,
+            "userPercent": 103.19,
             "systemPercent": 0,
-            "totalPercent": 90.59
+            "totalPercent": 103.19
           }
         }
       ]
@@ -733,131 +733,131 @@
       "results": [
         {
           "name": "DI: Singleton Resolution (Service Token)",
-          "iterations": 2214853,
+          "iterations": 2194575,
           "durationMs": 500,
-          "operationsPerSecond": 4429693.6,
+          "operationsPerSecond": 4389141.22,
           "latency": {
-            "count": 2214853,
+            "count": 2194575,
             "minMs": 0,
-            "maxMs": 20.9111,
+            "maxMs": 4.0417,
             "meanMs": 0.0001,
             "medianMs": 0.0001,
             "p95Ms": 0.0001,
             "p99Ms": 0.0001,
-            "stdDevMs": 0.0157
+            "stdDevMs": 0.0043
           },
           "memoryBefore": {
-            "rssBytes": 274165760,
-            "heapTotalBytes": 211763200,
-            "heapUsedBytes": 121105856,
-            "externalBytes": 9288305,
-            "arrayBuffersBytes": 5240033,
-            "rssMb": 261.46,
-            "heapUsedMb": 115.5
+            "rssBytes": 235470848,
+            "heapTotalBytes": 174723072,
+            "heapUsedBytes": 60839240,
+            "externalBytes": 9006452,
+            "arrayBuffersBytes": 4958180,
+            "rssMb": 224.56,
+            "heapUsedMb": 58.02
           },
           "memoryAfter": {
-            "rssBytes": 232796160,
-            "heapTotalBytes": 171515904,
-            "heapUsedBytes": 36645240,
-            "externalBytes": 4260833,
+            "rssBytes": 280764416,
+            "heapTotalBytes": 224288768,
+            "heapUsedBytes": 131456352,
+            "externalBytes": 9006452,
             "arrayBuffersBytes": 212372,
-            "rssMb": 222.01,
-            "heapUsedMb": 34.95
+            "rssMb": 267.76,
+            "heapUsedMb": 125.37
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": -82481.07,
-            "rssDeltaKb": -40400
+            "heapUsedDeltaKb": 68962.02,
+            "rssDeltaKb": 44232
           },
           "cpu": {
-            "userPercent": 90.59,
-            "systemPercent": 12.6,
-            "totalPercent": 103.19
+            "userPercent": 87.38,
+            "systemPercent": 0,
+            "totalPercent": 87.38
           }
         },
         {
           "name": "DI: Transient Deep Resolution (2-tier instantiation)",
-          "iterations": 1127823,
+          "iterations": 572763,
           "durationMs": 500,
-          "operationsPerSecond": 2255639.23,
+          "operationsPerSecond": 1145523.48,
           "latency": {
-            "count": 1127823,
+            "count": 572763,
             "minMs": 0.0002,
-            "maxMs": 6.1739,
-            "meanMs": 0.0003,
+            "maxMs": 17.5633,
+            "meanMs": 0.0006,
             "medianMs": 0.0003,
-            "p95Ms": 0.0003,
+            "p95Ms": 0.0004,
             "p99Ms": 0.0004,
-            "stdDevMs": 0.0093
+            "stdDevMs": 0.0426
           },
           "memoryBefore": {
-            "rssBytes": 250515456,
-            "heapTotalBytes": 171515904,
-            "heapUsedBytes": 36721400,
-            "externalBytes": 21979468,
-            "arrayBuffersBytes": 17931196,
-            "rssMb": 238.91,
-            "heapUsedMb": 35.02
+            "rssBytes": 298323968,
+            "heapTotalBytes": 224288768,
+            "heapUsedBytes": 131525640,
+            "externalBytes": 21817244,
+            "arrayBuffersBytes": 17768972,
+            "rssMb": 284.5,
+            "heapUsedMb": 125.43
           },
           "memoryAfter": {
-            "rssBytes": 261816320,
-            "heapTotalBytes": 200085504,
-            "heapUsedBytes": 124480688,
+            "rssBytes": 252223488,
+            "heapTotalBytes": 195571712,
+            "heapUsedBytes": 68473040,
             "externalBytes": 4260644,
             "arrayBuffersBytes": 212372,
-            "rssMb": 249.69,
-            "heapUsedMb": 118.71
+            "rssMb": 240.54,
+            "heapUsedMb": 65.3
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": 85702.43,
-            "rssDeltaKb": 11036
+            "heapUsedDeltaKb": -61574.8,
+            "rssDeltaKb": -45020
           },
           "cpu": {
-            "userPercent": 93.79,
+            "userPercent": 53.2,
             "systemPercent": 0,
-            "totalPercent": 93.79
+            "totalPercent": 53.2
           }
         },
         {
           "name": "DI: Request Scope (Create Container + Resolve + Dispose)",
-          "iterations": 451869,
+          "iterations": 416140,
           "durationMs": 500,
-          "operationsPerSecond": 903736.55,
+          "operationsPerSecond": 832278.34,
           "latency": {
-            "count": 451869,
+            "count": 416140,
             "minMs": 0.0006,
-            "maxMs": 23.5926,
+            "maxMs": 8.7566,
             "meanMs": 0.001,
-            "medianMs": 0.0007,
-            "p95Ms": 0.001,
-            "p99Ms": 0.0017,
-            "stdDevMs": 0.04
+            "medianMs": 0.0008,
+            "p95Ms": 0.0011,
+            "p99Ms": 0.0019,
+            "stdDevMs": 0.0197
           },
           "memoryBefore": {
-            "rssBytes": 270848000,
-            "heapTotalBytes": 200085504,
-            "heapUsedBytes": 124689504,
-            "externalBytes": 13283228,
-            "arrayBuffersBytes": 9234956,
-            "rssMb": 258.3,
-            "heapUsedMb": 118.91
+            "rssBytes": 256815104,
+            "heapTotalBytes": 195571712,
+            "heapUsedBytes": 68680648,
+            "externalBytes": 8842748,
+            "arrayBuffersBytes": 4794476,
+            "rssMb": 244.92,
+            "heapUsedMb": 65.5
           },
           "memoryAfter": {
-            "rssBytes": 274960384,
-            "heapTotalBytes": 213200896,
-            "heapUsedBytes": 88562736,
+            "rssBytes": 265211904,
+            "heapTotalBytes": 208551936,
+            "heapUsedBytes": 108317384,
             "externalBytes": 4260644,
             "arrayBuffersBytes": 212372,
-            "rssMb": 262.22,
-            "heapUsedMb": 84.46
+            "rssMb": 252.93,
+            "heapUsedMb": 103.3
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": -35280.05,
-            "rssDeltaKb": 4016
+            "heapUsedDeltaKb": 38707.75,
+            "rssDeltaKb": 8200
           },
           "cpu": {
-            "userPercent": 99.99,
-            "systemPercent": 3,
-            "totalPercent": 102.99
+            "userPercent": 106.19,
+            "systemPercent": 0,
+            "totalPercent": 106.19
           }
         }
       ]
@@ -867,131 +867,131 @@
       "results": [
         {
           "name": "Validation: Standard Schema v1 (Valid Payload)",
-          "iterations": 923049,
+          "iterations": 493169,
           "durationMs": 500,
-          "operationsPerSecond": 1846090.98,
+          "operationsPerSecond": 986335.63,
           "latency": {
-            "count": 923049,
+            "count": 493169,
             "minMs": 0.0002,
-            "maxMs": 6.073,
-            "meanMs": 0.0004,
-            "medianMs": 0.0003,
-            "p95Ms": 0.0005,
-            "p99Ms": 0.0006,
-            "stdDevMs": 0.0117
+            "maxMs": 19.0439,
+            "meanMs": 0.0008,
+            "medianMs": 0.0004,
+            "p95Ms": 0.0004,
+            "p99Ms": 0.0008,
+            "stdDevMs": 0.0447
           },
           "memoryBefore": {
-            "rssBytes": 278597632,
-            "heapTotalBytes": 213200896,
-            "heapUsedBytes": 88705744,
-            "externalBytes": 7875596,
-            "arrayBuffersBytes": 3827324,
-            "rssMb": 265.69,
-            "heapUsedMb": 84.6
+            "rssBytes": 268546048,
+            "heapTotalBytes": 208551936,
+            "heapUsedBytes": 108473032,
+            "externalBytes": 7589764,
+            "arrayBuffersBytes": 3541492,
+            "rssMb": 256.11,
+            "heapUsedMb": 103.45
           },
           "memoryAfter": {
-            "rssBytes": 306008064,
-            "heapTotalBytes": 243097600,
-            "heapUsedBytes": 137848344,
+            "rssBytes": 278319104,
+            "heapTotalBytes": 220917760,
+            "heapUsedBytes": 136868432,
             "externalBytes": 4260644,
             "arrayBuffersBytes": 212372,
-            "rssMb": 291.83,
-            "heapUsedMb": 131.46
+            "rssMb": 265.43,
+            "heapUsedMb": 130.53
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": 47990.82,
-            "rssDeltaKb": 26768
+            "heapUsedDeltaKb": 27729.88,
+            "rssDeltaKb": 9544
           },
           "cpu": {
-            "userPercent": 96.79,
-            "systemPercent": 0,
-            "totalPercent": 96.79
+            "userPercent": 56.2,
+            "systemPercent": 3.2,
+            "totalPercent": 59.39
           }
         },
         {
           "name": "Validation: Standard Schema v1 (Invalid Payload / Issues)",
-          "iterations": 595528,
+          "iterations": 530729,
           "durationMs": 500,
-          "operationsPerSecond": 1191053.62,
+          "operationsPerSecond": 1061301.78,
           "latency": {
-            "count": 595528,
+            "count": 530729,
             "minMs": 0.0004,
-            "maxMs": 10.2006,
-            "meanMs": 0.0007,
+            "maxMs": 8.1685,
+            "meanMs": 0.0008,
             "medianMs": 0.0006,
             "p95Ms": 0.0008,
-            "p99Ms": 0.0011,
-            "stdDevMs": 0.0203
+            "p99Ms": 0.0013,
+            "stdDevMs": 0.0194
           },
           "memoryBefore": {
-            "rssBytes": 313393152,
-            "heapTotalBytes": 243097600,
-            "heapUsedBytes": 138020024,
-            "externalBytes": 11645036,
-            "arrayBuffersBytes": 7596764,
-            "rssMb": 298.88,
-            "heapUsedMb": 131.63
+            "rssBytes": 282271744,
+            "heapTotalBytes": 220917760,
+            "heapUsedBytes": 137040144,
+            "externalBytes": 8205996,
+            "arrayBuffersBytes": 4157724,
+            "rssMb": 269.2,
+            "heapUsedMb": 130.69
           },
           "memoryAfter": {
-            "rssBytes": 325439488,
-            "heapTotalBytes": 262946816,
-            "heapUsedBytes": 172115840,
+            "rssBytes": 290217984,
+            "heapTotalBytes": 233418752,
+            "heapUsedBytes": 120021824,
             "externalBytes": 4260644,
             "arrayBuffersBytes": 212372,
-            "rssMb": 310.36,
-            "heapUsedMb": 164.14
+            "rssMb": 276.77,
+            "heapUsedMb": 114.46
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": 33296.7,
-            "rssDeltaKb": 11764
+            "heapUsedDeltaKb": -16619.45,
+            "rssDeltaKb": 7760
+          },
+          "cpu": {
+            "userPercent": 84.38,
+            "systemPercent": 3,
+            "totalPercent": 87.38
+          }
+        },
+        {
+          "name": "Validation: Middleware Dispatch (Body Validation)",
+          "iterations": 394367,
+          "durationMs": 500,
+          "operationsPerSecond": 788731.63,
+          "latency": {
+            "count": 394367,
+            "minMs": 0.0006,
+            "maxMs": 15.2628,
+            "meanMs": 0.0011,
+            "medianMs": 0.0009,
+            "p95Ms": 0.0011,
+            "p99Ms": 0.0018,
+            "stdDevMs": 0.0302
+          },
+          "memoryBefore": {
+            "rssBytes": 294662144,
+            "heapTotalBytes": 233418752,
+            "heapUsedBytes": 120267856,
+            "externalBytes": 8506476,
+            "arrayBuffersBytes": 4458204,
+            "rssMb": 281.01,
+            "heapUsedMb": 114.7
+          },
+          "memoryAfter": {
+            "rssBytes": 303640576,
+            "heapTotalBytes": 246104064,
+            "heapUsedBytes": 170284704,
+            "externalBytes": 4260644,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 289.57,
+            "heapUsedMb": 162.4
+          },
+          "memoryDelta": {
+            "heapUsedDeltaKb": 48844.58,
+            "rssDeltaKb": 8768
           },
           "cpu": {
             "userPercent": 90.59,
             "systemPercent": 0,
             "totalPercent": 90.59
-          }
-        },
-        {
-          "name": "Validation: Middleware Dispatch (Body Validation)",
-          "iterations": 437611,
-          "durationMs": 505,
-          "operationsPerSecond": 866335.31,
-          "latency": {
-            "count": 437611,
-            "minMs": 0.0006,
-            "maxMs": 10.9761,
-            "meanMs": 0.001,
-            "medianMs": 0.0008,
-            "p95Ms": 0.0011,
-            "p99Ms": 0.0017,
-            "stdDevMs": 0.0274
-          },
-          "memoryBefore": {
-            "rssBytes": 330354688,
-            "heapTotalBytes": 262946816,
-            "heapUsedBytes": 172362008,
-            "externalBytes": 9024868,
-            "arrayBuffersBytes": 4976596,
-            "rssMb": 315.05,
-            "heapUsedMb": 164.38
-          },
-          "memoryAfter": {
-            "rssBytes": 338468864,
-            "heapTotalBytes": 276062208,
-            "heapUsedBytes": 188533064,
-            "externalBytes": 4260644,
-            "arrayBuffersBytes": 212372,
-            "rssMb": 322.79,
-            "heapUsedMb": 179.8
-          },
-          "memoryDelta": {
-            "heapUsedDeltaKb": 15792.05,
-            "rssDeltaKb": 7924
-          },
-          "cpu": {
-            "userPercent": 89.67,
-            "systemPercent": 6.33,
-            "totalPercent": 96.01
           }
         }
       ]
@@ -1001,174 +1001,174 @@
       "results": [
         {
           "name": "Security: Headers Middleware (10 Standard Headers)",
-          "iterations": 627638,
+          "iterations": 535879,
           "durationMs": 500,
-          "operationsPerSecond": 1255272.49,
+          "operationsPerSecond": 1071755.43,
           "latency": {
-            "count": 627638,
+            "count": 535879,
             "minMs": 0.0004,
-            "maxMs": 4.1412,
-            "meanMs": 0.0006,
+            "maxMs": 12.0782,
+            "meanMs": 0.0008,
             "medianMs": 0.0006,
-            "p95Ms": 0.0008,
-            "p99Ms": 0.0009,
-            "stdDevMs": 0.009
+            "p95Ms": 0.0007,
+            "p99Ms": 0.001,
+            "stdDevMs": 0.0284
           },
           "memoryBefore": {
-            "rssBytes": 341991424,
-            "heapTotalBytes": 276062208,
-            "heapUsedBytes": 188682816,
-            "externalBytes": 7761532,
-            "arrayBuffersBytes": 3713260,
-            "rssMb": 326.15,
-            "heapUsedMb": 179.94
+            "rssBytes": 305987584,
+            "heapTotalBytes": 246104064,
+            "heapUsedBytes": 170434496,
+            "externalBytes": 7415580,
+            "arrayBuffersBytes": 3367308,
+            "rssMb": 291.81,
+            "heapUsedMb": 162.54
           },
           "memoryAfter": {
-            "rssBytes": 358862848,
-            "heapTotalBytes": 295727104,
-            "heapUsedBytes": 216340464,
+            "rssBytes": 215212032,
+            "heapTotalBytes": 157343744,
+            "heapUsedBytes": 28199544,
             "externalBytes": 4260644,
             "arrayBuffersBytes": 212372,
-            "rssMb": 342.24,
-            "heapUsedMb": 206.32
+            "rssMb": 205.24,
+            "heapUsedMb": 26.89
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": 27009.42,
-            "rssDeltaKb": 16476
+            "heapUsedDeltaKb": -138901.32,
+            "rssDeltaKb": -88648
           },
           "cpu": {
-            "userPercent": 96.99,
-            "systemPercent": 0,
-            "totalPercent": 96.99
+            "userPercent": 87.59,
+            "systemPercent": 6.4,
+            "totalPercent": 93.99
           }
         },
         {
           "name": "Security: CORS Middleware (Origin Matching)",
-          "iterations": 540895,
+          "iterations": 569946,
           "durationMs": 500,
-          "operationsPerSecond": 1081788.05,
+          "operationsPerSecond": 1139888.35,
           "latency": {
-            "count": 540895,
+            "count": 569946,
             "minMs": 0.0005,
-            "maxMs": 6.6078,
-            "meanMs": 0.0008,
-            "medianMs": 0.0006,
+            "maxMs": 1.2353,
+            "meanMs": 0.0007,
+            "medianMs": 0.0007,
             "p95Ms": 0.0009,
-            "p99Ms": 0.0012,
-            "stdDevMs": 0.0168
+            "p99Ms": 0.0011,
+            "stdDevMs": 0.0031
           },
           "memoryBefore": {
-            "rssBytes": 363884544,
-            "heapTotalBytes": 295727104,
-            "heapUsedBytes": 216524696,
-            "externalBytes": 9281748,
-            "arrayBuffersBytes": 5233476,
-            "rssMb": 347.03,
-            "heapUsedMb": 206.49
+            "rssBytes": 219500544,
+            "heapTotalBytes": 157343744,
+            "heapUsedBytes": 28385848,
+            "externalBytes": 8547676,
+            "arrayBuffersBytes": 4499404,
+            "rssMb": 209.33,
+            "heapUsedMb": 27.07
           },
           "memoryAfter": {
-            "rssBytes": 371138560,
-            "heapTotalBytes": 308228096,
-            "heapUsedBytes": 180397080,
+            "rssBytes": 227254272,
+            "heapTotalBytes": 169541632,
+            "heapUsedBytes": 39379048,
             "externalBytes": 4260644,
             "arrayBuffersBytes": 212372,
-            "rssMb": 353.95,
-            "heapUsedMb": 172.04
+            "rssMb": 216.73,
+            "heapUsedMb": 37.55
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": -35280.87,
-            "rssDeltaKb": 7084
+            "heapUsedDeltaKb": 10735.55,
+            "rssDeltaKb": 7572
           },
           "cpu": {
-            "userPercent": 93.59,
-            "systemPercent": 0,
-            "totalPercent": 93.59
+            "userPercent": 106.19,
+            "systemPercent": 3,
+            "totalPercent": 109.19
           }
         },
         {
           "name": "Security: Sliding Window Rate Limiter (Memory Store)",
-          "iterations": 374196,
+          "iterations": 397238,
           "durationMs": 500,
-          "operationsPerSecond": 748390.2,
+          "operationsPerSecond": 794472.98,
           "latency": {
-            "count": 374196,
+            "count": 397238,
             "minMs": 0.0008,
-            "maxMs": 2.7286,
-            "meanMs": 0.0012,
+            "maxMs": 1.4483,
+            "meanMs": 0.0011,
             "medianMs": 0.001,
             "p95Ms": 0.0014,
-            "p99Ms": 0.0019,
-            "stdDevMs": 0.0103
+            "p99Ms": 0.0018,
+            "stdDevMs": 0.0062
           },
           "memoryBefore": {
-            "rssBytes": 375480320,
-            "heapTotalBytes": 308228096,
-            "heapUsedBytes": 180618176,
-            "externalBytes": 8587804,
-            "arrayBuffersBytes": 4539532,
-            "rssMb": 358.09,
-            "heapUsedMb": 172.25
+            "rssBytes": 231837696,
+            "heapTotalBytes": 169541632,
+            "heapUsedBytes": 39604208,
+            "externalBytes": 8820212,
+            "arrayBuffersBytes": 4771940,
+            "rssMb": 221.1,
+            "heapUsedMb": 37.77
           },
           "memoryAfter": {
-            "rssBytes": 380186624,
-            "heapTotalBytes": 316567552,
-            "heapUsedBytes": 210493136,
+            "rssBytes": 240852992,
+            "heapTotalBytes": 182521856,
+            "heapUsedBytes": 53641464,
             "externalBytes": 4260644,
             "arrayBuffersBytes": 212372,
-            "rssMb": 362.57,
-            "heapUsedMb": 200.74
+            "rssMb": 229.7,
+            "heapUsedMb": 51.16
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": 29174.77,
-            "rssDeltaKb": 4596
+            "heapUsedDeltaKb": 13708.26,
+            "rssDeltaKb": 8804
           },
           "cpu": {
-            "userPercent": 96.99,
-            "systemPercent": 3,
-            "totalPercent": 99.99
+            "userPercent": 103.19,
+            "systemPercent": 3.2,
+            "totalPercent": 106.39
           }
         },
         {
           "name": "Security: Combined Preset (Headers + CORS + Rate Limit)",
-          "iterations": 155651,
+          "iterations": 159036,
           "durationMs": 500,
-          "operationsPerSecond": 311300.13,
+          "operationsPerSecond": 318070.22,
           "latency": {
-            "count": 155651,
-            "minMs": 0.0022,
-            "maxMs": 4.7836,
-            "meanMs": 0.0031,
-            "medianMs": 0.0026,
-            "p95Ms": 0.0036,
-            "p99Ms": 0.0047,
-            "stdDevMs": 0.0197
+            "count": 159036,
+            "minMs": 0.0023,
+            "maxMs": 1.712,
+            "meanMs": 0.003,
+            "medianMs": 0.0025,
+            "p95Ms": 0.0037,
+            "p99Ms": 0.0049,
+            "stdDevMs": 0.0128
           },
           "memoryBefore": {
-            "rssBytes": 383598592,
-            "heapTotalBytes": 316567552,
-            "heapUsedBytes": 211109752,
-            "externalBytes": 7254212,
-            "arrayBuffersBytes": 3205940,
-            "rssMb": 365.83,
-            "heapUsedMb": 201.33
+            "rssBytes": 244436992,
+            "heapTotalBytes": 182521856,
+            "heapUsedBytes": 54261400,
+            "externalBytes": 7438548,
+            "arrayBuffersBytes": 3390276,
+            "rssMb": 233.11,
+            "heapUsedMb": 51.75
           },
           "memoryAfter": {
-            "rssBytes": 384286720,
-            "heapTotalBytes": 320606208,
-            "heapUsedBytes": 200234728,
+            "rssBytes": 244047872,
+            "heapTotalBytes": 186298368,
+            "heapUsedBytes": 63237512,
             "externalBytes": 4260644,
             "arrayBuffersBytes": 212372,
-            "rssMb": 366.48,
-            "heapUsedMb": 190.96
+            "rssMb": 232.74,
+            "heapUsedMb": 60.31
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": -10620.14,
-            "rssDeltaKb": 672
+            "heapUsedDeltaKb": 8765.73,
+            "rssDeltaKb": -380
           },
           "cpu": {
-            "userPercent": 96.79,
-            "systemPercent": 0,
-            "totalPercent": 96.79
+            "userPercent": 109.39,
+            "systemPercent": 3,
+            "totalPercent": 112.39
           }
         }
       ]
@@ -1178,131 +1178,786 @@
       "results": [
         {
           "name": "Database: Token Resolution (getDatabaseToken)",
-          "iterations": 2232959,
+          "iterations": 2755061,
           "durationMs": 500,
-          "operationsPerSecond": 4465907.28,
+          "operationsPerSecond": 5510106.57,
           "latency": {
-            "count": 2232959,
+            "count": 2755061,
             "minMs": 0,
-            "maxMs": 19.0838,
+            "maxMs": 1.7605,
             "meanMs": 0.0001,
             "medianMs": 0.0001,
             "p95Ms": 0.0001,
-            "p99Ms": 0.0002,
-            "stdDevMs": 0.0129
+            "p99Ms": 0.0001,
+            "stdDevMs": 0.0014
           },
           "memoryBefore": {
-            "rssBytes": 385536000,
-            "heapTotalBytes": 320606208,
-            "heapUsedBytes": 200279848,
-            "externalBytes": 5505852,
-            "arrayBuffersBytes": 1457580,
-            "rssMb": 367.68,
-            "heapUsedMb": 191
+            "rssBytes": 245346304,
+            "heapTotalBytes": 186298368,
+            "heapUsedBytes": 63284304,
+            "externalBytes": 5532932,
+            "arrayBuffersBytes": 1484660,
+            "rssMb": 233.98,
+            "heapUsedMb": 60.35
           },
           "memoryAfter": {
-            "rssBytes": 259981312,
-            "heapTotalBytes": 198127616,
-            "heapUsedBytes": 119221456,
+            "rssBytes": 304619520,
+            "heapTotalBytes": 246964224,
+            "heapUsedBytes": 137956552,
             "externalBytes": 4260644,
             "arrayBuffersBytes": 212372,
-            "rssMb": 247.94,
-            "heapUsedMb": 113.7
+            "rssMb": 290.51,
+            "heapUsedMb": 131.57
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": -79158.59,
-            "rssDeltaKb": -122612
+            "heapUsedDeltaKb": 72922.12,
+            "rssDeltaKb": 57884
           },
           "cpu": {
-            "userPercent": 99.99,
-            "systemPercent": 6.4,
-            "totalPercent": 106.39
+            "userPercent": 109.38,
+            "systemPercent": 0,
+            "totalPercent": 109.38
           }
         },
         {
           "name": "Database: Health Check Execution & Latency Sampling",
-          "iterations": 1200002,
+          "iterations": 1056571,
           "durationMs": 500,
-          "operationsPerSecond": 2399999.2,
+          "operationsPerSecond": 2113136.08,
           "latency": {
-            "count": 1200002,
+            "count": 1056571,
             "minMs": 0.0002,
-            "maxMs": 1.0591,
+            "maxMs": 1.9039,
             "meanMs": 0.0003,
             "medianMs": 0.0003,
             "p95Ms": 0.0004,
-            "p99Ms": 0.0005,
-            "stdDevMs": 0.0029
+            "p99Ms": 0.0007,
+            "stdDevMs": 0.0032
           },
           "memoryBefore": {
-            "rssBytes": 276901888,
-            "heapTotalBytes": 198127616,
-            "heapUsedBytes": 119313024,
-            "externalBytes": 22124316,
-            "arrayBuffersBytes": 18076044,
-            "rssMb": 264.07,
-            "heapUsedMb": 113.79
+            "rssBytes": 326717440,
+            "heapTotalBytes": 247226368,
+            "heapUsedBytes": 138051200,
+            "externalBytes": 26301132,
+            "arrayBuffersBytes": 22252860,
+            "rssMb": 311.58,
+            "heapUsedMb": 131.66
           },
           "memoryAfter": {
-            "rssBytes": 289112064,
-            "heapTotalBytes": 227614720,
-            "heapUsedBytes": 143578696,
+            "rssBytes": 296304640,
+            "heapTotalBytes": 243093504,
+            "heapUsedBytes": 115523168,
             "externalBytes": 4260644,
             "arrayBuffersBytes": 212372,
-            "rssMb": 275.72,
-            "heapUsedMb": 136.93
+            "rssMb": 282.58,
+            "heapUsedMb": 110.17
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": 23696.95,
-            "rssDeltaKb": 11924
+            "heapUsedDeltaKb": -22000.03,
+            "rssDeltaKb": -29700
           },
           "cpu": {
-            "userPercent": 103.19,
-            "systemPercent": 0,
-            "totalPercent": 103.19
+            "userPercent": 90.59,
+            "systemPercent": 9.4,
+            "totalPercent": 99.99
           }
         },
         {
           "name": "Database: Secret Redaction on Error Diagnostic",
-          "iterations": 256330,
+          "iterations": 245486,
           "durationMs": 500,
-          "operationsPerSecond": 512657.13,
+          "operationsPerSecond": 490970.23,
           "latency": {
-            "count": 256330,
+            "count": 245486,
             "minMs": 0.0014,
-            "maxMs": 5.328,
-            "meanMs": 0.0018,
+            "maxMs": 5.3813,
+            "meanMs": 0.0019,
             "medianMs": 0.0016,
-            "p95Ms": 0.0023,
+            "p95Ms": 0.0021,
             "p99Ms": 0.0023,
-            "stdDevMs": 0.0131
+            "stdDevMs": 0.0121
           },
           "memoryBefore": {
-            "rssBytes": 298749952,
-            "heapTotalBytes": 227614720,
-            "heapUsedBytes": 143627976,
-            "externalBytes": 13860660,
-            "arrayBuffersBytes": 9812388,
-            "rssMb": 284.91,
-            "heapUsedMb": 136.97
+            "rssBytes": 304971776,
+            "heapTotalBytes": 243093504,
+            "heapUsedBytes": 115572464,
+            "externalBytes": 12713212,
+            "arrayBuffersBytes": 8664940,
+            "rssMb": 290.84,
+            "heapUsedMb": 110.22
           },
           "memoryAfter": {
-            "rssBytes": 291598336,
-            "heapTotalBytes": 229953536,
-            "heapUsedBytes": 123004840,
-            "externalBytes": 4260644,
+            "rssBytes": 272044032,
+            "heapTotalBytes": 153837568,
+            "heapUsedBytes": 53721808,
+            "externalBytes": 4254998,
             "arrayBuffersBytes": 212372,
-            "rssMb": 278.09,
-            "heapUsedMb": 117.31
+            "rssMb": 259.44,
+            "heapUsedMb": 51.23
           },
           "memoryDelta": {
-            "heapUsedDeltaKb": -20139.78,
-            "rssDeltaKb": -6984
+            "heapUsedDeltaKb": -60401.03,
+            "rssDeltaKb": -32156
           },
           "cpu": {
-            "userPercent": 99.99,
-            "systemPercent": 3,
+            "userPercent": 96.99,
+            "systemPercent": 0,
+            "totalPercent": 96.99
+          }
+        }
+      ]
+    },
+    "infra": {
+      "name": "Phase 15: Distributed Storage, Cache & Observability",
+      "results": [
+        {
+          "name": "Phase 15: MemoryCacheStore Hit (Zero Clone)",
+          "iterations": 438997,
+          "durationMs": 500,
+          "operationsPerSecond": 877990.84,
+          "latency": {
+            "count": 438997,
+            "minMs": 0.0007,
+            "maxMs": 1.6151,
+            "meanMs": 0.001,
+            "medianMs": 0.0009,
+            "p95Ms": 0.0012,
+            "p99Ms": 0.0016,
+            "stdDevMs": 0.0054
+          },
+          "memoryBefore": {
+            "rssBytes": 274010112,
+            "heapTotalBytes": 153837568,
+            "heapUsedBytes": 53926760,
+            "externalBytes": 6218886,
+            "arrayBuffersBytes": 2176260,
+            "rssMb": 261.32,
+            "heapUsedMb": 51.43
+          },
+          "memoryAfter": {
+            "rssBytes": 284708864,
+            "heapTotalBytes": 166727680,
+            "heapUsedBytes": 34463568,
+            "externalBytes": 4254998,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 271.52,
+            "heapUsedMb": 32.87
+          },
+          "memoryDelta": {
+            "heapUsedDeltaKb": -19007.02,
+            "rssDeltaKb": 10448
+          },
+          "cpu": {
+            "userPercent": 102.99,
+            "systemPercent": 0,
             "totalPercent": 102.99
+          }
+        },
+        {
+          "name": "Phase 15: httpCache Middleware Hit",
+          "iterations": 75898,
+          "durationMs": 500,
+          "operationsPerSecond": 151795.57,
+          "latency": {
+            "count": 75898,
+            "minMs": 0.0037,
+            "maxMs": 9.5845,
+            "meanMs": 0.0065,
+            "medianMs": 0.005,
+            "p95Ms": 0.0082,
+            "p99Ms": 0.0222,
+            "stdDevMs": 0.0592
+          },
+          "memoryBefore": {
+            "rssBytes": 288567296,
+            "heapTotalBytes": 166727680,
+            "heapUsedBytes": 34882192,
+            "externalBytes": 7766974,
+            "arrayBuffersBytes": 3724348,
+            "rssMb": 275.2,
+            "heapUsedMb": 33.27
+          },
+          "memoryAfter": {
+            "rssBytes": 293859328,
+            "heapTotalBytes": 168460288,
+            "heapUsedBytes": 88826560,
+            "externalBytes": 4254998,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 280.25,
+            "heapUsedMb": 84.71
+          },
+          "memoryDelta": {
+            "heapUsedDeltaKb": 52680.05,
+            "rssDeltaKb": 5168
+          },
+          "cpu": {
+            "userPercent": 109.39,
+            "systemPercent": 6.4,
+            "totalPercent": 115.79
+          }
+        },
+        {
+          "name": "Phase 15: ETag SHA-256 Computation",
+          "iterations": 198906,
+          "durationMs": 514,
+          "operationsPerSecond": 386620.65,
+          "latency": {
+            "count": 198906,
+            "minMs": 0.0011,
+            "maxMs": 23.4311,
+            "meanMs": 0.0021,
+            "medianMs": 0.0014,
+            "p95Ms": 0.0019,
+            "p99Ms": 0.0083,
+            "stdDevMs": 0.0548
+          },
+          "memoryBefore": {
+            "rssBytes": 294469632,
+            "heapTotalBytes": 168460288,
+            "heapUsedBytes": 88861776,
+            "externalBytes": 4862182,
+            "arrayBuffersBytes": 819556,
+            "rssMb": 280.83,
+            "heapUsedMb": 84.75
+          },
+          "memoryAfter": {
+            "rssBytes": 296689664,
+            "heapTotalBytes": 170708992,
+            "heapUsedBytes": 31212656,
+            "externalBytes": 4254998,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 282.95,
+            "heapUsedMb": 29.77
+          },
+          "memoryDelta": {
+            "heapUsedDeltaKb": -56297.97,
+            "rssDeltaKb": 2168
+          },
+          "cpu": {
+            "userPercent": 88.05,
+            "systemPercent": 6.03,
+            "totalPercent": 94.07
+          }
+        },
+        {
+          "name": "Phase 15: RedisCacheStore Hit (Simulated Protocol)",
+          "iterations": 138602,
+          "durationMs": 500,
+          "operationsPerSecond": 277202.39,
+          "latency": {
+            "count": 138602,
+            "minMs": 0.0022,
+            "maxMs": 2.9016,
+            "meanMs": 0.0035,
+            "medianMs": 0.0025,
+            "p95Ms": 0.0039,
+            "p99Ms": 0.0097,
+            "stdDevMs": 0.0211
+          },
+          "memoryBefore": {
+            "rssBytes": 298463232,
+            "heapTotalBytes": 170708992,
+            "heapUsedBytes": 31729000,
+            "externalBytes": 5846246,
+            "arrayBuffersBytes": 1803620,
+            "rssMb": 284.64,
+            "heapUsedMb": 30.26
+          },
+          "memoryAfter": {
+            "rssBytes": 301780992,
+            "heapTotalBytes": 174747648,
+            "heapUsedBytes": 60796576,
+            "externalBytes": 4254998,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 287.8,
+            "heapUsedMb": 57.98
+          },
+          "memoryDelta": {
+            "heapUsedDeltaKb": 28386.3,
+            "rssDeltaKb": 3240
+          },
+          "cpu": {
+            "userPercent": 115.59,
+            "systemPercent": 0,
+            "totalPercent": 115.59
+          }
+        },
+        {
+          "name": "Phase 15: RedisRefreshTokenStore Lookup",
+          "iterations": 203875,
+          "durationMs": 500,
+          "operationsPerSecond": 407749.43,
+          "latency": {
+            "count": 203875,
+            "minMs": 0.0014,
+            "maxMs": 3.5257,
+            "meanMs": 0.0023,
+            "medianMs": 0.0019,
+            "p95Ms": 0.0023,
+            "p99Ms": 0.0086,
+            "stdDevMs": 0.0164
+          },
+          "memoryBefore": {
+            "rssBytes": 302895104,
+            "heapTotalBytes": 174747648,
+            "heapUsedBytes": 61167864,
+            "externalBytes": 5363814,
+            "arrayBuffersBytes": 1321188,
+            "rssMb": 288.86,
+            "heapUsedMb": 58.33
+          },
+          "memoryAfter": {
+            "rssBytes": 307658752,
+            "heapTotalBytes": 180404224,
+            "heapUsedBytes": 55052376,
+            "externalBytes": 4254998,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 293.41,
+            "heapUsedMb": 52.5
+          },
+          "memoryDelta": {
+            "heapUsedDeltaKb": -5972.16,
+            "rssDeltaKb": 4652
+          },
+          "cpu": {
+            "userPercent": 84.39,
+            "systemPercent": 3,
+            "totalPercent": 87.39
+          }
+        },
+        {
+          "name": "Phase 15: InfrastructureMetrics Recording",
+          "iterations": 223978,
+          "durationMs": 500,
+          "operationsPerSecond": 447954.57,
+          "latency": {
+            "count": 223978,
+            "minMs": 0.0014,
+            "maxMs": 3.4561,
+            "meanMs": 0.0021,
+            "medianMs": 0.0018,
+            "p95Ms": 0.0023,
+            "p99Ms": 0.004,
+            "stdDevMs": 0.0157
+          },
+          "memoryBefore": {
+            "rssBytes": 309293056,
+            "heapTotalBytes": 180404224,
+            "heapUsedBytes": 55399008,
+            "externalBytes": 5885998,
+            "arrayBuffersBytes": 1843372,
+            "rssMb": 294.96,
+            "heapUsedMb": 52.83
+          },
+          "memoryAfter": {
+            "rssBytes": 311877632,
+            "heapTotalBytes": 185970688,
+            "heapUsedBytes": 101397520,
+            "externalBytes": 4254998,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 297.43,
+            "heapUsedMb": 96.7
+          },
+          "memoryDelta": {
+            "heapUsedDeltaKb": 44920.42,
+            "rssDeltaKb": 2524
+          },
+          "cpu": {
+            "userPercent": 87.59,
+            "systemPercent": 0,
+            "totalPercent": 87.59
+          }
+        },
+        {
+          "name": "Phase 15: Prometheus Exposition Formatting",
+          "iterations": 12671,
+          "durationMs": 500,
+          "operationsPerSecond": 25340.65,
+          "latency": {
+            "count": 12671,
+            "minMs": 0.0353,
+            "maxMs": 0.6054,
+            "meanMs": 0.0393,
+            "medianMs": 0.0367,
+            "p95Ms": 0.052,
+            "p99Ms": 0.0587,
+            "stdDevMs": 0.0146
+          },
+          "memoryBefore": {
+            "rssBytes": 315326464,
+            "heapTotalBytes": 186232832,
+            "heapUsedBytes": 107004120,
+            "externalBytes": 6046822,
+            "arrayBuffersBytes": 2004196,
+            "rssMb": 300.72,
+            "heapUsedMb": 102.05
+          },
+          "memoryAfter": {
+            "rssBytes": 313606144,
+            "heapTotalBytes": 186757120,
+            "heapUsedBytes": 80782424,
+            "externalBytes": 4254998,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 299.08,
+            "heapUsedMb": 77.04
+          },
+          "memoryDelta": {
+            "heapUsedDeltaKb": -25607.12,
+            "rssDeltaKb": -1680
+          },
+          "cpu": {
+            "userPercent": 115.59,
+            "systemPercent": 0,
+            "totalPercent": 115.59
+          }
+        },
+        {
+          "name": "Phase 15: HealthCheckRegistry Readiness Probe",
+          "iterations": 176161,
+          "durationMs": 500,
+          "operationsPerSecond": 352320.87,
+          "latency": {
+            "count": 176161,
+            "minMs": 0.0021,
+            "maxMs": 0.8196,
+            "meanMs": 0.0027,
+            "medianMs": 0.0024,
+            "p95Ms": 0.0039,
+            "p99Ms": 0.0058,
+            "stdDevMs": 0.0046
+          },
+          "memoryBefore": {
+            "rssBytes": 313716736,
+            "heapTotalBytes": 186757120,
+            "heapUsedBytes": 81349720,
+            "externalBytes": 4356366,
+            "arrayBuffersBytes": 313740,
+            "rssMb": 299.18,
+            "heapUsedMb": 77.58
+          },
+          "memoryAfter": {
+            "rssBytes": 319094784,
+            "heapTotalBytes": 192598016,
+            "heapUsedBytes": 111650504,
+            "externalBytes": 4254998,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 304.31,
+            "heapUsedMb": 106.48
+          },
+          "memoryDelta": {
+            "heapUsedDeltaKb": 29590.61,
+            "rssDeltaKb": 5252
+          },
+          "cpu": {
+            "userPercent": 103.19,
+            "systemPercent": 3.2,
+            "totalPercent": 106.39
+          }
+        }
+      ]
+    },
+    "jobs": {
+      "name": "Phase 16: Background Jobs, Queues, Scheduler & SSE Streaming",
+      "results": [
+        {
+          "name": "Phase 16: In-Memory Job Enqueue + Worker Dispatch",
+          "iterations": 8039,
+          "durationMs": 500,
+          "operationsPerSecond": 16077.31,
+          "latency": {
+            "count": 8039,
+            "minMs": 0.0394,
+            "maxMs": 5.2124,
+            "meanMs": 0.062,
+            "medianMs": 0.0504,
+            "p95Ms": 0.0922,
+            "p99Ms": 0.2458,
+            "stdDevMs": 0.129
+          },
+          "memoryBefore": {
+            "rssBytes": 320679936,
+            "heapTotalBytes": 192860160,
+            "heapUsedBytes": 117726056,
+            "externalBytes": 5666334,
+            "arrayBuffersBytes": 1621660,
+            "rssMb": 305.82,
+            "heapUsedMb": 112.27
+          },
+          "memoryAfter": {
+            "rssBytes": 319995904,
+            "heapTotalBytes": 209113088,
+            "heapUsedBytes": 90185576,
+            "externalBytes": 4257046,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 305.17,
+            "heapUsedMb": 86.01
+          },
+          "memoryDelta": {
+            "heapUsedDeltaKb": -26895,
+            "rssDeltaKb": -668
+          },
+          "cpu": {
+            "userPercent": 109.39,
+            "systemPercent": 0,
+            "totalPercent": 109.39
+          }
+        },
+        {
+          "name": "Phase 16: Job Progress Store Update",
+          "iterations": 468918,
+          "durationMs": 500,
+          "operationsPerSecond": 937834.31,
+          "latency": {
+            "count": 468918,
+            "minMs": 0.0004,
+            "maxMs": 16.7681,
+            "meanMs": 0.0009,
+            "medianMs": 0.0007,
+            "p95Ms": 0.0009,
+            "p99Ms": 0.0013,
+            "stdDevMs": 0.0269
+          },
+          "memoryBefore": {
+            "rssBytes": 319995904,
+            "heapTotalBytes": 209113088,
+            "heapUsedBytes": 90334992,
+            "externalBytes": 4321358,
+            "arrayBuffersBytes": 276684,
+            "rssMb": 305.17,
+            "heapUsedMb": 86.15
+          },
+          "memoryAfter": {
+            "rssBytes": 332681216,
+            "heapTotalBytes": 225808384,
+            "heapUsedBytes": 152266088,
+            "externalBytes": 4257046,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 317.27,
+            "heapUsedMb": 145.21
+          },
+          "memoryDelta": {
+            "heapUsedDeltaKb": 60479.59,
+            "rssDeltaKb": 12388
+          },
+          "cpu": {
+            "userPercent": 90.59,
+            "systemPercent": 0,
+            "totalPercent": 90.59
+          }
+        },
+        {
+          "name": "Phase 16: Redis Job Roundtrip (Simulated Protocol)",
+          "iterations": 1049,
+          "durationMs": 500,
+          "operationsPerSecond": 2097.94,
+          "latency": {
+            "count": 1049,
+            "minMs": 0.1655,
+            "maxMs": 21.5566,
+            "meanMs": 0.4759,
+            "medianMs": 0.2647,
+            "p95Ms": 1.087,
+            "p99Ms": 4.4599,
+            "stdDevMs": 1.134
+          },
+          "memoryBefore": {
+            "rssBytes": 333045760,
+            "heapTotalBytes": 226070528,
+            "heapUsedBytes": 92802136,
+            "externalBytes": 8008390,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 317.62,
+            "heapUsedMb": 88.5
+          },
+          "memoryAfter": {
+            "rssBytes": 333365248,
+            "heapTotalBytes": 226594816,
+            "heapUsedBytes": 107818000,
+            "externalBytes": 4257046,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 317.92,
+            "heapUsedMb": 102.82
+          },
+          "memoryDelta": {
+            "heapUsedDeltaKb": 14663.93,
+            "rssDeltaKb": 312
+          },
+          "cpu": {
+            "userPercent": 59.39,
+            "systemPercent": 0,
+            "totalPercent": 59.39
+          }
+        },
+        {
+          "name": "Phase 16: Retry Exponential Backoff + Jitter",
+          "iterations": 1650903,
+          "durationMs": 506,
+          "operationsPerSecond": 3261769.09,
+          "latency": {
+            "count": 1650903,
+            "minMs": 0,
+            "maxMs": 13.78,
+            "meanMs": 0.0001,
+            "medianMs": 0.0001,
+            "p95Ms": 0.0001,
+            "p99Ms": 0.0002,
+            "stdDevMs": 0.0153
+          },
+          "memoryBefore": {
+            "rssBytes": 333365248,
+            "heapTotalBytes": 226594816,
+            "heapUsedBytes": 107831648,
+            "externalBytes": 4265438,
+            "arrayBuffersBytes": 220764,
+            "rssMb": 317.92,
+            "heapUsedMb": 102.84
+          },
+          "memoryAfter": {
+            "rssBytes": 294797312,
+            "heapTotalBytes": 180465664,
+            "heapUsedBytes": 71136952,
+            "externalBytes": 4257046,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 281.14,
+            "heapUsedMb": 67.84
+          },
+          "memoryDelta": {
+            "heapUsedDeltaKb": -35834.66,
+            "rssDeltaKb": -37664
+          },
+          "cpu": {
+            "userPercent": 89.49,
+            "systemPercent": 0,
+            "totalPercent": 89.49
+          }
+        },
+        {
+          "name": "Phase 16: Scheduler Tick Evaluation",
+          "iterations": 637345,
+          "durationMs": 500,
+          "operationsPerSecond": 1274684.39,
+          "latency": {
+            "count": 637345,
+            "minMs": 0.0003,
+            "maxMs": 22.7173,
+            "meanMs": 0.0006,
+            "medianMs": 0.0004,
+            "p95Ms": 0.0007,
+            "p99Ms": 0.001,
+            "stdDevMs": 0.0362
+          },
+          "memoryBefore": {
+            "rssBytes": 308486144,
+            "heapTotalBytes": 180465664,
+            "heapUsedBytes": 71369328,
+            "externalBytes": 17464270,
+            "arrayBuffersBytes": 13419596,
+            "rssMb": 294.2,
+            "heapUsedMb": 68.06
+          },
+          "memoryAfter": {
+            "rssBytes": 313929728,
+            "heapTotalBytes": 200314880,
+            "heapUsedBytes": 75821320,
+            "externalBytes": 4257046,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 299.39,
+            "heapUsedMb": 72.31
+          },
+          "memoryDelta": {
+            "heapUsedDeltaKb": 4347.65,
+            "rssDeltaKb": 5316
+          },
+          "cpu": {
+            "userPercent": 81.39,
+            "systemPercent": 3.2,
+            "totalPercent": 84.59
+          }
+        },
+        {
+          "name": "Phase 16: SSE Frame Serialization",
+          "iterations": 83334,
+          "durationMs": 500,
+          "operationsPerSecond": 166667.33,
+          "latency": {
+            "count": 83334,
+            "minMs": 0.0024,
+            "maxMs": 63.0719,
+            "meanMs": 0.0059,
+            "medianMs": 0.0031,
+            "p95Ms": 0.0036,
+            "p99Ms": 0.0093,
+            "stdDevMs": 0.2595
+          },
+          "memoryBefore": {
+            "rssBytes": 319041536,
+            "heapTotalBytes": 200314880,
+            "heapUsedBytes": 76202904,
+            "externalBytes": 9355806,
+            "arrayBuffersBytes": 5311132,
+            "rssMb": 304.26,
+            "heapUsedMb": 72.67
+          },
+          "memoryAfter": {
+            "rssBytes": 316964864,
+            "heapTotalBytes": 202256384,
+            "heapUsedBytes": 111675952,
+            "externalBytes": 4257046,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 302.28,
+            "heapUsedMb": 106.5
+          },
+          "memoryDelta": {
+            "heapUsedDeltaKb": 34641.65,
+            "rssDeltaKb": -2028
+          },
+          "cpu": {
+            "userPercent": 50,
+            "systemPercent": 0,
+            "totalPercent": 50
+          }
+        },
+        {
+          "name": "Phase 16: SSE EventStream Publish + Consume",
+          "iterations": 50192,
+          "durationMs": 500,
+          "operationsPerSecond": 100383.36,
+          "latency": {
+            "count": 50192,
+            "minMs": 0.0051,
+            "maxMs": 11.5707,
+            "meanMs": 0.0095,
+            "medianMs": 0.0066,
+            "p95Ms": 0.0103,
+            "p99Ms": 0.0396,
+            "stdDevMs": 0.1012
+          },
+          "memoryBefore": {
+            "rssBytes": 317628416,
+            "heapTotalBytes": 202256384,
+            "heapUsedBytes": 112327480,
+            "externalBytes": 4923718,
+            "arrayBuffersBytes": 879044,
+            "rssMb": 302.91,
+            "heapUsedMb": 107.12
+          },
+          "memoryAfter": {
+            "rssBytes": 317652992,
+            "heapTotalBytes": 202940416,
+            "heapUsedBytes": 76609552,
+            "externalBytes": 4257046,
+            "arrayBuffersBytes": 212372,
+            "rssMb": 302.94,
+            "heapUsedMb": 73.06
+          },
+          "memoryDelta": {
+            "heapUsedDeltaKb": -34880.79,
+            "rssDeltaKb": 24
+          },
+          "cpu": {
+            "userPercent": 68.59,
+            "systemPercent": 3,
+            "totalPercent": 71.59
           }
         }
       ]

@@ -345,6 +345,7 @@ export function observability<
 
     return Object.freeze({
       ...(response.body !== undefined ? { body: response.body } : {}),
+      ...(response.stream !== undefined ? { stream: response.stream } : {}),
       headers: Object.freeze(responseHeaders),
       statusCode: response.statusCode,
     });

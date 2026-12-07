@@ -56,6 +56,7 @@ This file indexes both the original Phase 01 decision records below and the late
 | ADR-040 | Minimal DX composition, end-to-end type safety, and production hardening  | Accepted                                                    | [ADR file](./adr/adr-040-minimal-dx-type-safety-evolution.md)                 |
 | ADR-041 | Phase 14 authentication and authorization ecosystem                       | Accepted                                                    | [ADR file](./adr/adr-041-phase-14-authentication-authorization.md)            |
 | ADR-042 | Phase 15 distributed storage, cache, and observability ecosystem          | Accepted                                                    | [ADR file](./adr/adr-042-phase-15-distributed-storage-cache-observability.md) |
+| ADR-043 | Phase 16 background jobs, queues, scheduler, and real-time streaming      | Accepted                                                    | [ADR file](./adr/adr-043-phase-16-jobs-queues-scheduler-streaming.md)         |
 
 ## Active owner gates
 

@@ -54,16 +54,16 @@ yarn generate <command> [options]
 
 ## 3. Available Commands
 
-| Command                                  | Alias                             | Description                                                                                               |
-| :--------------------------------------- | :-------------------------------- | :-------------------------------------------------------------------------------------------------------- |
-| `rovix start [options]`                  | —                                 | Start the application in development, watch, debug, or production (`--prod`) mode                         |
-| `rovix build [options]`                  | —                                 | Compile the application for production via TypeScript (`tsc`) or configured `buildScripts`                |
-| `rovix generate <type> <name> [options]` | `rovix g <type> <name> [options]` | Scaffold a controller, route, service, repository, middleware, guard, validator, or feature               |
-| `rovix doctor [options]`                 | —                                 | Audit project root, dependencies, `tsconfig.json`, environment templates, directory layout, and runtime   |
-| `rovix inspect [options]`                | —                                 | Statically scan workspace routes, features, DI tokens, components, and diagnostics without executing code |
-| `rovix protocol [options]`               | —                                 | Output CLI protocol version (`v1.0.0`), commands, generator types, and IDE integration capabilities       |
-| `rovix help`                             | `--help`, `-h`                    | Display main CLI help                                                                                     |
-| `rovix version`                          | `--version`, `-v`                 | Display installed CLI version (`rovix v0.1.2`)                                                            |
+| Command                                  | Alias                             | Description                                                                                                                |
+| :--------------------------------------- | :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| `rovix start [options]`                  | —                                 | Start the application in development, watch, debug, or production (`--prod`) mode                                          |
+| `rovix build [options]`                  | —                                 | Compile the application for production via TypeScript (`tsc`) or configured `buildScripts`                                 |
+| `rovix generate <type> <name> [options]` | `rovix g <type> <name> [options]` | Scaffold a controller, route, service, repository, middleware, guard, validator, feature, job, worker, queue, or scheduler |
+| `rovix doctor [options]`                 | —                                 | Audit project root, dependencies, `tsconfig.json`, environment templates, directory layout, and runtime                    |
+| `rovix inspect [options]`                | —                                 | Statically scan workspace routes, features, DI tokens, components, and diagnostics without executing code                  |
+| `rovix protocol [options]`               | —                                 | Output CLI protocol version (`v1.0.0`), commands, generator types, and IDE integration capabilities                        |
+| `rovix help`                             | `--help`, `-h`                    | Display main CLI help                                                                                                      |
+| `rovix version`                          | `--version`, `-v`                 | Display installed CLI version (`rovix v0.1.2`)                                                                             |
 
 ---
 
@@ -83,6 +83,10 @@ yarn generate <command> [options]
 | `guard`      | —           | `functional`    | `src/guards/<name>.guard.ts`               |
 | `validator`  | `v`         | `functional`    | `src/validators/<name>.validator.ts`       |
 | `feature`    | `f`         | single template | `src/features/<name>/<name>.feature.ts`    |
+| `job`        | `j`         | `functional`    | `src/jobs/<name>.job.ts`                   |
+| `worker`     | `w`         | `functional`    | `src/jobs/<name>.worker.ts`                |
+| `queue`      | `q`         | `functional`    | `src/jobs/<name>.queue.ts`                 |
+| `scheduler`  | `sch`       | `functional`    | `src/jobs/<name>.scheduler.ts`             |
 
 ### 4.1 Controllers (`controller`, `c`)
 

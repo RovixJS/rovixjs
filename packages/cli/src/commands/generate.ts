@@ -15,17 +15,25 @@ const TYPE_ALIASES: Record<string, GeneratorType> = {
   f: "feature",
   feature: "feature",
   guard: "guard",
+  j: "job",
+  job: "job",
   m: "middleware",
   middleware: "middleware",
+  q: "queue",
+  queue: "queue",
   r: "repository",
   repo: "repository",
   repository: "repository",
   route: "route",
   rt: "route",
   s: "service",
+  sch: "scheduler",
+  scheduler: "scheduler",
   service: "service",
   v: "validator",
   validator: "validator",
+  w: "worker",
+  worker: "worker",
 };
 
 export function printGenerateHelp(): void {
@@ -42,6 +50,10 @@ ${colors.bold("Supported Types:")}
   guard            Generate an authorization guard
   validator, v     Generate a validation schema/function
   feature, f       Generate a domain feature definition
+  job, j           Generate a background job definition
+  worker, w        Generate a background worker module
+  queue, q         Generate a queue manager module
+  scheduler, sch   Generate a scheduled task/cron module
 
 ${colors.bold("Options:")}
   --style, -s <functional|class>   Programming style (default varies by type)

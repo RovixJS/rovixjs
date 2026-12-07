@@ -183,6 +183,7 @@ function addCacheHeaders(
   }
   return Object.freeze({
     ...(response.body !== undefined ? { body: response.body } : {}),
+    ...(response.stream !== undefined ? { stream: response.stream } : {}),
     headers: Object.freeze(merged),
     statusCode: response.statusCode,
   });
@@ -315,6 +316,7 @@ export function httpCache<
     );
 
     const cannotCacheResponse =
+      response.stream !== undefined ||
       !cacheableStatuses.has(response.statusCode) ||
       respSetCookie !== undefined ||
       hasCacheDirective(respCacheControl, "no-store") ||

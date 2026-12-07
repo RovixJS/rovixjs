@@ -23,6 +23,8 @@ const packageDirectories = [
   "storage-redis",
   "storage-postgres",
   "telemetry-opentelemetry",
+  "jobs",
+  "stream",
   "testing",
   "rovixjs",
   "cli",

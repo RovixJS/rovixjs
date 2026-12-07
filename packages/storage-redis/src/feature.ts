@@ -12,6 +12,8 @@ import { RedisSessionStore } from "./auth/session-store.js";
 import { RedisCacheStore } from "./cache-store.js";
 import { createRedisClient, RedisManager, type RedisConnectionOptions } from "./client.js";
 import { RedisConnectionError } from "./errors.js";
+import { RedisQueueStore } from "./jobs/redis-queue-store.js";
+import { RedisSchedulerStore } from "./jobs/redis-scheduler-store.js";
 import { RedisDistributedLock, RedisKeyValueStore } from "./kv-store.js";
 import { RedisDistributedRateLimitStore } from "./rate-limit-store.js";
 import { redactRedisError } from "./redact.js";
@@ -22,9 +24,11 @@ import {
   REDIS_KV_STORE_TOKEN,
   REDIS_LOCK_MANAGER_TOKEN,
   REDIS_MANAGER_TOKEN,
+  REDIS_QUEUE_STORE_TOKEN,
   REDIS_RATE_LIMIT_STORE_TOKEN,
   REDIS_REFRESH_TOKEN_STORE_TOKEN,
   REDIS_REVOCATION_STORE_TOKEN,
+  REDIS_SCHEDULER_STORE_TOKEN,
   REDIS_SESSION_STORE_TOKEN,
 } from "./tokens.js";
 
@@ -54,6 +58,8 @@ export function createRedisFeature(options: RedisFeatureOptions = {}): FeatureDe
   const refreshTokenStore = new RedisRefreshTokenStore({ manager });
   const sessionStore = new RedisSessionStore({ manager });
   const revocationStore = new RedisRevocationStore({ manager });
+  const queueStore = new RedisQueueStore({ manager });
+  const schedulerStore = new RedisSchedulerStore({ manager });
 
   const providers: ProviderDefinition[] = [
     defineProvider({
@@ -132,6 +138,16 @@ export function createRedisFeature(options: RedisFeatureOptions = {}): FeatureDe
       scope: "singleton",
       useValue: revocationStore,
     }),
+    defineProvider({
+      provide: REDIS_QUEUE_STORE_TOKEN,
+      scope: "singleton",
+      useValue: queueStore,
+    }),
+    defineProvider({
+      provide: REDIS_SCHEDULER_STORE_TOKEN,
+      scope: "singleton",
+      useValue: schedulerStore,
+    }),
   ];
 
   const exportsList: ProviderToken[] = [
@@ -145,6 +161,8 @@ export function createRedisFeature(options: RedisFeatureOptions = {}): FeatureDe
     REDIS_REFRESH_TOKEN_STORE_TOKEN,
     REDIS_SESSION_STORE_TOKEN,
     REDIS_REVOCATION_STORE_TOKEN,
+    REDIS_QUEUE_STORE_TOKEN,
+    REDIS_SCHEDULER_STORE_TOKEN,
   ];
 
   if (managerToken !== REDIS_MANAGER_TOKEN) {

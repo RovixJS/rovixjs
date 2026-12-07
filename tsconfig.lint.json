@@ -26,6 +26,8 @@
       "@rovixjs/storage-redis": ["./packages/storage-redis/src/index.ts"],
       "@rovixjs/storage-postgres": ["./packages/storage-postgres/src/index.ts"],
       "@rovixjs/telemetry-opentelemetry": ["./packages/telemetry-opentelemetry/src/index.ts"],
+      "@rovixjs/jobs": ["./packages/jobs/src/index.ts"],
+      "@rovixjs/stream": ["./packages/stream/src/index.ts"],
       "rovixjs": ["./packages/rovixjs/src/index.ts"]
     },
     "types": ["node", "vitest/globals"]
