@@ -865,7 +865,7 @@ export class RedisQueueStore implements QueueStore {
     };
 
     const jobJson = safeRedisJsonStringify(metadataRecord);
-    const payloadJson = safeRedisJsonStringify(input.payload);
+    const payloadJson = safeRedisJsonStringify(input.payload === undefined ? null : input.payload);
     const res = (await this.#manager.exec("queue.enqueue", (client) =>
       client.eval(
         REDIS_QUEUE_ENQUEUE_LUA,

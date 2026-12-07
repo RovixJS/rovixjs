@@ -32,6 +32,11 @@ import {
 import { createFakeClock, withTestApplication } from "@rovixjs/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const liveRedisUrl = process.env["ROVIX_REDIS_TEST_URL"] ?? process.env["REDIS_URL"];
+const requireInfraTests =
+  process.env["ROVIX_REQUIRE_INFRA_TESTS"] === "1" ||
+  process.env["ROVIX_REQUIRE_INFRA_TESTS"] === "true";
+
 describe("@rovixjs/storage-redis", () => {
   const managers: RedisManager[] = [];
 
@@ -419,23 +424,45 @@ describe("@rovixjs/storage-redis", () => {
     });
   });
 
-  describe.skipIf(!process.env["REDIS_URL"])("Optional Real Redis Server Integration", () => {
-    it("connects, executes Lua rotation, rate limiting, cache, and pings real Redis", async () => {
-      const manager = createRedisClient({
-        keyPrefix: `rovix_test_${String(Date.now())}:`,
-        url: process.env["REDIS_URL"],
-      });
-      managers.push(manager);
-      await manager.connect();
-      const health = await manager.ping();
-      expect(health.status).toBe("healthy");
+  describe.skipIf(!requireInfraTests && !liveRedisUrl)(
+    "Optional Real Redis Server Integration",
+    () => {
+      it("connects, executes Lua rotation, rate limiting, cache, and pings real Redis", async () => {
+        if (liveRedisUrl === undefined || liveRedisUrl.trim().length === 0) {
+          throw new Error(
+            "ROVIX_REQUIRE_INFRA_TESTS=1 requires ROVIX_REDIS_TEST_URL (or REDIS_URL) to be configured.",
+          );
+        }
+        const manager = createRedisClient({
+          keyPrefix: `rovix_test_${String(Date.now())}:`,
+          url: liveRedisUrl,
+        });
+        managers.push(manager);
+        await manager.connect();
+        const health = await manager.ping();
+        expect(health.status).toBe("healthy");
 
-      const rtStore = new RedisRefreshTokenStore({ manager });
-      const svc = new RefreshTokenService({ store: rtStore });
-      const issued = await svc.issue({ userId: "real-user" });
-      const rotated = await svc.rotate(issued.refreshToken);
-      expect(rotated.record.generation).toBe(2);
-      await expect(svc.rotate(issued.refreshToken)).rejects.toThrow(RefreshTokenReuseError);
-    });
-  });
+        const rtStore = new RedisRefreshTokenStore({ manager });
+        const svc = new RefreshTokenService({ store: rtStore });
+        const issued = await svc.issue({ userId: "real-user" });
+        const rotated = await svc.rotate(issued.refreshToken);
+        expect(rotated.record.generation).toBe(2);
+        await expect(svc.rotate(issued.refreshToken)).rejects.toThrow(RefreshTokenReuseError);
+
+        const cache = new CacheManager({ store: new RedisCacheStore({ manager }) });
+        await cache.set("k1", { ok: true }, { tags: ["live"], ttlSeconds: 30 });
+        expect(await cache.get("k1")).toEqual({ ok: true });
+        expect(await cache.invalidateByTag("live")).toBe(1);
+        expect(await cache.get("k1")).toBeUndefined();
+
+        const rlStore = new RedisDistributedRateLimitStore({ manager });
+        const rl1 = await rlStore.increment("live-ip", 60_000, 2);
+        const rl2 = await rlStore.increment("live-ip", 60_000, 2);
+        const rl3 = await rlStore.increment("live-ip", 60_000, 2);
+        expect(rl1.isLimited).toBe(false);
+        expect(rl2.remaining).toBe(0);
+        expect(rl3.isLimited).toBe(true);
+      });
+    },
+  );
 });

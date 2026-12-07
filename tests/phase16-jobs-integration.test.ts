@@ -113,10 +113,20 @@ async function runPhase16Scenario(style: "class" | "functional") {
       expect(fatalRes.statusCode).toBe(202);
       const fatalId = fatalRes.json<{ jobId: string }>().jobId;
 
-      await new Promise((resolve) => setTimeout(resolve, 60));
-      // Advance fake clock past the 5ms retry delay so retry executes immediately
-      clock.advanceBy(50);
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      for (let i = 0; i < 40; i += 1) {
+        clock.advanceBy(25);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        const [flakyCheck, dlqCheck] = await Promise.all([
+          nodeB.jobManager.getJob(flakyId),
+          httpB.get("/api/dlq"),
+        ]);
+        const dlqReady = dlqCheck
+          .json<{ items: { id: string }[] }>()
+          .items.some((item) => item.id === fatalId);
+        if (flakyCheck?.status === "completed" && dlqReady) {
+          break;
+        }
+      }
 
       const flakyFinal = await nodeB.jobManager.getJob(flakyId);
       expect(flakyFinal?.status).toBe("completed");

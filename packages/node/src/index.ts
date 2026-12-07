@@ -693,6 +693,7 @@ class NodeHttpServerImplementation implements NodeHttpServerAdapter {
   readonly #onError: ((cause: unknown) => void) | undefined;
   readonly #server: Server;
   #address: HttpServerAddress | undefined;
+  #activeRequests = 0;
   #closePromise: Promise<void> | undefined;
   #listenPromise: Promise<HttpServerAddress> | undefined;
   #state: HttpServerState = "idle";
@@ -874,6 +875,9 @@ class NodeHttpServerImplementation implements NodeHttpServerAdapter {
           };
 
           this.#server.close(finish);
+          if (this.#activeRequests === 0) {
+            this.#server.closeIdleConnections();
+          }
 
           if (signal?.aborted === true) {
             forceClose();
@@ -911,6 +915,7 @@ class NodeHttpServerImplementation implements NodeHttpServerAdapter {
   }
 
   async #serve(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    this.#activeRequests += 1;
     const controller = new AbortController();
     const abort = (): void => {
       controller.abort();
@@ -945,6 +950,10 @@ class NodeHttpServerImplementation implements NodeHttpServerAdapter {
             : await this.#handleRequestError(cause, httpRequest);
       }
 
+      if (this.#state === "closing" && !response.headersSent && !response.hasHeader("connection")) {
+        response.setHeader("connection", "close");
+      }
+
       if (request.method === "HEAD") {
         const headers = result.headers;
         writeResponse(response, {
@@ -967,8 +976,12 @@ class NodeHttpServerImplementation implements NodeHttpServerAdapter {
         response.destroy(cause instanceof Error ? cause : undefined);
       }
     } finally {
+      this.#activeRequests = Math.max(0, this.#activeRequests - 1);
       request.off("aborted", abort);
       response.off("close", abortOnPrematureClose);
+      if (this.#state === "closing" && this.#activeRequests === 0) {
+        this.#server.closeIdleConnections();
+      }
     }
   }
 
@@ -1278,9 +1291,18 @@ export function createNodeHttpApplication<T = unknown>(
     shutdown: () => application.shutdown(),
 
     async close(signal?: AbortSignal): Promise<void> {
-      await application.shutdown();
-      if (signal?.aborted) {
-        await server.close(signal);
+      const onAbort = (): void => {
+        void server.close(signal);
+      };
+      if (signal?.aborted === true) {
+        onAbort();
+      } else {
+        signal?.addEventListener("abort", onAbort, { once: true });
+      }
+      try {
+        await application.shutdown();
+      } finally {
+        signal?.removeEventListener("abort", onAbort);
       }
     },
 

@@ -88,6 +88,7 @@ export class PostgresStorageManager {
   readonly #options: PostgresStorageOptions;
   readonly #managePool: boolean;
   #pool: PostgresPoolLike | undefined;
+  #closePromise: Promise<void> | undefined;
   #initPromise: Promise<PostgresPoolLike> | undefined;
   #closed = false;
   #poolErrorHandler: ((err: unknown) => void) | undefined;
@@ -144,6 +145,15 @@ export class PostgresStorageManager {
     this.#initPromise = this.#createPgPool();
     try {
       const pool = await this.#initPromise;
+      if (this.isClosed) {
+        this.#detachPoolErrorListener(pool);
+        if (this.#managePool && pool.end !== undefined) {
+          await pool.end().catch(() => {});
+        }
+        throw new PostgresQueryError(`PostgreSQL pool "${this.name}" is closed.`, {
+          connectionName: this.name,
+        });
+      }
       this.#pool = pool;
       return pool;
     } finally {
@@ -187,13 +197,13 @@ export class PostgresStorageManager {
 
     let rollbackFailed = false;
     try {
-      await client.query("BEGIN");
+      await raceWithTimeoutAndSignal(client.query("BEGIN"), this.queryTimeoutMs);
       const result = await fn(client);
-      await client.query("COMMIT");
+      await raceWithTimeoutAndSignal(client.query("COMMIT"), this.queryTimeoutMs);
       return result;
     } catch (cause) {
       try {
-        await client.query("ROLLBACK");
+        await raceWithTimeoutAndSignal(client.query("ROLLBACK"), this.queryTimeoutMs);
       } catch {
         rollbackFailed = true;
       }
@@ -258,21 +268,28 @@ export class PostgresStorageManager {
     });
   }
 
-  async close(signal?: AbortSignal): Promise<void> {
+  close(signal?: AbortSignal): Promise<void> {
+    if (this.#closePromise !== undefined) {
+      return this.#closePromise;
+    }
     if (this.#closed) {
-      return;
+      return Promise.resolve();
     }
     this.#closed = true;
-    const pool = this.#pool as
-      | (PostgresPoolLike & {
-          off?: (event: string, listener: (err: unknown) => void) => void;
-          removeListener?: (event: string, listener: (err: unknown) => void) => void;
-        })
-      | undefined;
-    if (pool !== undefined && this.#poolErrorHandler !== undefined) {
-      pool.off?.("error", this.#poolErrorHandler);
-      pool.removeListener?.("error", this.#poolErrorHandler);
-      this.#poolErrorHandler = undefined;
+    this.#closePromise = this.#runClose(signal);
+    return this.#closePromise;
+  }
+
+  async #runClose(signal?: AbortSignal): Promise<void> {
+    if (this.#initPromise !== undefined) {
+      try {
+        await this.#initPromise;
+      } catch {
+        // Ignore in-flight initialization failure during close
+      }
+    }
+    if (this.#pool !== undefined) {
+      this.#detachPoolErrorListener(this.#pool);
     }
     if (!this.#managePool || this.#pool?.end === undefined) {
       return;
@@ -281,6 +298,18 @@ export class PostgresStorageManager {
       await raceWithTimeoutAndSignal(this.#pool.end(), this.queryTimeoutMs, signal);
     } catch {
       // Bounded shutdown must not hang indefinitely
+    }
+  }
+
+  #detachPoolErrorListener(targetPool: PostgresPoolLike): void {
+    const pool = targetPool as PostgresPoolLike & {
+      off?: (event: string, listener: (err: unknown) => void) => void;
+      removeListener?: (event: string, listener: (err: unknown) => void) => void;
+    };
+    if (this.#poolErrorHandler !== undefined) {
+      pool.off?.("error", this.#poolErrorHandler);
+      pool.removeListener?.("error", this.#poolErrorHandler);
+      this.#poolErrorHandler = undefined;
     }
   }
 

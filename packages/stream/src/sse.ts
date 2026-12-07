@@ -7,6 +7,7 @@ import {
 } from "@rovixjs/http";
 
 import { EventStream, formatSseFrame } from "./event-stream.js";
+import { sanitizeStreamField } from "./redact.js";
 
 import type { StreamEvent } from "./contracts.js";
 
@@ -162,7 +163,10 @@ export function createSseHandler<
     }
 
     const rawLastEventId = context.request.headers["last-event-id"];
-    const lastEventId = typeof rawLastEventId === "string" ? rawLastEventId.trim() : undefined;
+    const lastEventId =
+      typeof rawLastEventId === "string"
+        ? sanitizeStreamField(rawLastEventId.trim(), 256)
+        : undefined;
     const channel =
       typeof options.channel === "function" ? options.channel(context) : options.channel;
     const clientKey = options.clientKey?.(context);

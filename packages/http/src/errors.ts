@@ -232,14 +232,27 @@ export interface CreateHttpErrorHandlerOptions {
   readonly logger?: ((event: ErrorLogEvent) => void) | undefined;
 }
 
+// eslint-disable-next-line no-control-regex
+const UNSAFE_HEADER_CHAR_REGEX = /[\u0000-\u001F\u007F]/;
+
+function isSafeCorrelationId(value: string): boolean {
+  return value.length > 0 && value.length <= 128 && !UNSAFE_HEADER_CHAR_REGEX.test(value);
+}
+
 function resolveCorrelationId(request: HttpRequest, headerName: string): string {
   const headerValue = request.headers[headerName.toLowerCase()];
-  if (typeof headerValue === "string" && headerValue.trim().length > 0) {
-    return headerValue.trim();
+  if (typeof headerValue === "string") {
+    const trimmed = headerValue.trim();
+    if (isSafeCorrelationId(trimmed)) {
+      return trimmed;
+    }
   }
   const altValue = request.headers["x-request-id"];
-  if (typeof altValue === "string" && altValue.trim().length > 0) {
-    return altValue.trim();
+  if (typeof altValue === "string") {
+    const trimmed = altValue.trim();
+    if (isSafeCorrelationId(trimmed)) {
+      return trimmed;
+    }
   }
   return randomUUID();
 }

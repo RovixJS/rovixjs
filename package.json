@@ -15,6 +15,7 @@
     "lint": "eslint . --max-warnings 0",
     "test": "pnpm build && vitest run --coverage && pnpm test:contracts",
     "test:contracts": "pnpm --filter @rovixjs-internal/esm-consumer test",
+    "test:infra": "vitest run tests/infra-verification.test.ts tests/storage-redis.test.ts tests/storage-postgres.test.ts tests/jobs-redis.test.ts",
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc -b --pretty false",

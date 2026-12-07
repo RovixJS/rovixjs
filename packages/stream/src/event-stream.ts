@@ -45,7 +45,7 @@ export function formatSseFrame(event: StreamEvent, redactFields?: readonly strin
 
   let serialized: string;
   if (typeof event.data === "string") {
-    serialized = event.data;
+    serialized = sanitizeStreamData(event.data, redactFields);
   } else {
     serialized = safeStreamJsonStringify(event.data, redactFields);
   }
@@ -78,6 +78,7 @@ export class EventStream {
   readonly #telemetry: StreamTelemetryHooks | undefined;
 
   #closed = false;
+  #closePromise: Promise<void> | undefined;
   #eventSeq = 0;
   #totalDeliveryFailures = 0;
   #totalDropped = 0;
@@ -376,18 +377,24 @@ export class EventStream {
     };
   }
 
-  async close(): Promise<void> {
+  close(): Promise<void> {
+    if (this.#closePromise !== undefined) {
+      return this.#closePromise;
+    }
     if (this.#closed) {
-      return;
+      return Promise.resolve();
     }
     this.#closed = true;
-    for (const slot of [...this.#subscribers]) {
-      slot.closed = true;
-      slot.notify?.();
-    }
-    this.#subscribers.clear();
-    this.#connectionsByKey.clear();
-    await this.#replayStore?.close?.();
+    this.#closePromise = (async () => {
+      for (const slot of [...this.#subscribers]) {
+        slot.closed = true;
+        slot.notify?.();
+      }
+      this.#subscribers.clear();
+      this.#connectionsByKey.clear();
+      await this.#replayStore?.close?.();
+    })();
+    return this.#closePromise;
   }
 
   getStats(): StreamStats {

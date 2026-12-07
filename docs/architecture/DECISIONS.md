@@ -457,8 +457,9 @@ This record documents the private manual routing/middleware prototype without ap
 
 - [ADR-041: Phase 14 authentication and authorization ecosystem](./adr/adr-041-phase-14-authentication-authorization.md)
 
-## Phase 15–17 ADRs
+## Phase 15–18 ADRs
 
 - [ADR-042: Phase 15 distributed storage, cache, and observability ecosystem](./adr/adr-042-phase-15-distributed-storage-cache-observability.md)
 - [ADR-043: Phase 16 background jobs, queues, scheduler, and real-time streaming](./adr/adr-043-phase-16-jobs-queues-scheduler-streaming.md)
 - [ADR-044: Phase 17 production infrastructure verification & WebSocket architecture](./adr/adr-044-phase-17-websocket-architecture.md)
+- [ADR-045: Phase 18 production readiness, strict live infrastructure CI, and transport/lifecycle hardening](./adr/adr-045-phase-18-production-readiness-ci.md)

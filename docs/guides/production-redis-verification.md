@@ -84,15 +84,29 @@ await managerA.close();
 await managerB.close();
 ```
 
-## 3. Running Against Live Redis
+## 3. Running Against Live Redis (Docker & Strict CI Mode)
 
-When a live Redis server is available in staging or CI, set `ROVIX_REDIS_TEST_URL` so the gated live integration suite in `tests/infra-verification.test.ts` executes real TCP/Lua verification:
+Start the isolated Phase 18 test infrastructure with Docker Compose:
 
 ```bash
-ROVIX_REDIS_TEST_URL=redis://127.0.0.1:6379 pnpm vitest run tests/infra-verification.test.ts
+docker compose -f docker-compose.test.yml up -d --wait
 ```
 
-If `ROVIX_REDIS_TEST_URL` is unset, live Redis tests skip explicitly while deterministic Lua/in-memory conformance tests continue to run.
+Execute the live Redis & PostgreSQL integration suite with strict verification (`ROVIX_REQUIRE_INFRA_TESTS=1` ensures missing or unreachable infrastructure fails immediately instead of skipping):
+
+```bash
+ROVIX_REQUIRE_INFRA_TESTS=1 ROVIX_REDIS_TEST_URL=redis://127.0.0.1:16379/0 POSTGRES_URL=postgresql://rovix_test:rovix_test_password@127.0.0.1:15432/rovix_test pnpm test:infra
+```
+
+Tear down the isolated containers when finished:
+
+```bash
+docker compose -f docker-compose.test.yml down -v --remove-orphans
+```
+
+If `ROVIX_REQUIRE_INFRA_TESTS` is unset and `ROVIX_REDIS_TEST_URL` is absent, live Redis tests skip explicitly while deterministic Lua/in-memory conformance tests continue to run.
+
+Phase 18 also hardened `RedisManager` against concurrent `connect()` calls, close-during-init races (`isClosed` cleanup), and `undefined` job payload normalization in `RedisQueueStore.enqueue()`.
 
 ## 4. Related Documentation
 

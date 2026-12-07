@@ -369,6 +369,8 @@ export class RedisManager {
   readonly #manageClient: boolean;
 
   #client: RedisCommandClient | undefined;
+  #closePromise: Promise<void> | undefined;
+  #connectPromise: Promise<void> | undefined;
   #initPromise: Promise<RedisCommandClient> | undefined;
   #closed = false;
   #attachedListeners:
@@ -433,6 +435,22 @@ export class RedisManager {
     this.#initPromise = this.#createDriverClient();
     try {
       const client = await this.#initPromise;
+      if (this.isClosed) {
+        if (this.#manageClient) {
+          try {
+            await client.quit();
+          } catch {
+            try {
+              client.disconnect?.(false);
+            } catch {
+              // Ignore emergency disconnect failure during close-during-init
+            }
+          }
+        }
+        throw new RedisConnectionError(`Redis connection "${this.name}" is closed.`, {
+          connectionName: this.name,
+        });
+      }
       this.#client = client;
       return client;
     } finally {
@@ -441,33 +459,44 @@ export class RedisManager {
   }
 
   async connect(): Promise<void> {
-    const client = await this.getClient();
-    const status = client.status;
-    if (status === "ready") {
-      return;
+    if (this.#connectPromise !== undefined) {
+      return this.#connectPromise;
     }
-    if (status === "connect" || status === "connecting") {
-      if (typeof client.on === "function") {
-        await this.#waitForReady(client);
+    const runConnect = async (): Promise<void> => {
+      const client = await this.getClient();
+      const status = client.status;
+      if (status === "ready") {
+        return;
       }
-      return;
-    }
-    if (typeof client.connect === "function") {
-      try {
-        await raceWithTimeoutAndSignal(client.connect(), this.connectTimeoutMs);
-        this.#telemetry?.recordConnectionState?.(this.name, 2);
-        this.#logger?.info?.({
-          event: "redis.connected",
-          resource: this.name,
-          state: "ready",
-        });
-      } catch (cause) {
-        this.#telemetry?.recordConnectionState?.(this.name, 0);
-        throw new RedisConnectionError(
-          `Failed to connect Redis "${this.name}": ${redactRedisError(cause)}`,
-          { cause, connectionName: this.name },
-        );
+      if (status === "connect" || status === "connecting") {
+        if (typeof client.on === "function") {
+          await this.#waitForReady(client);
+        }
+        return;
       }
+      if (typeof client.connect === "function") {
+        try {
+          await raceWithTimeoutAndSignal(client.connect(), this.connectTimeoutMs);
+          this.#telemetry?.recordConnectionState?.(this.name, 2);
+          this.#logger?.info?.({
+            event: "redis.connected",
+            resource: this.name,
+            state: "ready",
+          });
+        } catch (cause) {
+          this.#telemetry?.recordConnectionState?.(this.name, 0);
+          throw new RedisConnectionError(
+            `Failed to connect Redis "${this.name}": ${redactRedisError(cause)}`,
+            { cause, connectionName: this.name },
+          );
+        }
+      }
+    };
+    this.#connectPromise = runConnect();
+    try {
+      await this.#connectPromise;
+    } finally {
+      this.#connectPromise = undefined;
     }
   }
 
@@ -623,12 +652,28 @@ export class RedisManager {
     });
   }
 
-  async close(signal?: AbortSignal): Promise<void> {
+  close(signal?: AbortSignal): Promise<void> {
+    if (this.#closePromise !== undefined) {
+      return this.#closePromise;
+    }
     if (this.#closed) {
-      return;
+      return Promise.resolve();
     }
     this.#closed = true;
+    this.#closePromise = this.#runClose(signal);
+    return this.#closePromise;
+  }
+
+  async #runClose(signal?: AbortSignal): Promise<void> {
     this.#telemetry?.recordConnectionState?.(this.name, 0);
+
+    if (this.#initPromise !== undefined) {
+      try {
+        await this.#initPromise;
+      } catch {
+        // Ignore in-flight initialization failures during close
+      }
+    }
 
     const client = this.#client;
     this.#detachListeners();

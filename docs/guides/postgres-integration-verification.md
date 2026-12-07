@@ -77,15 +77,18 @@ if (
 await pg.close();
 ```
 
-## 3. Running Against Live PostgreSQL
+## 3. Running Against Live PostgreSQL (Docker & Strict CI Mode)
 
-When an isolated PostgreSQL instance is available, provide `POSTGRES_URL` before running the live verification suite:
+Start the isolated test database (`postgres:18.6-alpine` on port `15432`) and run strict verification:
 
 ```bash
-POSTGRES_URL=postgres://user:password@127.0.0.1:5432/rovixjs_test pnpm vitest run tests/infra-verification.test.ts
+docker compose -f docker-compose.test.yml up -d --wait
+ROVIX_REQUIRE_INFRA_TESTS=1 ROVIX_REDIS_TEST_URL=redis://127.0.0.1:16379/0 POSTGRES_URL=postgresql://rovix_test:rovix_test_password@127.0.0.1:15432/rovix_test pnpm test:infra
 ```
 
-When `POSTGRES_URL` is unset, live TCP/SQL tests skip explicitly while unit and simulated pool-lifecycle verification tests still execute deterministically.
+When `ROVIX_REQUIRE_INFRA_TESTS=1` is set, missing `POSTGRES_URL` or unreachable PostgreSQL servers fail the test suite rather than skipping. When unset and `POSTGRES_URL` is omitted, unit and simulated pool-lifecycle verification tests still execute deterministically.
+
+Phase 18 also added close-during-init protection and bounded `queryTimeoutMs` enforcement around `BEGIN`, `COMMIT`, and `ROLLBACK` so stalled or unexpectedly terminated connections fail fast and trigger pool eviction (`client.release(true)`).
 
 ## 4. Related Documentation
 

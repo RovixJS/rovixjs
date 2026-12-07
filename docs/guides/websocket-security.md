@@ -7,7 +7,7 @@ WebSocket security in `@rovixjs/websocket` fails closed at every trust boundary:
 - **Origin Validation**: Configure `allowedOrigins` (string allowlist, `RegExp[]`, or async callback) to reject untrusted browser origins with `403 Forbidden`. When `allowedOrigins` is configured, missing `Origin` headers are rejected unless `allowMissingOrigin: true` is explicitly set.
 - **Authentication & Authorization**: Use `authenticate` (with `requireAuth: true` returning `401 Unauthorized` when unauthenticated) and `authorize` (`403 Forbidden`), bounded by `upgradeTimeoutMs`. Never trust client-supplied user IDs from query strings or message payloads.
 - **Connection & Payload Bounds**: Enforce `maxConnections` (`503`), `maxConnectionsPerKey` (`429`), `maxPayloadBytes` (`1009 Message Too Big` before buffering), `maxBufferedBytes` with backpressure policy (`"close-slow" | "drop" | "wait"`), and `messageRateLimit`.
-- **RFC 6455 & Prototype Defense**: `NodeWebSocketAdapter` rejects unmasked client frames (`1002`), non-zero RSV bits (`1002`), invalid UTF-8 (`1007`), and strips `__proto__`, `constructor`, and `prototype` in `safeWebSocketJsonParse`.
+- **RFC 6455 & Prototype Defense**: `NodeWebSocketAdapter` rejects unmasked client frames (`1002`), non-zero RSV bits (`1002`), non-minimal extended payload lengths (`1002`), null bytes in upgrade paths (`400`), invalid UTF-8 (`1007`), enforces UTF-8-safe close reason truncation, enforces `messageRateLimit` synchronously across single-chunk frame bursts (`1008`), and strips `__proto__`, `constructor`, and `prototype` in `safeWebSocketJsonParse`.
 
 ## 2. Hardened WebSocket Security Example
 

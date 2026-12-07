@@ -18,6 +18,7 @@ import {
   RedisSchedulerStore,
   createInMemoryRedisServer,
   createRedisClient,
+  type RedisCommandClient,
   type RedisManager,
 } from "@rovixjs/storage-redis";
 import { createFakeClock } from "@rovixjs/testing";
@@ -26,6 +27,18 @@ import { afterEach, describe, expect, it } from "vitest";
 
 const liveRedisUrl = process.env["ROVIX_REDIS_TEST_URL"];
 const livePostgresUrl = process.env["POSTGRES_URL"];
+const requireInfraTests =
+  process.env["ROVIX_REQUIRE_INFRA_TESTS"] === "1" ||
+  process.env["ROVIX_REQUIRE_INFRA_TESTS"] === "true";
+
+function assertLiveInfraUrl(url: string | undefined, envName: string): string {
+  if (url === undefined || url.trim().length === 0) {
+    throw new Error(
+      `ROVIX_REQUIRE_INFRA_TESTS=1 requires ${envName} to be configured (e.g., via docker-compose.test.yml).`,
+    );
+  }
+  return url;
+}
 
 describe("Phase 17 — Redis & PostgreSQL Production Infrastructure Verification", () => {
   const redisManagers: RedisManager[] = [];
@@ -136,20 +149,21 @@ describe("Phase 17 — Redis & PostgreSQL Production Infrastructure Verification
     });
   });
 
-  describe.skipIf(!liveRedisUrl)(
+  describe.skipIf(!requireInfraTests && !liveRedisUrl)(
     "Real Redis Multi-Instance Verification (ROVIX_REDIS_TEST_URL)",
     () => {
       it("verifies real Redis connection, competing multi-instance workers, lease recovery, DLQ, scheduler locks, and Pub/Sub", async () => {
+        const redisUrl = assertLiveInfraUrl(liveRedisUrl, "ROVIX_REDIS_TEST_URL");
         const prefix = `rovix-p17-live-${String(Date.now())}:`;
         const mgrA = createRedisClient({
           keyPrefix: prefix,
           lazyConnect: false,
-          url: liveRedisUrl,
+          url: redisUrl,
         });
         const mgrB = createRedisClient({
           keyPrefix: prefix,
           lazyConnect: false,
-          url: liveRedisUrl,
+          url: redisUrl,
         });
         redisManagers.push(mgrA, mgrB);
 
@@ -191,11 +205,11 @@ describe("Phase 17 — Redis & PostgreSQL Production Infrastructure Verification
         const j2 = await jobsB.enqueue("live-task", { emptyArr: [], seq: 2 }, { priority: 10 });
 
         // Competing reservation across two independent instances
-        const [r1, r2, r3] = await Promise.all([
+        const [r1, r2] = await Promise.all([
           storeA.reserve("default", "worker-a", 10_000),
           storeB.reserve("default", "worker-b", 10_000),
-          storeA.reserve("default", "worker-a", 10_000),
         ]);
+        const r3 = await storeA.reserve("default", "worker-a", 10_000);
         expect(r1).toBeDefined();
         expect(r2).toBeDefined();
         expect(r3).toBeUndefined();
@@ -241,7 +255,17 @@ describe("Phase 17 — Redis & PostgreSQL Production Infrastructure Verification
           schedulerId: "live-sched-b",
           store: new RedisSchedulerStore({ manager: mgrB }),
         });
-        const slotTime = new Date(Date.UTC(2026, 7, 1, 12, 0, 0));
+        const nowUtc = new Date();
+        const slotTime = new Date(
+          Date.UTC(
+            nowUtc.getUTCFullYear(),
+            nowUtc.getUTCMonth(),
+            nowUtc.getUTCDate() + 1,
+            12,
+            0,
+            0,
+          ),
+        );
         await schedA.schedule({ cron: "0 12 * * *", job: "live-task", name: "noon-job" });
         await schedB.schedule({ cron: "0 12 * * *", job: "live-task", name: "noon-job" });
         const [ranA, ranB] = await Promise.all([
@@ -252,30 +276,59 @@ describe("Phase 17 — Redis & PostgreSQL Production Infrastructure Verification
 
         // 4. Redis Pub/Sub cross-instance propagation via dedicated subscriber connection
         const subClient = await mgrB.getClient();
-        const pubClient = await mgrA.getClient();
+        const pubClientA = await mgrA.getClient();
+        const pubClientB = await mgrB.getClient();
         if ("duplicate" in subClient && typeof subClient.duplicate === "function") {
           const dupSub = (subClient as { duplicate: () => unknown }).duplicate() as {
             connect?(): Promise<void>;
             on(event: string, listener: (...args: unknown[]) => void): void;
+            off?(event: string, listener: (...args: unknown[]) => void): void;
+            ping(): Promise<string>;
             quit(): Promise<unknown>;
+            status?: string;
             subscribe(...channels: string[]): Promise<unknown>;
             unsubscribe(...channels: string[]): Promise<unknown>;
           };
-          await dupSub.connect?.();
+          const dupSubMgr = createRedisClient({
+            client: dupSub as unknown as RedisCommandClient,
+            manageClient: true,
+            name: "live-sub",
+          });
+          redisManagers.push(dupSubMgr);
+          await dupSubMgr.connect();
+
           const brokerA = createRedisWebSocketBroker({
             channelPrefix: `${prefix}ws:`,
             instanceId: "live-a",
-            publisher: pubClient as unknown as { publish(c: string, m: string): Promise<number> },
+            publisher: pubClientA as unknown as { publish(c: string, m: string): Promise<number> },
+            subscriber: {
+              on() {},
+              subscribe: () => Promise.resolve(),
+              unsubscribe: () => Promise.resolve(),
+            },
+          });
+          const brokerB = createRedisWebSocketBroker({
+            channelPrefix: `${prefix}ws:`,
+            instanceId: "live-b",
+            publisher: pubClientB as unknown as { publish(c: string, m: string): Promise<number> },
             subscriber: dupSub,
           });
           const received: unknown[] = [];
-          const unsub = await brokerA.subscribe("room-live", (msg) => received.push(msg.data));
+          const unsub = await brokerB.subscribe("room-live", (msg) => received.push(msg));
           await brokerA.publish("room-live", "ws.broadcast", { ping: true });
-          await new Promise((r) => setTimeout(r, 50));
-          expect(received.length).toBeGreaterThanOrEqual(1);
+          for (let i = 0; i < 20 && received.length === 0; i += 1) {
+            await new Promise((r) => setTimeout(r, 25));
+          }
+          expect(received.length).toBe(1);
+          expect(received[0]).toMatchObject({
+            channel: "room-live",
+            data: { ping: true },
+            event: "ws.broadcast",
+            originInstanceId: "live-a",
+          });
           await unsub();
           await brokerA.close();
-          await dupSub.quit();
+          await brokerB.close();
         }
       });
     },
@@ -357,13 +410,14 @@ describe("Phase 17 — Redis & PostgreSQL Production Infrastructure Verification
       await app.shutdown();
     });
 
-    describe.skipIf(!livePostgresUrl)(
+    describe.skipIf(!requireInfraTests && !livePostgresUrl)(
       "Real PostgreSQL Integration Verification (POSTGRES_URL)",
       () => {
         it("runs parameterized queries, schema setup, transactions, rollback, FOR UPDATE rotation, sessions, and graceful close", async () => {
+          const postgresUrl = assertLiveInfraUrl(livePostgresUrl, "POSTGRES_URL");
           const tablePrefix = `rovix_p17_${String(Date.now()).slice(-6)}_`;
           const manager = createPostgresStorageClient({
-            connectionString: livePostgresUrl,
+            connectionString: postgresUrl,
             tablePrefix,
           });
           pgManagers.push(manager);

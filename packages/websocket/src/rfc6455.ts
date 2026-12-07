@@ -94,13 +94,20 @@ export function encodeRfc6455CloseFrame(code?: number, reason = ""): Buffer {
     return encodeRfc6455Frame(RFC6455_OPCODES.CLOSE, new Uint8Array(0), true);
   }
   const safeCode = isValidCloseCode(code) ? code : 1000;
-  const reasonBuf = Buffer.from(reason, "utf8");
-  // RFC 6455 control frame payload limit is 125 bytes (2-byte code + <=123-byte reason)
-  const truncatedReason = reasonBuf.subarray(0, 123);
-  const payload = Buffer.allocUnsafe(2 + truncatedReason.length);
+  // RFC 6455 control frame payload limit is 125 bytes (2-byte code + <=123-byte UTF-8 reason)
+  let reasonBuf = Buffer.from(reason, "utf8");
+  if (reasonBuf.length > 123) {
+    let end = 123;
+    // Back up past UTF-8 continuation bytes (10xxxxxx) so multi-byte codepoints are never split
+    while (end > 0 && ((reasonBuf[end] ?? 0) & 0xc0) === 0x80) {
+      end -= 1;
+    }
+    reasonBuf = reasonBuf.subarray(0, end);
+  }
+  const payload = Buffer.allocUnsafe(2 + reasonBuf.length);
   payload.writeUInt16BE(safeCode, 0);
-  if (truncatedReason.length > 0) {
-    truncatedReason.copy(payload, 2);
+  if (reasonBuf.length > 0) {
+    reasonBuf.copy(payload, 2);
   }
   return encodeRfc6455Frame(RFC6455_OPCODES.CLOSE, payload, true);
 }
@@ -200,6 +207,15 @@ export class Rfc6455FrameParser {
           return;
         }
         payloadLength = this.#buffer.readUInt16BE(2);
+        if (payloadLength < 126) {
+          this.#fail(
+            new WebSocketProtocolError(
+              "WebSocket frame uses non-minimal 16-bit extended payload length.",
+              1002,
+            ),
+          );
+          return;
+        }
         offset = 4;
       } else if (len7 === 127) {
         if (this.#buffer.length < 10) {
@@ -212,6 +228,15 @@ export class Rfc6455FrameParser {
           return;
         }
         payloadLength = high * 0x1_0000_0000 + low;
+        if (payloadLength <= 65_535) {
+          this.#fail(
+            new WebSocketProtocolError(
+              "WebSocket frame uses non-minimal 64-bit extended payload length.",
+              1002,
+            ),
+          );
+          return;
+        }
         offset = 10;
       }
 
@@ -269,10 +294,16 @@ export class Rfc6455FrameParser {
         payload[i] = maskedByte ^ maskByte;
       }
 
-      this.#buffer =
-        this.#buffer.length === totalFrameBytes
-          ? Buffer.alloc(0)
-          : this.#buffer.subarray(totalFrameBytes);
+      if (this.#buffer.length === totalFrameBytes) {
+        this.#buffer = Buffer.alloc(0);
+      } else {
+        const remaining = this.#buffer.subarray(totalFrameBytes);
+        // Copy small slices out of large slabs so consumed frames do not pin large Buffers in memory
+        this.#buffer =
+          this.#buffer.buffer.byteLength > 65_536 && remaining.length < 4096
+            ? Buffer.from(remaining)
+            : remaining;
+      }
 
       if (opcode === RFC6455_OPCODES.CLOSE) {
         this.#handleCloseFrame(payload);

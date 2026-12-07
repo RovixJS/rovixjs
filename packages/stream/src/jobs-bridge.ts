@@ -1,6 +1,7 @@
 import { ForbiddenError, NotFoundError, type HttpRequest, type HttpResponse } from "@rovixjs/http";
 
 import { formatSseFrame, type EventStream } from "./event-stream.js";
+import { sanitizeStreamField } from "./redact.js";
 import { sse } from "./sse.js";
 
 import type { StreamEvent } from "./contracts.js";
@@ -127,7 +128,10 @@ export function createJobStreamHandler<
     }
 
     const rawLastEventId = context.request.headers["last-event-id"];
-    const lastEventId = typeof rawLastEventId === "string" ? rawLastEventId.trim() : undefined;
+    const lastEventId =
+      typeof rawLastEventId === "string"
+        ? sanitizeStreamField(rawLastEventId.trim(), 256)
+        : undefined;
 
     const channel = `${channelPrefix}${job.id}`;
     const isTerminalNow = TERMINAL_JOB_STATUSES.has(job.status);
@@ -207,6 +211,9 @@ export function createJobStreamHandler<
         let sentInitial = !sendInitialState;
         let finished = false;
         let lastObservedUpdatedAt = job.updatedAtMs;
+        let lastObservedStatus = job.status;
+        let lastObservedAttempts = job.attempts;
+        let lastObservedProgressAt = job.progress?.updatedAtMs;
         let pollTimer: NodeJS.Timeout | undefined;
         let wakePoll: (() => void) | undefined;
         const inner = subscription[Symbol.asyncIterator]();
@@ -273,8 +280,17 @@ export function createJobStreamHandler<
               }
 
               const latest = await options.getJob(jobId, context);
-              if (latest !== undefined && latest.updatedAtMs > lastObservedUpdatedAt) {
-                lastObservedUpdatedAt = latest.updatedAtMs;
+              const changed =
+                latest !== undefined &&
+                (latest.updatedAtMs > lastObservedUpdatedAt ||
+                  latest.status !== lastObservedStatus ||
+                  latest.attempts !== lastObservedAttempts ||
+                  latest.progress?.updatedAtMs !== lastObservedProgressAt);
+              if (changed) {
+                lastObservedUpdatedAt = Math.max(lastObservedUpdatedAt, latest.updatedAtMs);
+                lastObservedStatus = latest.status;
+                lastObservedAttempts = latest.attempts;
+                lastObservedProgressAt = latest.progress?.updatedAtMs;
                 const isTerminal = TERMINAL_JOB_STATUSES.has(latest.status);
                 const eventType =
                   latest.status === "completed"

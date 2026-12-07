@@ -166,8 +166,8 @@ RovixJS enforces `ADR-017`: no artificial repository facade or proprietary query
 3. [Testing WebSocket Applications](./guides/websocket-testing.md) — Real HTTP upgrade tests, socket error/close checks, and room broadcast assertions.
 4. [WebSocket and SSE Coexistence](./guides/websocket-and-sse.md) — Running `@rovixjs/websocket` and `@rovixjs/stream` cleanly in one RovixJS app.
 5. [Distributed Real-Time Architecture](./guides/distributed-realtime.md) — `RedisWebSocketBroker` at-most-once Pub/Sub semantics, `JobWebSocketBridge`, and HTTP state reconciliation.
-6. [Production Redis Verification](./guides/production-redis-verification.md) — `RedisQueueStore` Lua payload/result isolation, `cleanupExpired()`, lease recovery, and `ROVIX_REDIS_TEST_URL`.
-7. [PostgreSQL Integration Verification](./guides/postgres-integration-verification.md) — Pool `'error'` defense, rollback/client release semantics, `FOR UPDATE` rotation, and `POSTGRES_URL`.
+6. [Production Redis Verification](./guides/production-redis-verification.md) — `RedisQueueStore` Lua payload/result isolation, `cleanupExpired()`, lease recovery, Docker setup, `ROVIX_REDIS_TEST_URL`, and `ROVIX_REQUIRE_INFRA_TESTS=1`.
+7. [PostgreSQL Integration Verification](./guides/postgres-integration-verification.md) — Pool `'error'` defense, rollback/client release semantics, bounded transaction timeouts, `FOR UPDATE` rotation, and `POSTGRES_URL`.
 
 ---
 

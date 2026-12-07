@@ -23,6 +23,11 @@ import {
 import { createFakeClock, withTestApplication } from "@rovixjs/testing";
 import { afterEach, describe, expect, it } from "vitest";
 
+const livePostgresUrl = process.env["POSTGRES_URL"];
+const requireInfraTests =
+  process.env["ROVIX_REQUIRE_INFRA_TESTS"] === "1" ||
+  process.env["ROVIX_REQUIRE_INFRA_TESTS"] === "true";
+
 /**
  * Deterministic in-memory transactional PostgreSQL pool mock supporting parameterized
  * queries, `FOR UPDATE` row-level serialization via transaction mutex, `BEGIN`/`COMMIT`/`ROLLBACK`,
@@ -603,22 +608,42 @@ describe("@rovixjs/storage-postgres", () => {
     );
   });
 
-  describe.skipIf(!process.env["POSTGRES_URL"])("Optional Real PostgreSQL Integration", () => {
-    it("creates schema, rotates refresh tokens atomically, and cleans up against PostgreSQL", async () => {
-      const manager = createPostgresStorageClient({
-        connectionString: process.env["POSTGRES_URL"],
-        tablePrefix: "rovix_test_",
-      });
-      managers.push(manager);
-      await manager.ensureSchema();
-      expect((await manager.ping()).status).toBe("healthy");
+  describe.skipIf(!requireInfraTests && !livePostgresUrl)(
+    "Optional Real PostgreSQL Integration",
+    () => {
+      it("creates schema, rotates refresh tokens atomically, and cleans up against PostgreSQL", async () => {
+        if (livePostgresUrl === undefined || livePostgresUrl.trim().length === 0) {
+          throw new Error("ROVIX_REQUIRE_INFRA_TESTS=1 requires POSTGRES_URL to be configured.");
+        }
+        const tablePrefix = `rovix_pg_${String(Date.now()).slice(-6)}_`;
+        const manager = createPostgresStorageClient({
+          connectionString: livePostgresUrl,
+          tablePrefix,
+        });
+        managers.push(manager);
+        try {
+          await manager.ensureSchema();
+          expect((await manager.ping()).status).toBe("healthy");
 
-      const rtStore = new PostgresRefreshTokenStore({ manager });
-      const svc = new RefreshTokenService({ store: rtStore });
-      const issued = await svc.issue({ userId: "real-pg-user" });
-      const rotated = await svc.rotate(issued.refreshToken);
-      expect(rotated.record.generation).toBe(2);
-      await expect(svc.rotate(issued.refreshToken)).rejects.toThrow(RefreshTokenReuseError);
-    });
-  });
+          const rtStore = new PostgresRefreshTokenStore({ manager });
+          const svc = new RefreshTokenService({ store: rtStore });
+          const issued = await svc.issue({ userId: "real-pg-user" });
+          const rotated = await svc.rotate(issued.refreshToken);
+          expect(rotated.record.generation).toBe(2);
+          await expect(svc.rotate(issued.refreshToken)).rejects.toThrow(RefreshTokenReuseError);
+
+          await expect(
+            manager.query(`SELECT * FROM "${tablePrefix}nonexistent_table"`),
+          ).rejects.toThrow(/query failed/i);
+        } finally {
+          await manager
+            .query(
+              `DROP TABLE IF EXISTS "${tablePrefix}refresh_tokens", "${tablePrefix}refresh_token_families", "${tablePrefix}sessions", "${tablePrefix}revoked_tokens", "${tablePrefix}revoked_users" CASCADE`,
+            )
+            .catch(() => {});
+          await manager.close();
+        }
+      });
+    },
+  );
 });

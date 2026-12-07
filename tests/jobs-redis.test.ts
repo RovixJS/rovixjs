@@ -15,6 +15,9 @@ import { createFakeClock } from "@rovixjs/testing";
 import { describe, expect, it } from "vitest";
 
 const liveRedisUrl = process.env["ROVIX_REDIS_TEST_URL"];
+const requireInfraTests =
+  process.env["ROVIX_REQUIRE_INFRA_TESTS"] === "1" ||
+  process.env["ROVIX_REQUIRE_INFRA_TESTS"] === "true";
 
 describe("Phase 16 — @rovixjs/storage-redis Queue & Scheduler Stores", () => {
   it("prevents duplicate reservation across competing Redis workers and handles priority/delayed jobs", async () => {
@@ -203,36 +206,73 @@ describe("Phase 16 — @rovixjs/storage-redis Queue & Scheduler Stores", () => {
     await mgrB.close();
   });
 
-  it.skipIf(!liveRedisUrl)(
+  it.skipIf(!requireInfraTests && !liveRedisUrl)(
     "executes atomic Redis Lua queue operations against real Redis when ROVIX_REDIS_TEST_URL is set",
     async () => {
+      if (liveRedisUrl === undefined || liveRedisUrl.trim().length === 0) {
+        throw new Error(
+          "ROVIX_REQUIRE_INFRA_TESTS=1 requires ROVIX_REDIS_TEST_URL to be configured.",
+        );
+      }
       const mgr = createRedisClient({
         keyPrefix: `rovix-p16-live-${String(Date.now())}:`,
         lazyConnect: false,
         url: liveRedisUrl,
       });
-      await mgr.connect();
+      try {
+        await mgr.connect();
 
-      const store = new RedisQueueStore({ manager: mgr });
-      const jobs = createJobManager({ store });
-      jobs.register(
-        defineJob({
-          name: "live-echo",
-          handler(p: { msg: string }) {
-            return Promise.resolve(p);
-          },
-        }),
-      );
+        const store = new RedisQueueStore({ manager: mgr });
+        const jobs = createJobManager({ store });
+        jobs.register(
+          defineJob({
+            name: "live-echo",
+            handler(p: { msg: string }) {
+              return Promise.resolve(p);
+            },
+          }),
+        );
+        jobs.register(
+          defineJob({
+            name: "live-flaky",
+            retry: { attempts: 2, backoff: "fixed", initialDelayMs: 10, jitter: false },
+            handler(p: { shouldFailForever?: boolean }, ctx) {
+              if (p.shouldFailForever === true || ctx.attempt === 1) {
+                return Promise.reject(new Error(`Attempt ${String(ctx.attempt)} failed`));
+              }
+              return Promise.resolve({ recoveredOnAttempt: ctx.attempt });
+            },
+          }),
+        );
 
-      const queued = await jobs.enqueue("live-echo", { msg: "hello-live-redis" });
-      const worker = createWorker({ jobManager: jobs });
-      await worker.processAvailable();
+        const queued = await jobs.enqueue("live-echo", { msg: "hello-live-redis" });
+        const flaky = await jobs.enqueue("live-flaky", {});
+        const dlqJob = await jobs.enqueue(
+          "live-flaky",
+          { shouldFailForever: true },
+          { maxAttempts: 1 },
+        );
 
-      const completed = await jobs.getJob(queued.id);
-      expect(completed?.status).toBe("completed");
-      expect(completed?.result).toEqual({ msg: "hello-live-redis" });
+        const worker = createWorker({ jobManager: jobs });
+        await worker.processAvailable();
 
-      await mgr.close();
+        const completed = await jobs.getJob(queued.id);
+        expect(completed?.status).toBe("completed");
+        expect(completed?.result).toEqual({ msg: "hello-live-redis" });
+
+        const dlqRecord = await jobs.getJob(dlqJob.id);
+        expect(dlqRecord?.status).toBe("dead_letter");
+        expect((await jobs.listDeadLetter()).some((j) => j.id === dlqJob.id)).toBe(true);
+        expect(await store.purgeDeadLetter("default", dlqJob.id)).toBe(1);
+
+        await new Promise((r) => setTimeout(r, 30));
+        await worker.processAvailable();
+        const retried = await jobs.getJob(flaky.id);
+        expect(retried?.status).toBe("completed");
+        expect(retried?.result).toEqual({ recoveredOnAttempt: 2 });
+      } finally {
+        await mgr.close();
+      }
     },
   );
 });

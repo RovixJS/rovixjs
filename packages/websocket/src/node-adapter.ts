@@ -195,6 +195,9 @@ class NodeWebSocketSocket implements WebSocketAdapterSocket {
 
     this.#parser = new Rfc6455FrameParser(options.maxPayloadBytes, {
       onBinary: (data) => {
+        if (this.#state !== "open") {
+          return;
+        }
         for (const listener of this.#messageListeners) {
           listener(data, "binary");
         }
@@ -243,6 +246,9 @@ class NodeWebSocketSocket implements WebSocketAdapterSocket {
         this.#socket.destroy();
       },
       onText: (data) => {
+        if (this.#state !== "open") {
+          return;
+        }
         for (const listener of this.#messageListeners) {
           listener(data, "text");
         }
@@ -563,6 +569,10 @@ export class NodeWebSocketAdapter implements WebSocketAdapter {
         writeHttpRejection(socket, 400, "Malformed percent-encoding in WebSocket URL path.");
         return;
       }
+      if (decodedPath.includes("\0")) {
+        writeHttpRejection(socket, 400, "Invalid null byte in WebSocket URL path.");
+        return;
+      }
 
       const abortController = new AbortController();
       const onPrematureSocketClose = (): void => {
@@ -664,11 +674,13 @@ export class NodeWebSocketAdapter implements WebSocketAdapter {
         return Promise.resolve();
       };
 
-      Promise.resolve(onUpgrade(upgradeRequest, accept, reject)).catch(() => {
-        if (!settled) {
-          void reject(500, "Internal Server Error");
-        }
-      });
+      Promise.resolve()
+        .then(() => onUpgrade(upgradeRequest, accept, reject))
+        .catch(() => {
+          if (!settled) {
+            void reject(500, "Internal Server Error");
+          }
+        });
     };
 
     emitter.on("upgrade", handleUpgrade);

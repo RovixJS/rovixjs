@@ -16,11 +16,40 @@ jobs:
   validate:
     name: Node ${{ matrix.node-version }} validation
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         node-version: ["22.14.0", "24.20.0"]
+
+    services:
+      redis:
+        image: redis:8.10.1-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      postgres:
+        image: postgres:18.6-alpine
+        env:
+          POSTGRES_USER: rovix_ci
+          POSTGRES_PASSWORD: rovix_ci_password
+          POSTGRES_DB: rovix_ci_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rovix_ci -d rovix_ci_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      POSTGRES_URL: postgresql://rovix_ci:rovix_ci_password@127.0.0.1:5432/rovix_ci_test
+      ROVIX_REDIS_TEST_URL: redis://127.0.0.1:6379/0
+      ROVIX_REQUIRE_INFRA_TESTS: "1"
 
     steps:
       - name: Check out repository
@@ -40,6 +69,22 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Verify Redis and PostgreSQL service readiness
+        run: |
+          node --input-type=module -e '
+            import Redis from "ioredis";
+            import pg from "pg";
+            const redis = new Redis(process.env.ROVIX_REDIS_TEST_URL);
+            const pong = await redis.ping();
+            if (pong !== "PONG") throw new Error("Unexpected Redis PING response: " + pong);
+            await redis.quit();
+            const pool = new pg.Pool({ connectionString: process.env.POSTGRES_URL });
+            const res = await pool.query("SELECT 1 AS ok");
+            if (res.rows[0]?.ok !== 1) throw new Error("Unexpected PostgreSQL readiness result");
+            await pool.end();
+            console.log("Redis and PostgreSQL service containers are healthy.");
+          '
+
       - name: Check formatting
         run: pnpm format:check
 
@@ -52,8 +97,14 @@ jobs:
       - name: Build packages
         run: pnpm build
 
-      - name: Run tests
+      - name: Run full test suite (strict live infra enabled)
         run: pnpm test
+
+      - name: Verify zero skipped live infrastructure tests
+        run: |
+          mkdir -p .artifacts
+          pnpm test:infra --reporter=json --outputFile=.artifacts/infra-results.json
+          node scripts/verify-infra-results.mjs .artifacts/infra-results.json
 
       - name: Validate packed package exports
         run: pnpm validate:packages
@@ -63,3 +114,13 @@ jobs:
 
       - name: Validate workspace resolution
         run: pnpm validate:workspace
+
+      - name: Security audit (production dependencies)
+        run: pnpm audit --prod
+
+      - name: Security audit (full workspace advisory report)
+        run: pnpm audit || true
+
+      - name: Benchmark smoke test
+        if: matrix.node-version == '24.20.0'
+        run: pnpm benchmark:quick

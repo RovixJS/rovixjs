@@ -116,7 +116,12 @@ export function cors<TContext>(options: CorsOptions = {}): HttpMiddleware<TConte
     const rawOrigin = request.headers["origin"];
     const requestOrigin = typeof rawOrigin === "string" ? rawOrigin.trim() : undefined;
 
-    if (requestOrigin === undefined || requestOrigin.length === 0) {
+    if (
+      requestOrigin === undefined ||
+      requestOrigin.length === 0 ||
+      // eslint-disable-next-line no-control-regex
+      /[\r\n\u0000-\u001F\u007F]/.test(requestOrigin)
+    ) {
       return next();
     }
 
@@ -143,8 +148,11 @@ export function cors<TContext>(options: CorsOptions = {}): HttpMiddleware<TConte
       if (allowedHeaders !== undefined) {
         preflightHeaders["access-control-allow-headers"] = allowedHeaders;
       } else if (typeof request.headers["access-control-request-headers"] === "string") {
-        preflightHeaders["access-control-allow-headers"] =
-          request.headers["access-control-request-headers"];
+        const reqHeaders = request.headers["access-control-request-headers"];
+        // eslint-disable-next-line no-control-regex
+        if (!/[\r\n\u0000-\u001F\u007F]/.test(reqHeaders)) {
+          preflightHeaders["access-control-allow-headers"] = reqHeaders;
+        }
       }
 
       if (maxAge !== undefined) {

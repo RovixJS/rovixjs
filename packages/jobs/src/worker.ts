@@ -596,6 +596,26 @@ export class Worker {
         clearTimeout(flushTimer);
         flushTimer = undefined;
       }
+
+      if (
+        this.#state === "stopping" &&
+        controller.signal.aborted &&
+        controller.signal.reason instanceof JobCancelledError
+      ) {
+        try {
+          await this.queue.store.release(
+            this.queue.name,
+            record.id,
+            this.workerId,
+            0,
+            this.#clock(),
+          );
+        } catch {
+          // Best-effort lease release when store is unavailable during shutdown
+        }
+        return;
+      }
+
       if (pendingProgress !== undefined) {
         await flushProgress(pendingProgress);
       }
@@ -644,7 +664,11 @@ export class Worker {
 
       // If worker is shutting down and aborted the job, release back to queue instead of burning attempt
       if (this.#state === "stopping" && cause instanceof JobCancelledError) {
-        await this.queue.store.release(this.queue.name, record.id, this.workerId, 0, endedAtMs);
+        try {
+          await this.queue.store.release(this.queue.name, record.id, this.workerId, 0, endedAtMs);
+        } catch {
+          // Best-effort lease release when store is unavailable during shutdown
+        }
         return;
       }
 

@@ -17,7 +17,24 @@ const SENSITIVE_KEYS = new Set([
   "private_key",
   "dsn",
   "connectionstring",
+  "connection_string",
+  "jwt",
+  "secretkey",
+  "secret_key",
 ]);
+
+export function redactStreamText(input: string): string {
+  let out = input.replace(
+    /([a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^:\s/@]+:)([^@\s]+)(@)/g,
+    "$1[REDACTED]$3",
+  );
+  out = out.replace(/(Bearer\s+)[A-Za-z0-9\-._~+/]+=*/gi, "$1[REDACTED]");
+  out = out.replace(
+    /(\b(?:password|passwd|secret|token|apiKey|api_key|authorization|cookie|dsn)\s*[=:]\s*)([^\s,;]+)/gi,
+    "$1[REDACTED]",
+  );
+  return out;
+}
 
 export function sanitizeStreamField(value: string, maxLength = 256): string {
   return value.replace(/[\r\n\0]/g, "").slice(0, maxLength);
@@ -31,6 +48,9 @@ export function sanitizeStreamData<T>(
 ): T {
   if (depth > 16 || value === null || value === undefined) {
     return value;
+  }
+  if (typeof value === "string") {
+    return redactStreamText(value) as unknown as T;
   }
   if (typeof value !== "object") {
     return value;

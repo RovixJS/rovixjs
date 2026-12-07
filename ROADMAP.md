@@ -2,7 +2,7 @@
 
 Status: Canonical roadmap through completed Phase 05 delivery
 
-Last verified: 2026-12-05
+Last verified: 2026-12-07 (Phase 18)
 Related requirements: ROADMAP-001 through ROADMAP-013
 
 ## Roadmap rules
@@ -35,6 +35,7 @@ Related requirements: ROADMAP-001 through ROADMAP-013
 | 15 - Distributed storage, cache, and observability | Completed | Optional `@rovixjs/cache` (LRU + stampede protection + HTTP cache), `@rovixjs/storage-redis` (Lua auth/session/revocation/rate-limit/lock/cache), `@rovixjs/storage-postgres` (`FOR UPDATE` auth stores), `@rovixjs/observability` (OTLP/HTTP, `PeriodicMetricReader`, infra metrics, `HealthCheckRegistry`), `@rovixjs/telemetry-opentelemetry`, 20 developer guides, and multi-instance fixture (`ADR-042`) |
 | 16 - Background jobs, queues, scheduler, and SSE | Completed | Optional `@rovixjs/jobs` (functional & class DI jobs, worker runtime, exponential backoff/DLQ, cron/interval scheduler), `@rovixjs/storage-redis` (`RedisQueueStore` & `RedisSchedulerStore` Lua scripts), `@rovixjs/stream` (SSE `EventStream`, backpressure, replay, job progress bridge), streaming `HttpResponse` support, workload metrics, CLI generators (`job`, `worker`, `queue`, `scheduler`), 4 developer guides, and multi-instance fixture (`ADR-043`) |
 | 17 - Production infrastructure verification & WebSocket foundation | Completed | `@rovixjs/websocket` (zero-dependency RFC 6455 `NodeWebSocketAdapter`, functional/class DI gateway, origin/auth/authz/validation/rate-limit/backpressure security, rooms, `MemoryWebSocketBroker`, `RedisWebSocketBroker`, `JobWebSocketBridge`), `@rovixjs/storage-redis` Lua payload/result isolation + cleanup + atomic refresh init, `@rovixjs/storage-postgres` pool error handling + rollback hardening, `@rovixjs/http` & `@rovixjs/node` `beforeClose` lifecycle hooks, WebSocket telemetry in `@rovixjs/observability`, `websocket` (`ws`) CLI generator, 7 guides, WebSocket benchmarks, and verification suites (`ADR-044`); live external Redis/Postgres checks gated by env vars |
+| 18 - Production readiness, live infra verification & CI/CD | Completed | Isolated `docker-compose.test.yml` (`redis:8.10.1-alpine`, `postgres:18.6-alpine`), strict `ROVIX_REQUIRE_INFRA_TESTS=1` mode and `scripts/verify-infra-results.mjs` eliminating all 5 skipped infra tests, GitHub Actions CI with real Redis/PostgreSQL service containers, keep-alive shutdown drain (`@rovixjs/node`), cooperative shutdown job release (`@rovixjs/jobs`), RFC 6455 minimal-length/room-leak/rate-limit hardening (`@rovixjs/websocket`), SSE redaction & polling fixes (`@rovixjs/stream`), CSRF/CORS/HTTP input hardening, storage timeout & close coalescing, supply-chain audit, and `ADR-045` |
 
 ## Dependency view
 

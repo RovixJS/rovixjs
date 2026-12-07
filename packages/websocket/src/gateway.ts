@@ -503,6 +503,7 @@ export class WebSocketGateway {
   readonly #telemetry: WebSocketTelemetryHooks | undefined;
 
   #closed = false;
+  #closePromise: Promise<void> | undefined;
   #totalAccepted = 0;
   #totalBackpressureEvents = 0;
   #totalMessageFailures = 0;
@@ -749,12 +750,19 @@ export class WebSocketGateway {
     return delivered;
   }
 
-  async close(code = 1001, reason = "Server shutting down", signal?: AbortSignal): Promise<void> {
+  close(code = 1001, reason = "Server shutting down", signal?: AbortSignal): Promise<void> {
+    if (this.#closePromise !== undefined) {
+      return this.#closePromise;
+    }
     if (this.#closed) {
-      return;
+      return Promise.resolve();
     }
     this.#closed = true;
+    this.#closePromise = this.#runClose(code, reason, signal);
+    return this.#closePromise;
+  }
 
+  async #runClose(code: number, reason: string, signal?: AbortSignal): Promise<void> {
     while (this.#detachCallbacks.length > 0) {
       const detach = this.#detachCallbacks.pop();
       try {
@@ -1214,29 +1222,35 @@ export class WebSocketGateway {
     const msgRateLimit = opts.messageRateLimit ?? this.#defaults.messageRateLimit;
     let windowStartMs = this.#clock();
     let windowCount = 0;
+    let rateLimitExceeded = false;
 
     rawSocket.onMessage((raw, kind) => {
-      void (async () => {
-        lastActivityMs = this.#clock();
-        const byteCount = typeof raw === "string" ? Buffer.byteLength(raw, "utf8") : raw.byteLength;
-        this.#totalMessagesReceived += 1;
-        this.#telemetry?.onMessageReceived?.(routePattern, kind, byteCount);
+      if (rawSocket.state !== "open" || cleanedUp || rateLimitExceeded) {
+        return;
+      }
 
-        if (msgRateLimit !== undefined) {
-          const now = this.#clock();
-          if (now - windowStartMs >= msgRateLimit.windowMs) {
-            windowStartMs = now;
-            windowCount = 0;
-          }
-          windowCount += 1;
-          if (windowCount > msgRateLimit.maxMessages) {
-            this.#totalMessageFailures += 1;
-            this.#telemetry?.onMessageFailed?.(routePattern, "rate_limit");
-            await rawSocket.close(1008, "Message rate limit exceeded");
-            return;
-          }
+      lastActivityMs = this.#clock();
+      const byteCount = typeof raw === "string" ? Buffer.byteLength(raw, "utf8") : raw.byteLength;
+      this.#totalMessagesReceived += 1;
+      this.#telemetry?.onMessageReceived?.(routePattern, kind, byteCount);
+
+      if (msgRateLimit !== undefined) {
+        const now = this.#clock();
+        if (now - windowStartMs >= msgRateLimit.windowMs) {
+          windowStartMs = now;
+          windowCount = 0;
         }
+        windowCount += 1;
+        if (windowCount > msgRateLimit.maxMessages) {
+          rateLimitExceeded = true;
+          this.#totalMessageFailures += 1;
+          this.#telemetry?.onMessageFailed?.(routePattern, "rate_limit");
+          void rawSocket.close(1008, "Message rate limit exceeded");
+          return;
+        }
+      }
 
+      void (async () => {
         let validated: unknown = raw;
         if (opts.validateMessage !== undefined) {
           try {
@@ -1352,12 +1366,8 @@ export class WebSocketGateway {
       }
     }
 
-    for (const room of joinedRooms) {
-      const unsub = this.#brokerSubscriptions.get(room);
-      if (unsub !== undefined) {
-        this.#brokerSubscriptions.delete(room);
-        void Promise.resolve(unsub()).catch(() => {});
-      }
+    for (const room of [...joinedRooms]) {
+      connection.leave(room);
     }
     joinedRooms.clear();
 
