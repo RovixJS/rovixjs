@@ -132,10 +132,21 @@ export async function readBodyBuffer(
   }
 
   // Fast-fail check on Content-Length header
-  const contentLength = getHeaderString(request.headers["content-length"]);
-  if (typeof contentLength === "string") {
-    const length = Number(contentLength);
-    if (Number.isFinite(length) && length > maxBytes) {
+  const rawContentLength = request.headers["content-length"];
+  if (Array.isArray(rawContentLength)) {
+    throw new BadRequestError("Duplicate Content-Length headers are not allowed.", {
+      code: "ROVIX_INVALID_CONTENT_LENGTH",
+    });
+  }
+  if (typeof rawContentLength === "string") {
+    const trimmedLength = rawContentLength.trim();
+    if (!/^\d+$/.test(trimmedLength)) {
+      throw new BadRequestError("Invalid Content-Length header.", {
+        code: "ROVIX_INVALID_CONTENT_LENGTH",
+      });
+    }
+    const length = Number(trimmedLength);
+    if (!Number.isSafeInteger(length) || length > maxBytes) {
       throw new PayloadTooLargeError(
         `Request body exceeded maximum size of ${String(maxBytes)} bytes.`,
         { code: "ROVIX_BODY_TOO_LARGE" },

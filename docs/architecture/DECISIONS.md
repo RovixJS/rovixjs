@@ -12,47 +12,52 @@ This file indexes both the original Phase 01 decision records below and the late
 
 ## Decision index
 
-| ADR     | Decision                                                                  | Current status                                              | Record                                                                       |
-| ------- | ------------------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| ADR-001 | Feature-based, hybrid application architecture                            | Accepted                                                    | [Record](#adr-001-feature-based-hybrid-application-architecture)             |
-| ADR-002 | Lightweight core with optional capabilities                               | Accepted in principle; package map proposed                 | [Record](#adr-002-lightweight-core-with-optional-capabilities)               |
-| ADR-003 | Contract-based HTTP engine integration                                    | Proposed                                                    | [Record](#adr-003-contract-based-http-engine-integration)                    |
-| ADR-004 | Default HTTP engine                                                       | Pending                                                     | [Record](#adr-004-default-http-engine)                                       |
-| ADR-005 | Development discovery and production manifests                            | Accepted in principle; schema proposed                      | [Record](#adr-005-development-discovery-and-production-manifests)            |
-| ADR-006 | Constructor DI without mandatory reflection/decorators                    | Accepted (ADR-029)                                          | [Record](#adr-006-constructor-di-without-mandatory-reflectiondecorators)     |
-| ADR-007 | Feature visibility boundaries                                             | Accepted (ADR-029)                                          | [Record](#adr-007-feature-visibility-boundaries)                             |
-| ADR-008 | Immutable validated configuration                                         | Proposed                                                    | [Record](#adr-008-immutable-validated-configuration)                         |
-| ADR-009 | Compile routing and middleware before serving                             | Route precedence accepted; remainder proposed               | [Record](#adr-009-compile-routing-and-middleware-before-serving)             |
-| ADR-010 | Centralized safe error boundary                                           | Accepted (ADR-030)                                          | [Record](#adr-010-centralized-safe-error-boundary)                           |
-| ADR-011 | pnpm workspace and minimal orchestration                                  | Proposed; provisionally implemented                         | [Record](#adr-011-pnpm-workspace-and-minimal-orchestration)                  |
-| ADR-012 | tsc-authoritative, selective esbuild toolchain                            | Proposed; provisionally implemented where applicable        | [Record](#adr-012-tsc-authoritative-selective-esbuild-toolchain)             |
-| ADR-013 | ESM-primary distribution                                                  | ESM proposed/implemented privately; CommonJS level pending  | [Record](#adr-013-esm-primary-distribution)                                  |
-| ADR-014 | Vitest plus real-process/package tests                                    | Proposed; provisionally implemented                         | [Record](#adr-014-vitest-plus-real-processpackage-tests)                     |
-| ADR-015 | Transactional CLI generation                                              | Proposed                                                    | [Record](#adr-015-transactional-cli-generation)                              |
-| ADR-016 | Pino as official logging integration                                      | Accepted                                                    | [Record](#adr-016-pino-as-official-logging-integration)                      |
-| ADR-017 | ORM-specific adapters, no universal query facade                          | Prisma/Drizzle adapters accepted; facade rejection proposed | [Record](#adr-017-orm-specific-adapters-no-universal-query-facade)           |
-| ADR-018 | Performance evidence and stable gates                                     | Proposed                                                    | [Record](#adr-018-performance-evidence-and-stable-gates)                     |
-| ADR-019 | Separate application-layer and infrastructure DDoS claims                 | Accepted                                                    | [Record](#adr-019-separate-application-layer-and-infrastructure-ddos-claims) |
-| ADR-020 | Release only after explicit gates                                         | Proposed                                                    | [Record](#adr-020-release-only-after-explicit-gates)                         |
-| ADR-021 | Phase 02 toolchain baseline                                               | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-021-phase-02-toolchain-baseline.md)                     |
-| ADR-022 | Initial workspace package boundaries                                      | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-022-initial-workspace-package-boundaries.md)            |
-| ADR-023 | Phase 03 lifecycle transaction and resource ownership                     | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-023-phase-03-lifecycle-and-resources.md)                |
-| ADR-024 | Phase 03 configuration and diagnostic safety                              | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-024-phase-03-configuration-and-diagnostics.md)          |
-| ADR-025 | Phase 03 internal provider graph                                          | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-025-phase-03-internal-provider-graph.md)                |
-| ADR-026 | Phase 04 HTTP contracts and configuration                                 | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-026-phase-04-http-contracts.md)                         |
-| ADR-027 | Phase 04 Node.js HTTP lifecycle integration                               | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-027-phase-04-node-http-lifecycle.md)                    |
-| ADR-028 | Phase 05 manual routing and middleware engine                             | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-028-phase-05-routing-middleware.md)                     |
-| ADR-029 | Phase 06 DI and feature system                                            | Accepted                                                    | [ADR file](./adr/adr-029-phase-06-di-feature-system.md)                      |
-| ADR-030 | Phase 07 security, validation, and error hardening                        | Accepted                                                    | [ADR file](./adr/adr-030-phase-07-security-validation-errors.md)             |
-| ADR-031 | Phase 08 database integration architecture                                | Accepted (ADR-031, Phases 08.0–08.4)                        | [ADR file](./adr/adr-031-phase-08-database-integration-architecture.md)      |
-| ADR-032 | Phase 09 CLI architecture and project generator                           | Accepted; initializer identity superseded by ADR-039        | [ADR file](./adr/adr-032-phase-09-cli-architecture.md)                       |
-| ADR-033 | Phase 06 Controller and Application API Foundation                        | Accepted                                                    | [ADR file](./adr/adr-033-phase-06-controller-application-api.md)             |
-| ADR-034 | Phase 07 Request Body & Data Parsing Foundation                           | Accepted                                                    | [ADR file](./adr/adr-034-phase-07-request-body-parsing.md)                   |
-| ADR-035 | Phase 08 Observability, Distributed Tracing & Metrics                     | Accepted                                                    | [ADR file](./adr/adr-035-phase-08-observability.md)                          |
-| ADR-036 | Phase 09 CLI & Starter Modernization & Integration                        | Accepted                                                    | [ADR file](./adr/adr-036-phase-09-cli-starter-generator-modernization.md)    |
-| ADR-037 | Phase 12 VS Code Extension and CLI JSON Protocol                          | Proposed                                                    | [ADR file](./adr/adr-037-phase-12-vscode-extension-cli-protocol.md)          |
-| ADR-038 | Official CLI Application Startup and Build (`rovix start`, `rovix build`) | Accepted                                                    | [ADR file](./adr/adr-038-official-cli-application-startup-and-build.md)      |
-| ADR-039 | Official `rovixjs` initializer package identity                           | Accepted                                                    | [ADR file](./adr/adr-039-rovixjs-initializer-package-name.md)                |
+| ADR     | Decision                                                                  | Current status                                              | Record                                                                        |
+| ------- | ------------------------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| ADR-001 | Feature-based, hybrid application architecture                            | Accepted                                                    | [Record](#adr-001-feature-based-hybrid-application-architecture)              |
+| ADR-002 | Lightweight core with optional capabilities                               | Accepted in principle; package map proposed                 | [Record](#adr-002-lightweight-core-with-optional-capabilities)                |
+| ADR-003 | Contract-based HTTP engine integration                                    | Proposed                                                    | [Record](#adr-003-contract-based-http-engine-integration)                     |
+| ADR-004 | Default HTTP engine                                                       | Pending                                                     | [Record](#adr-004-default-http-engine)                                        |
+| ADR-005 | Development discovery and production manifests                            | Accepted in principle; schema proposed                      | [Record](#adr-005-development-discovery-and-production-manifests)             |
+| ADR-006 | Constructor DI without mandatory reflection/decorators                    | Accepted (ADR-029)                                          | [Record](#adr-006-constructor-di-without-mandatory-reflectiondecorators)      |
+| ADR-007 | Feature visibility boundaries                                             | Accepted (ADR-029)                                          | [Record](#adr-007-feature-visibility-boundaries)                              |
+| ADR-008 | Immutable validated configuration                                         | Proposed                                                    | [Record](#adr-008-immutable-validated-configuration)                          |
+| ADR-009 | Compile routing and middleware before serving                             | Route precedence accepted; remainder proposed               | [Record](#adr-009-compile-routing-and-middleware-before-serving)              |
+| ADR-010 | Centralized safe error boundary                                           | Accepted (ADR-030)                                          | [Record](#adr-010-centralized-safe-error-boundary)                            |
+| ADR-011 | pnpm workspace and minimal orchestration                                  | Proposed; provisionally implemented                         | [Record](#adr-011-pnpm-workspace-and-minimal-orchestration)                   |
+| ADR-012 | tsc-authoritative, selective esbuild toolchain                            | Proposed; provisionally implemented where applicable        | [Record](#adr-012-tsc-authoritative-selective-esbuild-toolchain)              |
+| ADR-013 | ESM-primary distribution                                                  | ESM proposed/implemented privately; CommonJS level pending  | [Record](#adr-013-esm-primary-distribution)                                   |
+| ADR-014 | Vitest plus real-process/package tests                                    | Proposed; provisionally implemented                         | [Record](#adr-014-vitest-plus-real-processpackage-tests)                      |
+| ADR-015 | Transactional CLI generation                                              | Proposed                                                    | [Record](#adr-015-transactional-cli-generation)                               |
+| ADR-016 | Pino as official logging integration                                      | Accepted                                                    | [Record](#adr-016-pino-as-official-logging-integration)                       |
+| ADR-017 | ORM-specific adapters, no universal query facade                          | Prisma/Drizzle adapters accepted; facade rejection proposed | [Record](#adr-017-orm-specific-adapters-no-universal-query-facade)            |
+| ADR-018 | Performance evidence and stable gates                                     | Proposed                                                    | [Record](#adr-018-performance-evidence-and-stable-gates)                      |
+| ADR-019 | Separate application-layer and infrastructure DDoS claims                 | Accepted                                                    | [Record](#adr-019-separate-application-layer-and-infrastructure-ddos-claims)  |
+| ADR-020 | Release only after explicit gates                                         | Proposed                                                    | [Record](#adr-020-release-only-after-explicit-gates)                          |
+| ADR-021 | Phase 02 toolchain baseline                                               | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-021-phase-02-toolchain-baseline.md)                      |
+| ADR-022 | Initial workspace package boundaries                                      | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-022-initial-workspace-package-boundaries.md)             |
+| ADR-023 | Phase 03 lifecycle transaction and resource ownership                     | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-023-phase-03-lifecycle-and-resources.md)                 |
+| ADR-024 | Phase 03 configuration and diagnostic safety                              | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-024-phase-03-configuration-and-diagnostics.md)           |
+| ADR-025 | Phase 03 internal provider graph                                          | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-025-phase-03-internal-provider-graph.md)                 |
+| ADR-026 | Phase 04 HTTP contracts and configuration                                 | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-026-phase-04-http-contracts.md)                          |
+| ADR-027 | Phase 04 Node.js HTTP lifecycle integration                               | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-027-phase-04-node-http-lifecycle.md)                     |
+| ADR-028 | Phase 05 manual routing and middleware engine                             | Proposed architecture; provisionally implemented            | [ADR file](./adr/adr-028-phase-05-routing-middleware.md)                      |
+| ADR-029 | Phase 06 DI and feature system                                            | Accepted                                                    | [ADR file](./adr/adr-029-phase-06-di-feature-system.md)                       |
+| ADR-030 | Phase 07 security, validation, and error hardening                        | Accepted                                                    | [ADR file](./adr/adr-030-phase-07-security-validation-errors.md)              |
+| ADR-031 | Phase 08 database integration architecture                                | Accepted (ADR-031, Phases 08.0–08.4)                        | [ADR file](./adr/adr-031-phase-08-database-integration-architecture.md)       |
+| ADR-032 | Phase 09 CLI architecture and project generator                           | Accepted; initializer identity superseded by ADR-039        | [ADR file](./adr/adr-032-phase-09-cli-architecture.md)                        |
+| ADR-033 | Phase 06 Controller and Application API Foundation                        | Accepted                                                    | [ADR file](./adr/adr-033-phase-06-controller-application-api.md)              |
+| ADR-034 | Phase 07 Request Body & Data Parsing Foundation                           | Accepted                                                    | [ADR file](./adr/adr-034-phase-07-request-body-parsing.md)                    |
+| ADR-035 | Phase 08 Observability, Distributed Tracing & Metrics                     | Accepted                                                    | [ADR file](./adr/adr-035-phase-08-observability.md)                           |
+| ADR-036 | Phase 09 CLI & Starter Modernization & Integration                        | Accepted                                                    | [ADR file](./adr/adr-036-phase-09-cli-starter-generator-modernization.md)     |
+| ADR-037 | Phase 12 VS Code Extension and CLI JSON Protocol                          | Proposed                                                    | [ADR file](./adr/adr-037-phase-12-vscode-extension-cli-protocol.md)           |
+| ADR-038 | Official CLI Application Startup and Build (`rovix start`, `rovix build`) | Accepted                                                    | [ADR file](./adr/adr-038-official-cli-application-startup-and-build.md)       |
+| ADR-039 | Official `rovixjs` initializer package identity                           | Accepted                                                    | [ADR file](./adr/adr-039-rovixjs-initializer-package-name.md)                 |
+| ADR-040 | Minimal DX composition, end-to-end type safety, and production hardening  | Accepted                                                    | [ADR file](./adr/adr-040-minimal-dx-type-safety-evolution.md)                 |
+| ADR-041 | Phase 14 authentication and authorization ecosystem                       | Accepted                                                    | [ADR file](./adr/adr-041-phase-14-authentication-authorization.md)            |
+| ADR-042 | Phase 15 distributed storage, cache, and observability ecosystem          | Accepted                                                    | [ADR file](./adr/adr-042-phase-15-distributed-storage-cache-observability.md) |
+| ADR-043 | Phase 16 background jobs, queues, scheduler, and real-time streaming      | Accepted                                                    | [ADR file](./adr/adr-043-phase-16-jobs-queues-scheduler-streaming.md)         |
+| ADR-044 | Phase 17 production infrastructure verification & WebSocket architecture  | Accepted                                                    | [ADR file](./adr/adr-044-phase-17-websocket-architecture.md)                  |
 
 ## Active owner gates
 
@@ -447,3 +452,14 @@ This record documents the private manual routing/middleware prototype without ap
 ## Architecture & DX Evolution ADR
 
 - [ADR-040: Minimal DX composition, end-to-end type safety, and production hardening](./adr/adr-040-minimal-dx-type-safety-evolution.md)
+
+## Phase 14 ADR
+
+- [ADR-041: Phase 14 authentication and authorization ecosystem](./adr/adr-041-phase-14-authentication-authorization.md)
+
+## Phase 15–18 ADRs
+
+- [ADR-042: Phase 15 distributed storage, cache, and observability ecosystem](./adr/adr-042-phase-15-distributed-storage-cache-observability.md)
+- [ADR-043: Phase 16 background jobs, queues, scheduler, and real-time streaming](./adr/adr-043-phase-16-jobs-queues-scheduler-streaming.md)
+- [ADR-044: Phase 17 production infrastructure verification & WebSocket architecture](./adr/adr-044-phase-17-websocket-architecture.md)
+- [ADR-045: Phase 18 production readiness, strict live infrastructure CI, and transport/lifecycle hardening](./adr/adr-045-phase-18-production-readiness-ci.md)

@@ -14,6 +14,7 @@ export interface HttpResponse {
   readonly body?: string | Uint8Array;
   readonly headers?: Readonly<Record<string, HttpResponseHeaderValue>>;
   readonly statusCode: number;
+  readonly stream?: AsyncIterable<string | Uint8Array> | undefined;
 }
 
 export interface TypedHttpResponse<TData = unknown> extends HttpResponse {
@@ -97,6 +98,20 @@ export function textResponse(data: string, init?: HttpResponseInit | number): Ht
   });
 }
 
+export function streamResponse(
+  stream: AsyncIterable<string | Uint8Array>,
+  init?: HttpResponseInit | number,
+): HttpResponse {
+  const statusCode = typeof init === "number" ? init : (init?.statusCode ?? 200);
+  const customHeaders = typeof init === "number" ? undefined : init?.headers;
+  const headers = normalizeResponseHeaders(customHeaders);
+  return Object.freeze({
+    headers,
+    statusCode,
+    stream,
+  });
+}
+
 export function htmlResponse(data: string, init?: HttpResponseInit | number): HttpResponse {
   const statusCode = typeof init === "number" ? init : (init?.statusCode ?? 200);
   const customHeaders = typeof init === "number" ? undefined : init?.headers;
@@ -152,6 +167,7 @@ export const HttpResponse = Object.freeze({
   html: htmlResponse,
   json: jsonResponse,
   redirect: redirectResponse,
+  stream: streamResponse,
   text: textResponse,
 });
 
@@ -160,6 +176,7 @@ export {
   htmlResponse as html,
   jsonResponse as json,
   redirectResponse as redirect,
+  streamResponse as stream,
   textResponse as text,
 };
 
@@ -307,9 +324,15 @@ export interface HttpServerAddress {
 
 export type HttpServerState = "idle" | "starting" | "listening" | "closing" | "closed" | "failed";
 
+export const HTTP_SERVER_ADAPTER_TOKEN = Symbol.for("rovix.http.server");
+
+export type HttpServerBeforeCloseHook = (signal?: AbortSignal) => Promise<void> | void;
+
 export interface HttpServerAdapter {
   readonly address: HttpServerAddress | undefined;
   readonly configuration: HttpServerConfiguration;
+  readonly nativeServer?: unknown;
+  readonly onBeforeClose?: ((hook: HttpServerBeforeCloseHook) => () => void) | undefined;
   readonly state: HttpServerState;
   close(signal?: AbortSignal): Promise<void>;
   listen(): Promise<HttpServerAddress>;
@@ -358,6 +381,20 @@ export class HttpResponseError extends HttpAdapterError {
   }
 }
 
+export {
+  appendSetCookie,
+  parseCookies,
+  parseRequestCookies,
+  resolveAuthCookieOptions,
+  serializeCookie,
+  serializeDeletedCookie,
+  withCookie,
+  withoutCookie,
+  type AuthCookieOptions,
+  type CookieParseOptions,
+  type CookieSameSite,
+  type CookieSerializeOptions,
+} from "./cookies.js";
 export {
   BadRequestError,
   ConflictError,

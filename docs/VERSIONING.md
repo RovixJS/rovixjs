@@ -42,6 +42,8 @@ For machine-readable version metadata consumed by documentation tools and websit
 | `packages/db-mongoose`   | `@rovixjs/db-mongoose`   | `core`, `database`                           | `mongoose`                   |
 | `packages/logger-pino`   | `@rovixjs/logger-pino`   | `core`, `http`                               | `pino`, `pino-pretty`        |
 | `packages/observability` | `@rovixjs/observability` | `core`, `http`                               | —                            |
+| `packages/jobs`          | `@rovixjs/jobs`          | `core`                                       | —                            |
+| `packages/stream`        | `@rovixjs/stream`        | `core`, `http`                               | `@rovixjs/jobs`              |
 | `packages/testing`       | `@rovixjs/testing`       | `core`, `http`, `router`, `node`, `database` | —                            |
 | `packages/rovixjs`       | `rovixjs`                | Zero                                         | —                            |
 | `packages/cli`           | `@rovixjs/cli`           | Zero                                         | —                            |

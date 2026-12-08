@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.package.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "tsBuildInfoFile": "dist/.tsbuildinfo",
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"],
+  "references": [
+    { "path": "../auth" },
+    { "path": "../auth-jwt" },
+    { "path": "../auth-session" },
+    { "path": "../http" },
+    { "path": "../testing" }
+  ]
+}

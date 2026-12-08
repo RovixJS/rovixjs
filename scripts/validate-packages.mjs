@@ -19,6 +19,17 @@ const packageDirectories = [
   "db-mongoose",
   "logger-pino",
   "observability",
+  "auth",
+  "auth-jwt",
+  "auth-session",
+  "auth-testing",
+  "cache",
+  "storage-redis",
+  "storage-postgres",
+  "telemetry-opentelemetry",
+  "jobs",
+  "stream",
+  "websocket",
   "testing",
   "rovixjs",
   "cli",
@@ -59,7 +70,7 @@ function run(command, args, cwd, environment = process.env) {
   return result.stdout.trim();
 }
 
-function runPnpm(args, cwd) {
+function runPnpm(args, cwd, environment = isolatedPnpmEnvironment) {
   const pnpmCli = process.env["npm_execpath"];
 
   if (pnpmCli === undefined) {
@@ -69,10 +80,10 @@ function runPnpm(args, cwd) {
   const pnpmExtension = extname(pnpmCli).toLowerCase();
 
   if ([".cjs", ".js", ".mjs"].includes(pnpmExtension)) {
-    return run(process.execPath, [pnpmCli, ...args], cwd, isolatedPnpmEnvironment);
+    return run(process.execPath, [pnpmCli, ...args], cwd, environment);
   }
 
-  return run(pnpmCli, args, cwd, isolatedPnpmEnvironment);
+  return run(pnpmCli, args, cwd, environment);
 }
 
 try {
@@ -237,9 +248,25 @@ void testApplication;`;
     { flag: "wx" },
   );
 
+  const pnpmCli = process.env["npm_execpath"];
+  const hostStoreDir =
+    pnpmCli !== undefined
+      ? run(
+          [".cjs", ".js", ".mjs"].includes(extname(pnpmCli).toLowerCase())
+            ? process.execPath
+            : pnpmCli,
+          [".cjs", ".js", ".mjs"].includes(extname(pnpmCli).toLowerCase())
+            ? [pnpmCli, "store", "path"]
+            : ["store", "path"],
+          workspaceRoot,
+          process.env,
+        )
+      : join(temporaryRoot, "pnpm-store");
+
   runPnpm(
-    ["install", "--offline", "--ignore-scripts", "--store-dir", join(temporaryRoot, "pnpm-store")],
+    ["install", "--prefer-offline", "--ignore-scripts", "--store-dir", hostStoreDir],
     consumerDirectory,
+    process.env,
   );
   run(process.execPath, ["index.mjs"], consumerDirectory);
 

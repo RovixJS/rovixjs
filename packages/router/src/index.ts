@@ -15,6 +15,7 @@ import {
   readUrlEncodedBody,
   redirectResponse,
   setCachedBody,
+  streamResponse,
   textResponse,
   type BodyReaderOptions,
   type HttpHandler,
@@ -191,6 +192,10 @@ export interface RouteContext<
     options?: UrlEncodedBodyOptions,
   ): Promise<T>;
   redirect(location: string, init?: HttpResponseInit | number): HttpResponse;
+  stream(
+    stream: AsyncIterable<string | Uint8Array>,
+    init?: HttpResponseInit | number,
+  ): HttpResponse;
   text(data: string, init?: HttpResponseInit | number): HttpResponse;
 }
 
@@ -1205,6 +1210,13 @@ export class DefaultHandlerContext<
 
   redirect(location: string, init?: HttpResponseInit | number): HttpResponse {
     return redirectResponse(location, init);
+  }
+
+  stream(
+    stream: AsyncIterable<string | Uint8Array>,
+    init?: HttpResponseInit | number,
+  ): HttpResponse {
+    return streamResponse(stream, init);
   }
 
   get body(): unknown {

@@ -35,6 +35,8 @@ function safeCompare(a: string, b: string): boolean {
   return timingSafeEqual(bufA, bufB);
 }
 
+const FORBIDDEN_COOKIE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 function parseCookies(headerValue: unknown): Record<string, string> {
   const result: Record<string, string> = Object.create(null) as Record<string, string>;
   if (typeof headerValue !== "string" || headerValue.trim().length === 0) {
@@ -49,8 +51,12 @@ function parseCookies(headerValue: unknown): Record<string, string> {
     }
     const key = pair.slice(0, idx).trim();
     const value = pair.slice(idx + 1).trim();
-    if (key.length > 0) {
-      result[key] = decodeURIComponent(value);
+    if (key.length > 0 && !FORBIDDEN_COOKIE_KEYS.has(key)) {
+      try {
+        result[key] = decodeURIComponent(value);
+      } catch {
+        // Ignore malformed percent-encoding in untrusted cookie values
+      }
     }
   }
   return result;

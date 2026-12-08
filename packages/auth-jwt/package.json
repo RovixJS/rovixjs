@@ -1,0 +1,60 @@
+{
+  "name": "@rovixjs/auth-jwt",
+  "version": "0.1.2",
+  "description": "JWT access-token signing/verification, key rotation, and atomic refresh-token rotation for RovixJS",
+  "keywords": [
+    "rovixjs",
+    "auth",
+    "jwt",
+    "jws",
+    "refresh-token",
+    "rotation",
+    "jose",
+    "nodejs",
+    "typescript"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/RovixJS/rovixjs/tree/main/packages/auth-jwt#readme",
+  "bugs": {
+    "url": "https://github.com/RovixJS/rovixjs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RovixJS/rovixjs.git",
+    "directory": "packages/auth-jwt"
+  },
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "tsc -b tsconfig.json --clean",
+    "typecheck": "tsc -b tsconfig.json --pretty false"
+  },
+  "dependencies": {
+    "@rovixjs/auth": "workspace:*",
+    "@rovixjs/core": "workspace:*",
+    "@rovixjs/http": "workspace:*",
+    "jose": "6.3.0"
+  }
+}

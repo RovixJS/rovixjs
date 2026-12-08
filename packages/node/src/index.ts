@@ -9,6 +9,7 @@ import {
 import {
   createApplication as createCoreApplication,
   defineFeature as defineCoreFeature,
+  defineProvider as defineCoreProvider,
   LifecycleStateError,
   type ApplicationContainer,
   type ApplicationInitializationContext,
@@ -26,6 +27,7 @@ import {
 import {
   bodyParser,
   createHttpErrorHandler,
+  HTTP_SERVER_ADAPTER_TOKEN,
   HttpResponseError,
   HttpServerShutdownError,
   HttpServerStartupError,
@@ -42,6 +44,7 @@ import {
   type HttpResponseHeaderValue,
   type HttpServerAdapter,
   type HttpServerAddress,
+  type HttpServerBeforeCloseHook,
   type HttpServerConfiguration,
   type HttpServerConfigurationInput,
   type HttpServerState,
@@ -98,6 +101,7 @@ export interface NodeHttpServerOptions extends HttpServerConfigurationInput {
 export interface NodeHttpServerAdapter extends HttpServerAdapter {
   readonly nativeServer: Server;
   listen(override?: HttpServerConfigurationInput): Promise<HttpServerAddress>;
+  onBeforeClose(hook: HttpServerBeforeCloseHook): () => void;
 }
 
 export interface NodeHttpApplicationHttpOptions extends HttpServerConfigurationInput {
@@ -556,13 +560,140 @@ function writeResponse(response: ServerResponse, result: HttpResponse): void {
   response.end(result.body);
 }
 
+function waitForStreamDrain(response: ServerResponse, signal: AbortSignal): Promise<boolean> {
+  if (signal.aborted || response.destroyed || response.writableEnded) {
+    return Promise.resolve(false);
+  }
+
+  return new Promise<boolean>((resolve) => {
+    const cleanup = (): void => {
+      response.off("drain", onDrain);
+      response.off("close", onStop);
+      response.off("error", onStop);
+      signal.removeEventListener("abort", onStop);
+    };
+    const onDrain = (): void => {
+      cleanup();
+      resolve(true);
+    };
+    const onStop = (): void => {
+      cleanup();
+      resolve(false);
+    };
+
+    response.once("drain", onDrain);
+    response.once("close", onStop);
+    response.once("error", onStop);
+    signal.addEventListener("abort", onStop, { once: true });
+  });
+}
+
+async function writeStreamResponse(
+  response: ServerResponse,
+  result: HttpResponse,
+  signal: AbortSignal,
+  notifyError: (cause: unknown) => void,
+): Promise<void> {
+  if (!Number.isInteger(result.statusCode) || result.statusCode < 100 || result.statusCode > 999) {
+    throw new HttpResponseError(
+      "HTTP response statusCode must be an integer from 100 through 999.",
+    );
+  }
+
+  response.statusCode = result.statusCode;
+
+  const headers = result.headers;
+  if (headers !== undefined) {
+    for (const name in headers) {
+      if (Object.hasOwn(headers, name)) {
+        const value = headers[name];
+        if (value !== undefined) {
+          setResponseHeader(response, name, value);
+        }
+      }
+    }
+  }
+
+  if (typeof response.flushHeaders === "function") {
+    response.flushHeaders();
+  }
+
+  const stream = result.stream;
+  if (stream === undefined) {
+    response.end(result.body);
+    return;
+  }
+
+  const iterator = stream[Symbol.asyncIterator]();
+  const ABORTED = Symbol("stream-aborted");
+
+  let onAbortCleanup: (() => void) | undefined;
+  const abortPromise = new Promise<typeof ABORTED>((resolve) => {
+    if (signal.aborted || response.destroyed || response.writableEnded) {
+      resolve(ABORTED);
+      return;
+    }
+    const finish = (): void => {
+      onAbortCleanup?.();
+      resolve(ABORTED);
+    };
+    onAbortCleanup = (): void => {
+      signal.removeEventListener("abort", finish);
+      response.off("close", finish);
+      response.off("error", finish);
+    };
+    signal.addEventListener("abort", finish, { once: true });
+    response.once("close", finish);
+    response.once("error", finish);
+  });
+
+  try {
+    const isClosed = (): boolean => signal.aborted || response.destroyed || response.writableEnded;
+
+    while (!isClosed()) {
+      const nextResult = await Promise.race([iterator.next(), abortPromise]);
+      if (nextResult === ABORTED) {
+        break;
+      }
+      if (nextResult.done === true) {
+        break;
+      }
+      if (isClosed()) {
+        break;
+      }
+
+      const canContinue = response.write(nextResult.value);
+      if (!canContinue) {
+        const drained = await waitForStreamDrain(response, signal);
+        if (!drained) {
+          break;
+        }
+      }
+    }
+  } catch (cause) {
+    notifyError(cause);
+  } finally {
+    onAbortCleanup?.();
+    try {
+      await iterator.return?.();
+    } catch {
+      // Ignore iterator cleanup failures during disconnect/shutdown.
+    }
+    if (!response.writableEnded && !response.destroyed) {
+      response.end();
+    }
+  }
+}
+
 class NodeHttpServerImplementation implements NodeHttpServerAdapter {
   #configuration: HttpServerConfiguration;
+  readonly #beforeCloseHooks = new Set<HttpServerBeforeCloseHook>();
   readonly #handleRequestError: NodeHttpErrorHandler | undefined;
   readonly #handler: NodeHttpHandler;
   readonly #onError: ((cause: unknown) => void) | undefined;
   readonly #server: Server;
   #address: HttpServerAddress | undefined;
+  #activeRequests = 0;
   #closePromise: Promise<void> | undefined;
   #listenPromise: Promise<HttpServerAddress> | undefined;
   #state: HttpServerState = "idle";
@@ -596,6 +727,13 @@ class NodeHttpServerImplementation implements NodeHttpServerAdapter {
 
   get state(): HttpServerState {
     return this.#state;
+  }
+
+  onBeforeClose(hook: HttpServerBeforeCloseHook): () => void {
+    this.#beforeCloseHooks.add(hook);
+    return () => {
+      this.#beforeCloseHooks.delete(hook);
+    };
   }
 
   listen(override?: HttpServerConfigurationInput): Promise<HttpServerAddress> {
@@ -704,12 +842,27 @@ class NodeHttpServerImplementation implements NodeHttpServerAdapter {
       }
 
       if (!this.#server.listening) {
+        for (const hook of [...this.#beforeCloseHooks]) {
+          try {
+            await hook(signal);
+          } catch (cause) {
+            this.#notifyError(cause);
+          }
+        }
         this.#address = undefined;
         this.#state = "closed";
         return;
       }
 
       this.#state = "closing";
+
+      for (const hook of [...this.#beforeCloseHooks]) {
+        try {
+          await hook(signal);
+        } catch (cause) {
+          this.#notifyError(cause);
+        }
+      }
 
       try {
         await new Promise<void>((resolve, reject) => {
@@ -722,6 +875,9 @@ class NodeHttpServerImplementation implements NodeHttpServerAdapter {
           };
 
           this.#server.close(finish);
+          if (this.#activeRequests === 0) {
+            this.#server.closeIdleConnections();
+          }
 
           if (signal?.aborted === true) {
             forceClose();
@@ -759,6 +915,7 @@ class NodeHttpServerImplementation implements NodeHttpServerAdapter {
   }
 
   async #serve(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    this.#activeRequests += 1;
     const controller = new AbortController();
     const abort = (): void => {
       controller.abort();
@@ -793,11 +950,19 @@ class NodeHttpServerImplementation implements NodeHttpServerAdapter {
             : await this.#handleRequestError(cause, httpRequest);
       }
 
+      if (this.#state === "closing" && !response.headersSent && !response.hasHeader("connection")) {
+        response.setHeader("connection", "close");
+      }
+
       if (request.method === "HEAD") {
         const headers = result.headers;
         writeResponse(response, {
           statusCode: result.statusCode,
           ...(headers !== undefined ? { headers } : {}),
+        });
+      } else if (result.stream !== undefined) {
+        await writeStreamResponse(response, result, controller.signal, (cause) => {
+          this.#notifyError(cause);
         });
       } else {
         writeResponse(response, result);
@@ -811,8 +976,12 @@ class NodeHttpServerImplementation implements NodeHttpServerAdapter {
         response.destroy(cause instanceof Error ? cause : undefined);
       }
     } finally {
+      this.#activeRequests = Math.max(0, this.#activeRequests - 1);
       request.off("aborted", abort);
       response.off("close", abortOnPrematureClose);
+      if (this.#state === "closing" && this.#activeRequests === 0) {
+        this.#server.closeIdleConnections();
+      }
     }
   }
 
@@ -1031,6 +1200,12 @@ export function createNodeHttpApplication<T = unknown>(
   const resolvedConfiguration = (options.configuration ??
     defaultConfigurationDefinition) as ConfigurationDefinition<T>;
 
+  const serverProvider = defineCoreProvider({
+    provide: HTTP_SERVER_ADAPTER_TOKEN,
+    scope: "singleton",
+    useValue: server,
+  });
+
   const application = createCoreApplication<T>({
     configuration: resolvedConfiguration,
     ...(options.features === undefined ? {} : { features: options.features }),
@@ -1049,7 +1224,7 @@ export function createNodeHttpApplication<T = unknown>(
     },
     ...(options.logger === undefined ? {} : { logger: options.logger }),
     ...(options.overrides === undefined ? {} : { overrides: options.overrides }),
-    ...(options.providers === undefined ? {} : { providers: options.providers }),
+    providers: [serverProvider, ...(options.providers ?? [])],
     ...(options.rollbackTimeoutMs === undefined
       ? {}
       : { rollbackTimeoutMs: options.rollbackTimeoutMs }),
@@ -1116,9 +1291,18 @@ export function createNodeHttpApplication<T = unknown>(
     shutdown: () => application.shutdown(),
 
     async close(signal?: AbortSignal): Promise<void> {
-      await application.shutdown();
-      if (signal?.aborted) {
-        await server.close(signal);
+      const onAbort = (): void => {
+        void server.close(signal);
+      };
+      if (signal?.aborted === true) {
+        onAbort();
+      } else {
+        signal?.addEventListener("abort", onAbort, { once: true });
+      }
+      try {
+        await application.shutdown();
+      } finally {
+        signal?.removeEventListener("abort", onAbort);
       }
     },
 
@@ -1573,6 +1757,8 @@ export {
   parseQueryString,
   redirect,
   redirectResponse,
+  stream,
+  streamResponse,
   text,
   textResponse,
   type HttpResponseInit,
@@ -1626,6 +1812,21 @@ export {
   type PaginatedResult,
   type PaginationInput,
   type PaginationMeta,
+} from "@rovixjs/http";
+
+export {
+  appendSetCookie,
+  parseCookies,
+  parseRequestCookies,
+  resolveAuthCookieOptions,
+  serializeCookie,
+  serializeDeletedCookie,
+  withCookie,
+  withoutCookie,
+  type AuthCookieOptions,
+  type CookieParseOptions,
+  type CookieSameSite,
+  type CookieSerializeOptions,
 } from "@rovixjs/http";
 
 export {

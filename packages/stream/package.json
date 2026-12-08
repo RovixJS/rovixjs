@@ -1,0 +1,68 @@
+{
+  "name": "@rovixjs/stream",
+  "version": "0.1.2",
+  "description": "Lightweight real-time Server-Sent Events (SSE) streaming, backpressure, replay, and job progress bridge for RovixJS",
+  "keywords": [
+    "rovixjs",
+    "stream",
+    "sse",
+    "server-sent-events",
+    "realtime",
+    "jobs",
+    "nodejs",
+    "typescript"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/RovixJS/rovixjs/tree/main/packages/stream#readme",
+  "bugs": {
+    "url": "https://github.com/Rovixjs/rovixjs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rovixjs/rovixjs.git",
+    "directory": "packages/stream"
+  },
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "tsc -b tsconfig.json --clean",
+    "typecheck": "tsc -b tsconfig.json --pretty false"
+  },
+  "dependencies": {
+    "@rovixjs/core": "workspace:*",
+    "@rovixjs/http": "workspace:*"
+  },
+  "devDependencies": {
+    "@rovixjs/jobs": "workspace:*"
+  },
+  "peerDependencies": {
+    "@rovixjs/jobs": ">=0.1.2"
+  },
+  "peerDependenciesMeta": {
+    "@rovixjs/jobs": {
+      "optional": true
+    }
+  }
+}

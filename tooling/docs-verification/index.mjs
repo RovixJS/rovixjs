@@ -1049,6 +1049,10 @@ async function setupSandboxNodeModules(workspaceRoot, sandboxRoot, scope) {
   if (existsSync(vitestSrc)) {
     await symlink(vitestSrc, join(nmDir, "vitest"), "junction");
   }
+  const joseSrc = join(workspaceRoot, "node_modules", "jose");
+  if (existsSync(joseSrc)) {
+    await symlink(joseSrc, join(nmDir, "jose"), "junction");
+  }
 }
 
 /**

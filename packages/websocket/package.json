@@ -1,0 +1,67 @@
+{
+  "name": "@rovixjs/websocket",
+  "version": "0.1.2",
+  "description": "Lightweight, secure, adapter-based WebSocket foundation for RovixJS with RFC 6455 transport, functional & class DI parity, backpressure, observability, and distributed pub/sub",
+  "keywords": [
+    "rovixjs",
+    "websocket",
+    "realtime",
+    "rfc6455",
+    "pubsub",
+    "nodejs",
+    "typescript"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/RovixJS/rovixjs/tree/main/packages/websocket#readme",
+  "bugs": {
+    "url": "https://github.com/RovixJS/rovixjs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RovixJS/rovixjs.git",
+    "directory": "packages/websocket"
+  },
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "tsc -b tsconfig.json --clean",
+    "typecheck": "tsc -b tsconfig.json --pretty false"
+  },
+  "dependencies": {
+    "@rovixjs/core": "workspace:*",
+    "@rovixjs/http": "workspace:*"
+  },
+  "devDependencies": {
+    "@rovixjs/jobs": "workspace:*"
+  },
+  "peerDependencies": {
+    "@rovixjs/jobs": ">=0.1.2"
+  },
+  "peerDependenciesMeta": {
+    "@rovixjs/jobs": {
+      "optional": true
+    }
+  }
+}

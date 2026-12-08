@@ -61,6 +61,7 @@ try {
 - **Middleware, Pagination, Redaction & Server Utilities**: `composeMiddleware`, `parseQueryString`, `normalizePagination`, `parsePaginationQuery`, `createPaginationMeta`, `paginate`, `redactSecrets`, `resolveHttpServerConfiguration`, `defaultHttpServerConfiguration`, `MiddlewareContinuationError`.
 - **Errors & RFC 7807**: `createHttpErrorHandler`, `getStatusTitle`, `HttpError` (`.withHeaders()`), `BadRequestError` (`400`), `UnauthorizedError` (`401`), `ForbiddenError` (`403`), `NotFoundError` (`404`), `MethodNotAllowedError` (`405`), `RequestTimeoutError` (`408`), `ConflictError` (`409`), `PayloadTooLargeError` (`413`), `UnsupportedMediaTypeError` (`415`), `UnprocessableEntityError` (`422`), `TooManyRequestsError` (`429`), `InternalServerError` (`500`), `ServiceUnavailableError` (`503`).
 - **Body & Multipart Parsing**: `bodyParser`, `createBodyParserMiddleware`, `parseRequestBody`, `readBodyBuffer`, `readJsonBody`, `readTextBody`, `readUrlEncodedBody`, `readMultipartBody`, `parseMultipartBuffer`, `sanitizeFilename`, `parseMediaType`, `DEFAULT_MAX_BODY_BYTES`, `DEFAULT_MAX_MULTIPART_BYTES`.
+- **Secure Cookie Utilities**: `serializeCookie`, `serializeDeletedCookie`, `parseCookies`, `parseRequestCookies`, `resolveAuthCookieOptions`, `appendSetCookie`, `withCookie`, `withoutCookie`.
 
 ---
 

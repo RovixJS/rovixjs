@@ -193,6 +193,7 @@ export interface ObservabilityOptions {
   readonly spanProcessors?: readonly SpanProcessor[] | undefined;
   readonly spanExporters?: readonly SpanExporter[] | undefined;
   readonly metricExporters?: readonly MetricExporter[] | undefined;
+  readonly onExportError?: ((error: unknown) => void) | undefined;
   readonly propagateResponseHeaders?: boolean | undefined;
   readonly redactHeaders?: readonly string[] | undefined;
   readonly redactQueryKeys?: readonly string[] | undefined;
