@@ -42,6 +42,7 @@ const customDbRoles = new Map<string, { roles: string[]; permissions: string[] }
 const app = createApp({
   features: [
     createAuthFeature({
+      passwordHasher: { algorithm: "scrypt", scrypt: { cost: 16_384, keyLength: 32 } },
       rbac,
       strategy: createFakeAuthStrategy({
         tokens: {

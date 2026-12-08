@@ -1,5 +1,7 @@
 import { execFile } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { request as httpRequest } from "node:http";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -10,10 +12,12 @@ import { createApp } from "@rovixjs/node";
 import { createInMemoryRedisServer } from "@rovixjs/storage-redis";
 import { createEventStream, createJobEventBridge, sse } from "@rovixjs/stream";
 import {
+  RFC6455_OPCODES,
   createRedisWebSocketBroker,
   createWebSocketFeature,
   defineWebSocketClass,
   defineWebSocketHandler,
+  encodeRfc6455CloseFrame,
   type createJobWebSocketBridge,
 } from "@rovixjs/websocket";
 import { describe, expect, it } from "vitest";
@@ -21,28 +25,172 @@ import { describe, expect, it } from "vitest";
 const execFileAsync = promisify(execFile);
 const workspaceRoot = resolve(import.meta.dirname, "..");
 
-function connectRealWebSocket(
-  url: string,
-  options?: { readonly headers?: Record<string, string>; readonly protocols?: string | string[] },
-): Promise<{
+interface ConnectedTestWebSocket {
   readonly close: (code?: number, reason?: string) => Promise<{ code: number; reason: string }>;
   readonly closed: Promise<{ code: number; reason: string }>;
   readonly nextMessage: (timeoutMs?: number) => Promise<string | Uint8Array>;
   readonly send: (data: string | Uint8Array) => void;
-  readonly ws: WebSocket;
-}> {
-  return new Promise((resolveConn, rejectConn) => {
-    const init: { headers?: Record<string, string>; protocols?: string | string[] } = {};
-    if (options?.headers !== undefined) init.headers = options.headers;
-    if (options?.protocols !== undefined) init.protocols = options.protocols;
+  readonly ws: WebSocket | undefined;
+}
 
-    // Node 24 WebSocket supports { headers, protocols } in second arg when object or string[]
+function encodeMaskedClientFrame(opcode: number, payload: Uint8Array): Buffer {
+  const maskKey = randomBytes(4);
+  const len = payload.byteLength;
+  const headerLen = len < 126 ? 2 : len <= 65_535 ? 4 : 10;
+  const out = Buffer.allocUnsafe(headerLen + 4 + len);
+  out[0] = 0x80 | (opcode & 0x0f);
+  if (len < 126) {
+    out[1] = 0x80 | len;
+  } else if (len <= 65_535) {
+    out[1] = 0x80 | 126;
+    out.writeUInt16BE(len, 2);
+  } else {
+    out[1] = 0x80 | 127;
+    out.writeBigUInt64BE(BigInt(len), 2);
+  }
+  maskKey.copy(out, headerLen);
+  for (let i = 0; i < len; i += 1) {
+    out[headerLen + 4 + i] = (payload[i] ?? 0) ^ (maskKey[i % 4] ?? 0);
+  }
+  return out;
+}
+
+function connectRawWebSocketWithHeaders(
+  url: string,
+  headers: Record<string, string>,
+): Promise<ConnectedTestWebSocket> {
+  return new Promise((resolveConn, rejectConn) => {
+    const parsed = new URL(url);
+    const req = httpRequest({
+      headers: {
+        Connection: "Upgrade",
+        "Sec-WebSocket-Key": randomBytes(16).toString("base64"),
+        "Sec-WebSocket-Version": "13",
+        Upgrade: "websocket",
+        ...headers,
+      },
+      host: parsed.hostname,
+      method: "GET",
+      path: `${parsed.pathname}${parsed.search}`,
+      port: Number(parsed.port),
+    });
+
+    const queue: (string | Uint8Array)[] = [];
+    const waiters: ((msg: string | Uint8Array) => void)[] = [];
+    let settledClose = false;
+    let resolveClosed!: (info: { code: number; reason: string }) => void;
+    const closed = new Promise<{ code: number; reason: string }>((r) => {
+      resolveClosed = (info) => {
+        if (!settledClose) {
+          settledClose = true;
+          r(info);
+        }
+      };
+    });
+
+    req.once("error", rejectConn);
+    req.once("response", (res) => {
+      rejectConn(new Error(`Unexpected HTTP status ${String(res.statusCode)}`));
+    });
+    req.once("upgrade", (_res, socket, head) => {
+      let rxBuf = head.length > 0 ? Buffer.from(head) : Buffer.alloc(0);
+      const processFrames = (): void => {
+        while (rxBuf.length >= 2) {
+          const b0 = rxBuf.readUInt8(0);
+          const b1 = rxBuf.readUInt8(1);
+          const opcode = b0 & 0x0f;
+          const len7 = b1 & 0x7f;
+          let offset = 2;
+          let payloadLen = len7;
+          if (len7 === 126) {
+            if (rxBuf.length < 4) return;
+            payloadLen = rxBuf.readUInt16BE(2);
+            offset = 4;
+          } else if (len7 === 127) {
+            if (rxBuf.length < 10) return;
+            payloadLen = Number(rxBuf.readBigUInt64BE(2));
+            offset = 10;
+          }
+          if (rxBuf.length < offset + payloadLen) return;
+          const payload = rxBuf.subarray(offset, offset + payloadLen);
+          rxBuf = rxBuf.subarray(offset + payloadLen);
+          if (opcode === RFC6455_OPCODES.TEXT) {
+            const text = payload.toString("utf8");
+            const waiter = waiters.shift();
+            if (waiter !== undefined) waiter(text);
+            else queue.push(text);
+          } else if (opcode === RFC6455_OPCODES.BINARY) {
+            const bin = Uint8Array.from(payload);
+            const waiter = waiters.shift();
+            if (waiter !== undefined) waiter(bin);
+            else queue.push(bin);
+          } else if (opcode === RFC6455_OPCODES.CLOSE) {
+            const code = payload.length >= 2 ? payload.readUInt16BE(0) : 1005;
+            const reason = payload.length > 2 ? payload.subarray(2).toString("utf8") : "";
+            resolveClosed({ code, reason });
+            socket.destroy();
+            return;
+          }
+        }
+      };
+
+      socket.on("data", (chunk: Buffer) => {
+        rxBuf = rxBuf.length === 0 ? chunk : Buffer.concat([rxBuf, chunk]);
+        processFrames();
+      });
+      socket.once("close", () => {
+        resolveClosed({ code: 1006, reason: "" });
+      });
+      processFrames();
+
+      resolveConn({
+        close: (code = 1000, reason = "done") => {
+          const unmasked = encodeRfc6455CloseFrame(code, reason);
+          const payload = unmasked.subarray(2);
+          socket.write(encodeMaskedClientFrame(RFC6455_OPCODES.CLOSE, payload));
+          return closed;
+        },
+        closed,
+        nextMessage: (timeoutMs = 3_000) => {
+          const queued = queue.shift();
+          if (queued !== undefined) return Promise.resolve(queued);
+          return new Promise((resMsg, rejMsg) => {
+            const timer = setTimeout(() => {
+              const idx = waiters.indexOf(onMsg);
+              if (idx !== -1) waiters.splice(idx, 1);
+              rejMsg(new Error("Timed out waiting for WebSocket message."));
+            }, timeoutMs);
+            const onMsg = (m: string | Uint8Array): void => {
+              clearTimeout(timer);
+              resMsg(m);
+            };
+            waiters.push(onMsg);
+          });
+        },
+        send: (data) => {
+          if (typeof data === "string") {
+            socket.write(encodeMaskedClientFrame(RFC6455_OPCODES.TEXT, Buffer.from(data, "utf8")));
+          } else {
+            socket.write(encodeMaskedClientFrame(RFC6455_OPCODES.BINARY, data));
+          }
+        },
+        ws: undefined,
+      });
+    });
+    req.end();
+  });
+}
+
+function connectRealWebSocket(
+  url: string,
+  options?: { readonly headers?: Record<string, string>; readonly protocols?: string | string[] },
+): Promise<ConnectedTestWebSocket> {
+  if (options?.headers !== undefined) {
+    return connectRawWebSocketWithHeaders(url, options.headers);
+  }
+  return new Promise((resolveConn, rejectConn) => {
     const ws =
-      options?.headers !== undefined
-        ? new WebSocket(url, options)
-        : options?.protocols !== undefined
-          ? new WebSocket(url, options.protocols)
-          : new WebSocket(url);
+      options?.protocols !== undefined ? new WebSocket(url, options.protocols) : new WebSocket(url);
 
     const queue: (string | Uint8Array)[] = [];
     const waiters: ((msg: string | Uint8Array) => void)[] = [];

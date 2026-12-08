@@ -46,7 +46,11 @@ const strategy = createFakeAuthStrategy({
 
 const app = createApp({
   features: [
-    createAuthFeature({ rbac, strategy }),
+    createAuthFeature({
+      passwordHasher: { algorithm: "scrypt", scrypt: { cost: 16_384, keyLength: 32 } },
+      rbac,
+      strategy,
+    }),
     defineFeature({
       name: "admin-panel",
       routes(routes, container) {

@@ -31,7 +31,10 @@ const jwt = createJwtAuth({
 
 const app = createApp({
   features: [
-    createAuthFeature({ strategy: createJwtStrategy(jwt) }),
+    createAuthFeature({
+      passwordHasher: { algorithm: "scrypt", scrypt: { cost: 16_384, keyLength: 32 } },
+      strategy: createJwtStrategy(jwt),
+    }),
     defineFeature({
       name: "orders",
       routes(routes, container) {

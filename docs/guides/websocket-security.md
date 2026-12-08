@@ -14,6 +14,9 @@ WebSocket security in `@rovixjs/websocket` fails closed at every trust boundary:
 **File:** `src/websocket-security-example.ts`
 
 ```ts
+import { randomBytes } from "node:crypto";
+import { request as httpRequest } from "node:http";
+
 import { createApp } from "@rovixjs/node";
 import {
   createWebSocketFeature,
@@ -71,27 +74,48 @@ const app = createApp({
 });
 
 const address = await app.listen();
-const ws = new WebSocket(`ws://127.0.0.1:${String(address.port)}/ws/secure`, {
-  headers: {
-    origin: "https://app.rovixjs.org",
-    "x-auth-token": "valid-session-token",
-  },
-});
+const maskKey = randomBytes(4);
+const payload = Buffer.from(JSON.stringify({ text: "hello secure ws" }), "utf8");
+const maskedFrame = Buffer.allocUnsafe(6 + payload.length);
+maskedFrame[0] = 0x81;
+maskedFrame[1] = 0x80 | payload.length;
+maskKey.copy(maskedFrame, 2);
+for (let i = 0; i < payload.length; i += 1) {
+  maskedFrame[6 + i] = (payload[i] ?? 0) ^ (maskKey[i % 4] ?? 0);
+}
 
 await new Promise<void>((resolve, reject) => {
-  ws.addEventListener("open", () => {
-    ws.send(JSON.stringify({ text: "hello secure ws" }));
+  const req = httpRequest({
+    headers: {
+      Connection: "Upgrade",
+      "Sec-WebSocket-Key": randomBytes(16).toString("base64"),
+      "Sec-WebSocket-Version": "13",
+      Upgrade: "websocket",
+      origin: "https://app.rovixjs.org",
+      "x-auth-token": "valid-session-token",
+    },
+    host: "127.0.0.1",
+    method: "GET",
+    path: "/ws/secure",
+    port: address.port,
   });
-  ws.addEventListener("message", (evt) => {
-    console.log("Secure WS reply:", evt.data);
-    ws.close(1000, "done");
+  req.once("error", reject);
+  req.once("response", (res) => {
+    reject(new Error(`Unexpected HTTP status ${String(res.statusCode)}`));
   });
-  ws.addEventListener("close", () => {
-    resolve();
+  req.once("upgrade", (_res, socket, head) => {
+    if (head.length > 0) {
+      socket.unshift(head);
+    }
+    socket.write(maskedFrame);
+    socket.once("data", (chunk) => {
+      console.log("Secure WS reply byteLength:", chunk.length);
+      socket.destroy();
+      resolve();
+    });
+    socket.once("error", reject);
   });
-  ws.addEventListener("error", () => {
-    reject(new Error("Secure WebSocket failed"));
-  });
+  req.end();
 });
 
 console.log("Sanitized log metadata:", sanitizeWebSocketData({ token: "secret", ok: true }));

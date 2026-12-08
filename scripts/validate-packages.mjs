@@ -264,7 +264,7 @@ void testApplication;`;
       : join(temporaryRoot, "pnpm-store");
 
   runPnpm(
-    ["install", "--offline", "--ignore-scripts", "--store-dir", hostStoreDir],
+    ["install", "--prefer-offline", "--ignore-scripts", "--store-dir", hostStoreDir],
     consumerDirectory,
     process.env,
   );
